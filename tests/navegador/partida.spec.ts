@@ -52,6 +52,15 @@ test('dos personas juegan una partida completa y empiezan otra', async ({ person
   await expect(beto.getByText('3 puntos', { exact: true })).toBeVisible();
   const { violations } = await new AxeBuilder({ page: beto }).analyze();
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  await boton(ana, 'Cerrar sala').click();
+  const desvio = await ana.getByRole('group', { name: '¿Cerrar la sala para todos?' }).evaluate((fila) => {
+    const caja = fila.getBoundingClientRect();
+    const izquierda = fila.firstElementChild!.getBoundingClientRect().left;
+    const derecha = fila.lastElementChild!.getBoundingClientRect().right;
+    return Math.abs((izquierda + derecha) / 2 - (caja.left + caja.right) / 2);
+  });
+  expect(desvio, 'desvío del centro, en px').toBeLessThan(2);
+  await boton(ana, 'No').click();
   await boton(ana, 'Jugar otra partida').click();
   await expect(beto.getByText('Ronda 1')).toBeVisible();
   await expect(beto.getByText('3 puntos', { exact: true })).toHaveCount(0);

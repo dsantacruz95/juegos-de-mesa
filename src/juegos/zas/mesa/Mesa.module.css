@@ -375,6 +375,11 @@
   animation: aparecer 150ms;
 }
 
+/* Al partirse en dos líneas, la fila ocupa todo el ancho: hay que centrar también lo de dentro. */
+.capa :global(.fila) {
+  justify-content: center;
+}
+
 .presentacion {
   padding: 0;
 }
