@@ -1,0 +1,157 @@
+.rojo {
+  --tono: var(--neon-rojo);
+}
+
+.verde {
+  --tono: var(--neon-lima);
+}
+
+.azul {
+  --tono: #3db8ff;
+}
+
+.amarillo {
+  --tono: #ffd93b;
+}
+
+.multi {
+  --tono: #f4f2ff;
+}
+
+.tratamiento,
+.reverso {
+  --tono: var(--neon-magenta);
+}
+
+.simbolo {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  color: var(--tono);
+}
+
+.arte {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* La carta es el contenedor y su cara mide todo en proporción al ancho. */
+.carta {
+  display: block;
+  container-type: inline-size;
+  width: var(--ancho, 100px);
+  flex: none;
+  text-align: center;
+}
+
+.cara {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  aspect-ratio: 100 / 124;
+  padding: 7cqw 0 0;
+  border: 2cqw solid var(--tono);
+  border-radius: 11cqw;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--tono) 26%, transparent), transparent 66%),
+    linear-gradient(160deg, #1d1840, #0b0919 75%);
+  box-shadow:
+    0 0 9cqw color-mix(in srgb, var(--tono) 45%, transparent),
+    inset 0 0 7cqw color-mix(in srgb, var(--tono) 30%, transparent);
+  color: var(--texto);
+  line-height: 1;
+}
+
+.cara .arte {
+  width: 78cqw;
+  height: 78cqw;
+}
+
+.esquina {
+  position: absolute;
+  top: 5cqw;
+  left: 5cqw;
+  font-size: 17cqw;
+  z-index: 1;
+}
+
+.titulo {
+  margin-top: 4cqw;
+  font-size: 13cqw;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.largo {
+  font-size: 11cqw;
+}
+
+.muyLargo {
+  font-size: 10cqw;
+}
+
+.detalle {
+  margin-top: 2cqw;
+  font-size: 10cqw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tono);
+}
+
+.tratamiento .cara {
+  border-style: double;
+  border-width: 5cqw;
+  padding-top: 4cqw;
+}
+
+.tratamiento .detalle {
+  font-size: 9cqw;
+  letter-spacing: 0.02em;
+}
+
+.reverso .cara {
+  justify-content: center;
+  padding: 0;
+  background: repeating-linear-gradient(45deg, #171238 0 6cqw, #0d0a22 6cqw 12cqw);
+}
+
+.reverso .titulo {
+  letter-spacing: 0.12em;
+  color: var(--neon-cian);
+  text-shadow: var(--halo-cian);
+}
+
+.organo {
+  display: block;
+  width: var(--ancho, 60px);
+  flex: none;
+  border: 1.5px solid color-mix(in srgb, var(--tono) 55%, transparent);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--tono) 20%, transparent), transparent 70%),
+    #0f0c24;
+}
+
+.infectado.organo {
+  border-style: dashed;
+  border-color: var(--neon-ambar);
+  background: #2a0c1c;
+}
+
+.inmunizado.organo {
+  border: 3px double var(--tono);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--tono) 55%, transparent);
+}
+
+.mini {
+  display: inline-block;
+  width: var(--ancho, 24px);
+  height: var(--ancho, 24px);
+  flex: none;
+}
