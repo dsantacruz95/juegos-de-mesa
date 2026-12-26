@@ -44,6 +44,12 @@ export const test = base.extend<{ persona: Persona }>({
 
 export { expect };
 
+/**
+ * Sin animar el disco 3D. Donde no hay tarjeta gráfica (GitHub) lo dibuja el procesador, y con varias
+ * personas en el mismo equipo se pasan los 5 s para impugnar. La escena animada se prueba en escena.spec.ts.
+ */
+export const quieto = { reducedMotion: 'reduce' as const };
+
 export const boton = (p: Page, nombre: string | RegExp) => p.getByRole('button', { name: nombre, exact: typeof nombre === 'string' });
 
 /** Como cualquiera: abre el juego y elige las salas. */

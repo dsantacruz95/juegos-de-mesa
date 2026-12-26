@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, test } from './apoyo';
+import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, quieto, test } from './apoyo';
 
 async function sala(persona: () => Promise<Page>, apodos: string[]) {
   const [primero, ...resto] = apodos;
@@ -58,7 +58,7 @@ test('dos personas juegan una partida completa y empiezan otra', async ({ person
 });
 
 test('tres personas: impugnar, votar «no vale», reintentar y dejar valer', async ({ persona }) => {
-  const paginas = await sala(() => persona(), ['Ana', 'Beto', 'Caro']);
+  const paginas = await sala(() => persona(quieto), ['Ana', 'Beto', 'Caro']);
   const autor = await deQuienEsElTurno(paginas);
   const [juez, otro] = paginas.filter((p) => p !== autor) as [Page, Page];
 

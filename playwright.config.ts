@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 1,
   timeout: 150_000,
   expect: { timeout: 20_000 },
-  reporter: 'list',
+  // En GitHub, además, cada fallo queda anotado en la página de la ejecución.
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PUERTO}/`,
     channel: 'chrome',

@@ -1,8 +1,6 @@
 // Huecos declarados y uso como persona real.
 import type { Page } from '@playwright/test';
-import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, test, irAlLobby } from './apoyo';
-
-const quieto = { reducedMotion: 'reduce' as const };
+import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, irAlLobby, quieto, test } from './apoyo';
 
 const sinDesborde = (p: Page) =>
   p.evaluate(() => [...document.querySelectorAll('html, main')].every((e) => e.scrollWidth <= e.clientWidth));

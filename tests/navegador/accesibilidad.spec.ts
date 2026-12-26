@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, test, irAlLobby } from './apoyo';
+import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, irAlLobby, quieto, test } from './apoyo';
 
 async function sinFallosGraves(p: Page, pantalla: string) {
   const { violations } = await new AxeBuilder({ page: p }).analyze();
@@ -13,15 +13,16 @@ const sinDesplazamientoHorizontal = async (p: Page) =>
     true,
   );
 
-/** Entero dentro de lo visible, sin desplazarse. */
-async function aLaVista(p: Page, que: ReturnType<Page['locator']>) {
-  const caja = (await que.boundingBox())!;
-  const vista = p.viewportSize()!;
-  expect(caja.x).toBeGreaterThanOrEqual(0);
-  expect(caja.y).toBeGreaterThanOrEqual(0);
-  expect(caja.x + caja.width).toBeLessThanOrEqual(vista.width);
-  expect(caja.y + caja.height).toBeLessThanOrEqual(vista.height);
-}
+/** Entero dentro de lo visible, sin desplazarse. Tras cambiar el alto, la página tarda un instante en acomodarse. */
+const aLaVista = (p: Page, que: ReturnType<Page['locator']>) =>
+  expect(async () => {
+    const caja = (await que.boundingBox({ timeout: 1_000 }))!;
+    const vista = p.viewportSize()!;
+    expect(caja.x).toBeGreaterThanOrEqual(0);
+    expect(caja.y).toBeGreaterThanOrEqual(0);
+    expect(caja.x + caja.width).toBeLessThanOrEqual(vista.width);
+    expect(caja.y + caja.height).toBeLessThanOrEqual(vista.height);
+  }).toPass({ timeout: 5_000 });
 
 test('celular de 360 px, con y sin teclado, y movimiento reducido', async ({ persona }) => {
   const movil = { viewport: { width: 360, height: 640 }, hasTouch: true, reducedMotion: 'reduce' as const };
@@ -78,10 +79,10 @@ test('celular de 360 px, con y sin teclado, y movimiento reducido', async ({ per
 });
 
 test('solo con teclado: crear, entrar, jugar e impugnar', async ({ persona }) => {
-  const [ana, beto] = [await persona(), await persona()];
+  const [ana, beto] = [await persona(quieto), await persona(quieto)];
   const tabHasta = async (p: Page, destino: ReturnType<Page['locator']>) => {
     for (let i = 0; i < 40; i++) {
-      if (await destino.evaluate((e) => e === document.activeElement).catch(() => false)) return;
+      if (await destino.evaluate((e) => e === document.activeElement, null, { timeout: 1_000 }).catch(() => false)) return;
       await p.keyboard.press('Tab');
     }
     throw new Error('No se llega con el teclado');

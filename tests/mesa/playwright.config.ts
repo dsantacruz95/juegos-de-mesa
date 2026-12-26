@@ -9,7 +9,8 @@ export default defineConfig({
   testDir: '.',
   outputDir: '../../node_modules/.cache/mesa-resultados',
   workers: 2,
-  reporter: 'list',
+  // En GitHub, además, cada fallo queda anotado en la página de la ejecución.
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PUERTO}/`,
     channel: 'chrome',
