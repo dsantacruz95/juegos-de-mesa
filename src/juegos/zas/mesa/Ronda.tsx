@@ -207,7 +207,7 @@ export function Ronda({ inicial, alRepetir, alSalir }: Props) {
             </p>
             {/* La llave reinicia el latido en cada segundo. */}
             {urgente && <span key={`a${Math.ceil(queda / 1000)}`} className={estilos.alarma} aria-hidden="true" />}
-            <p key={Math.ceil(queda / 1000)} className={estilos.contador} role="timer">
+            <p key={Math.ceil(queda / 1000)} className={`${estilos.contador} ${queda > 9_000 ? estilos.dosCifras : ''}`} role="timer">
               {mesa.fase === 'turno' ? Math.ceil(queda / 1000) : 0}
             </p>
             <Ajustado className={estilos.enCentro!} texto={categoria} />

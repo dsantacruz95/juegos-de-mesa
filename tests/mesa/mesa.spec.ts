@@ -87,7 +87,8 @@ async function decir(p: Page, l: string) {
 
 /** Deja correr el reloj hasta el "¡ZAS!". */
 async function agotar(p: Page) {
-  await correr(p, 10_100);
+  // A pasos: quizá ya se gastó parte del turno, y el "¡ZAS!" solo dura 2,5 s.
+  for (let ms = 0; ms < 10_500 && !(await p.locator('main[data-fase="eliminado"]').count()); ms += 500) await correr(p, 500);
   await fase(p, 'eliminado');
 }
 
