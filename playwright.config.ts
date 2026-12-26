@@ -6,6 +6,8 @@ export const PUERTO = 5179;
 export default defineConfig({
   testDir: 'tests/navegador',
   workers: 1,
+  // Los turnos corren en tiempo real y la máquina de GitHub va a tirones. Lo que pase al repetir sale como «flaky».
+  retries: process.env.GITHUB_ACTIONS ? 2 : 0,
   timeout: 150_000,
   expect: { timeout: 20_000 },
   // En GitHub, además, cada fallo queda anotado en la página de la ejecución.

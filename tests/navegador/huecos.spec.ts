@@ -254,12 +254,12 @@ test('enviar en el último instante: con 1 s en pantalla la palabra entra', asyn
 });
 
 test('la calidad 3D baja sola con cuadros lentos y no vuelve a subir', async ({ persona }) => {
-  const [ana, beto] = [await persona(), await persona()];
+  // Beto se queda: a solas, la partida se cierra a los 15 s y con ella la escena.
+  const [ana, beto] = [await persona({ disco3d: true }), await persona({ disco3d: false })];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');
   await enSala(beto);
   await boton(ana, 'Empezar partida').click();
-  await beto.close();
   await expect(ana.locator('[data-escena="3d"]')).toBeVisible();
   const calidad = () => ana.evaluate(() => (document.querySelector('[data-escena] > div:last-child') as any).escena.medidas().calidad as string);
   console.log('calidad antes de frenar', await calidad());

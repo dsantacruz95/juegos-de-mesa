@@ -5,7 +5,18 @@ const LOCALES = new Set(['127.0.0.1', 'localhost']);
 const BASE = 'http://127.0.0.1:9000';
 const NS = 'demo-zas-default-rtdb';
 
-type Persona = (opciones?: BrowserContextOptions) => Promise<Page>;
+/** `disco3d` obliga a usar la escena 3D también en GitHub. */
+type Persona = (opciones?: BrowserContextOptions & { disco3d?: boolean }) => Promise<Page>;
+
+/** Sin tarjeta gráfica, varias personas en 3D agotan el procesador y los turnos se pasan antes de jugar. */
+const LIGERO = !!process.env.GITHUB_ACTIONS;
+
+const quitarWebgl = () => {
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, tipo: string, ...resto: unknown[]) {
+    return tipo.startsWith('webgl') ? null : (original as any).call(this, tipo, ...resto);
+  } as typeof original;
+};
 
 export const test = base.extend<{ persona: Persona }>({
   persona: async ({ browser, baseURL }, usar) => {
@@ -15,9 +26,10 @@ export const test = base.extend<{ persona: Persona }>({
     const contextos: BrowserContext[] = [];
     const fuera: string[] = [];
     const errores: string[] = [];
-    await usar(async (opciones = {}) => {
+    await usar(async ({ disco3d = !LIGERO, ...opciones } = {}) => {
       const contexto = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, ...opciones });
       contextos.push(contexto);
+      if (!disco3d) await contexto.addInitScript(quitarWebgl);
       // Primera barrera, y además deja constancia: nada sale de este equipo.
       await contexto.route(
         (url) => url.protocol.startsWith('http') && !LOCALES.has(url.hostname),
@@ -44,10 +56,7 @@ export const test = base.extend<{ persona: Persona }>({
 
 export { expect };
 
-/**
- * Sin animar el disco 3D. Donde no hay tarjeta gráfica (GitHub) lo dibuja el procesador, y con varias
- * personas en el mismo equipo se pasan los 5 s para impugnar. La escena animada se prueba en escena.spec.ts.
- */
+/** Sin animaciones: varias personas en el mismo equipo alcanzan a impugnar en sus 5 s. */
 export const quieto = { reducedMotion: 'reduce' as const };
 
 export const boton = (p: Page, nombre: string | RegExp) => p.getByRole('button', { name: nombre, exact: typeof nombre === 'string' });

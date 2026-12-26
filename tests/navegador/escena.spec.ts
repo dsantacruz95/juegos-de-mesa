@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { boton, campo, crearSala, deQuienEsElTurno, enSala, entrarPorEnlace, escribir, expect, test, irAlLobby } from './apoyo';
 
+const con3D = { disco3d: true };
+
 async function partida(persona: () => Promise<Page>) {
   const [ana, beto] = [await persona(), await persona()];
   const codigo = await crearSala(ana);
@@ -27,7 +29,7 @@ async function dibujados(p: Page) {
 }
 
 test('la escena 3D aparece, se detiene oculta o compacta y atiende el movimiento reducido en vivo', async ({ persona }) => {
-  const [ana] = await partida(persona);
+  const [ana] = await partida(() => persona(con3D));
   await expect(ana.locator('[data-escena="3d"]')).toBeVisible();
   const lienzo = ana.locator('[data-escena] canvas');
   await expect(lienzo).toHaveCount(1);
@@ -54,7 +56,7 @@ test('la escena 3D aparece, se detiene oculta o compacta y atiende el movimiento
 });
 
 test('si se pierde el contexto queda el disco 2D y la partida sigue', async ({ persona }) => {
-  const paginas = await partida(persona);
+  const paginas = await partida(() => persona(con3D));
   const [ana, beto] = paginas;
   await expect(ana.locator('[data-escena="3d"]')).toBeVisible();
   await ana.locator('[data-escena] canvas').evaluate((c: HTMLCanvasElement) =>
@@ -68,17 +70,7 @@ test('si se pierde el contexto queda el disco 2D y la partida sigue', async ({ p
 });
 
 test('sin WebGL se juega con el disco 2D', async ({ persona }) => {
-  const sinWebgl = async () => {
-    const p = await persona();
-    await p.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, tipo: string, ...resto: unknown[]) {
-        return tipo.startsWith('webgl') ? null : (original as any).call(this, tipo, ...resto);
-      } as typeof original;
-    });
-    return p;
-  };
-  const paginas = await partida(sinWebgl);
+  const paginas = await partida(() => persona({ disco3d: false }));
   const turno = await deQuienEsElTurno([...paginas]);
   await expect(turno.locator('[data-escena="2d"] svg')).toBeVisible();
   await expect(turno.locator('canvas')).toHaveCount(0);
@@ -94,7 +86,7 @@ test('sin WebGL se juega con el disco 2D', async ({ persona }) => {
 });
 
 test('las animaciones terminan y entrar y salir 10 veces no deja nada en memoria', async ({ persona }) => {
-  const p = await persona();
+  const p = await persona(con3D);
   await irAlLobby(p);
   const resultado = await p.evaluate(async () => {
     const { crearEscena } = await import('/src/juegos/zas/escena/escena.ts' as string);
