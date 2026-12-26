@@ -1,0 +1,142 @@
+.modal {
+  width: min(44rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow-x: hidden;
+  padding: 16px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 2px solid var(--neon-cian);
+  border-radius: 20px;
+  box-shadow: 0 0 30px rgb(34 230 255 / 45%), 0 0 70px rgb(255 59 212 / 25%);
+  text-align: center;
+  animation: entrar 450ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.modal h1 {
+  font-size: 1.5rem;
+}
+
+.modal::backdrop {
+  background: rgb(7 6 15 / 75%);
+}
+
+.tarjetas {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  border-width: 2px;
+  border-radius: 16px;
+  animation: subir 500ms 120ms both;
+}
+
+.tarjeta + .tarjeta {
+  animation-delay: 220ms;
+}
+
+.tarjeta strong {
+  font-size: 1.25rem;
+  color: var(--neon-cian);
+}
+
+.dibujo {
+  position: relative;
+  display: block;
+  width: 130px;
+  height: 130px;
+}
+
+.disco {
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  border: 8px dotted var(--neon-cian);
+  background: radial-gradient(var(--neon-ambar) 22%, transparent 26%);
+  box-shadow: 0 0 16px rgb(34 230 255 / 60%);
+  animation: girar 8s linear infinite;
+}
+
+.persona {
+  position: absolute;
+  top: 55px;
+  left: 55px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 8px var(--color);
+  transform: rotate(calc(var(--i) * 60deg)) translateY(52px);
+  animation: turno 3s calc(var(--i) * 0.5s) infinite;
+}
+
+.pantalla {
+  position: absolute;
+  top: calc(20px + var(--i) * 8px);
+  left: calc(var(--i) * 46px);
+  width: 38px;
+  height: 68px;
+  border: 3px solid var(--color);
+  border-radius: 8px;
+  background: radial-gradient(circle, var(--color) 18%, transparent 24%);
+  box-shadow: 0 0 10px var(--color);
+  animation: flotar 2.4s calc(var(--i) * -0.8s) ease-in-out infinite alternate;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(40px);
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes turno {
+  8% {
+    scale: 1.35;
+  }
+  20% {
+    scale: 1;
+  }
+}
+
+@keyframes flotar {
+  to {
+    translate: 0 16px;
+  }
+}
+
+/* En un celular, las dos tarjetas caben sin desplazarse. */
+@media (max-width: 559px), (max-height: 500px) {
+  .dibujo {
+    zoom: 0.62;
+  }
+}
+
+@media (max-height: 500px) {
+  .modal {
+    padding: 10px;
+  }
+
+  .tarjetas {
+    grid-template-columns: 1fr 1fr;
+  }
+}

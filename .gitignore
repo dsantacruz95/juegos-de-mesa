@@ -1,0 +1,13 @@
+# Notas de trabajo locales
+.ia/
+AGENTS.md
+docs/
+node_modules/
+dist/
+
+# Registros de los emuladores de Firebase
+*-debug.log
+
+# Salidas de Playwright
+test-results/
+playwright-report/

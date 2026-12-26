@@ -1,0 +1,40 @@
+{
+  "name": "juegos-de-mesa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "tipos": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:firebase": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vitest run --config vitest.firebase.config.ts\"",
+    "dev:emulador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vite --mode emulador --host 127.0.0.1\"",
+    "test:mesa": "playwright test -c tests/mesa/playwright.config.ts",
+    "test:navegador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test\""
+  },
+  "dependencies": {
+    "firebase": "12.19.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.188.0",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@firebase/rules-unit-testing": "5.0.2",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

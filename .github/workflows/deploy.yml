@@ -1,0 +1,39 @@
+# Publica en GitHub Pages desde `main`, solo si pasan tipos, pruebas y build.
+# Las reglas de Firebase se publican a mano, antes que el sitio (ver README).
+name: Publicar
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      # Para los emuladores de Firebase (firebase-tools 15 admite Java 21).
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - run: npm run tipos
+      - run: npm test
+      - run: npm run test:firebase
+      # Usa el Chrome que ya trae la máquina; no descarga navegadores.
+      - run: npm run test:navegador
+      - run: npm run test:mesa
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+  deploy:
+    needs: build
+    # Un lanzamiento manual desde otra rama prueba y construye, pero no publica.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

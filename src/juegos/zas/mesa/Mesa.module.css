@@ -1,0 +1,574 @@
+/* Preparación */
+
+.preparacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.preparacion h1,
+.preparacion > p,
+.preparacion h2 {
+  margin: 0;
+  max-width: 34rem;
+}
+
+.cantidades {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 24rem;
+}
+
+.cantidades button {
+  width: 68px;
+  height: 52px;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.cantidades button[aria-pressed='true'] {
+  background: var(--neon-cian);
+  border-color: var(--neon-cian);
+  color: var(--fondo);
+  box-shadow: 0 0 16px rgb(34 230 255 / 55%);
+}
+
+.tabla {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* El equipo, en medio de los puestos. */
+.tabla::before {
+  content: '⚡';
+  position: absolute;
+  inset: 54px;
+  display: grid;
+  place-content: center;
+  font-size: 3rem;
+  border: 3px solid var(--neon-cian);
+  border-radius: 18px;
+  box-shadow: var(--halo-cian);
+}
+
+.tabla li {
+  position: absolute;
+  top: 76px;
+  left: 76px;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color);
+  color: var(--fondo);
+  font-size: 1.4rem;
+  font-weight: 800;
+  box-shadow: 0 0 14px var(--color);
+  transform: rotate(var(--giro)) translateY(76px) rotate(calc(-1 * var(--giro)));
+  transition: transform 300ms;
+}
+
+.preparacion .empezar {
+  width: min(100%, 22rem);
+  min-height: 56px;
+  font-size: 1.5rem;
+}
+
+/* Partida: la ruleta en medio y una banda para cada lado de la mesa. */
+
+.mesa {
+  --d: min(100vw - 8px, 100dvh - 264px, 780px);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--d) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+.mesa p {
+  margin: 0;
+}
+
+.luz {
+  position: absolute;
+  width: 90vmin;
+  height: 90vmin;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color), transparent);
+  opacity: 0.55;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition: left 250ms, top 250ms;
+}
+
+.ladoLejano,
+.ladoCercano {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.categoria {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  align-self: stretch;
+  min-height: 0;
+  color: var(--texto);
+  font-size: clamp(1.4rem, 5vmin, 2.8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 0 10px var(--color);
+}
+
+.categoria span,
+.enCentro span {
+  display: block;
+  width: 100%;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+.ladoLejano .categoria {
+  rotate: 180deg;
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.controles button {
+  min-width: 96px;
+}
+
+.noVale {
+  border: 2px solid var(--neon-ambar);
+  color: var(--neon-ambar);
+  font-weight: 800;
+}
+
+.marcador {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.marcador li {
+  padding: 1px 4px;
+  border: 2px solid var(--color);
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.marcador b {
+  color: var(--color);
+}
+
+.marcador .fuera {
+  border-style: dashed;
+  opacity: 0.75;
+  text-decoration: line-through;
+}
+
+.ruleta {
+  position: relative;
+  place-self: center;
+  width: var(--d);
+  height: var(--d);
+  container-type: size;
+}
+
+.plato {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #16123a 62%, #221d55 100%);
+  box-shadow:
+    0 0 0 3px var(--color),
+    0 0 26px var(--color);
+  rotate: var(--giro);
+  transition:
+    rotate 250ms ease-out,
+    box-shadow 250ms;
+}
+
+.letra {
+  position: absolute;
+  width: 13.3%;
+  height: 13.3%;
+  min-height: 0;
+  padding: 0;
+  translate: -50% -50%;
+  border: 2px solid var(--neon-cian);
+  border-radius: 50%;
+  background: #221d55;
+  font-size: 7cqi;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 8px rgb(34 230 255 / 55%);
+  touch-action: none;
+}
+
+.letra:active:not([aria-disabled='true']) {
+  scale: 0.9;
+  background: var(--color);
+  color: var(--fondo);
+}
+
+/* `button` atenúa y puntea lo deshabilitado; aquí además se tacha y se hunde. */
+.letra.usada {
+  scale: 0.9;
+  border-color: #4a4478;
+  background: #0d0b1c;
+  box-shadow: none;
+  color: #7a74a6;
+  text-decoration: line-through;
+  transition: scale 300ms, background-color 300ms;
+}
+
+.centro {
+  position: absolute;
+  inset: 14%;
+  text-align: center;
+}
+
+.centro svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+
+.centro circle {
+  fill: none;
+  stroke: #322d52;
+  stroke-width: 3;
+}
+
+.centro .consumo {
+  stroke: var(--color);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 3px var(--color));
+  transition: stroke-dasharray 100ms linear;
+}
+
+/* Ficha, número y categoría tienen su sitio fijo dentro del círculo. */
+.quien {
+  position: absolute;
+  top: 11.5%;
+  left: 50%;
+  translate: -50% -50%;
+  padding: 0 3cqi;
+  border-radius: 99px;
+  background: var(--color);
+  color: var(--fondo);
+  font-size: 5cqi;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.contador {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  width: 100%;
+  translate: 0 -50%;
+  font-size: 38cqi;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 6px var(--color),
+    0 0 26px var(--color);
+  animation: latido 450ms ease-out;
+}
+
+.enCentro {
+  position: absolute;
+  top: 65.5%;
+  left: 21.5%;
+  display: flex;
+  align-items: center;
+  width: 57%;
+  height: 20.5%;
+  font-size: 7cqi;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Un latido por segundo: por debajo del límite de destellos. */
+.urgente .contador {
+  color: var(--neon-rojo);
+  text-shadow:
+    0 0 8px var(--neon-rojo),
+    0 0 34px var(--neon-rojo);
+  scale: 1.07;
+  animation: latidoFuerte 700ms ease-out;
+}
+
+.urgente .consumo {
+  stroke: var(--neon-rojo);
+}
+
+.alarma {
+  position: absolute;
+  inset: 0;
+  border: 2.5cqi solid var(--neon-rojo);
+  border-radius: 50%;
+  opacity: 0.35;
+  animation: alarma 800ms ease-out;
+}
+
+/* Pantallas completas */
+
+.capa {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+  text-align: center;
+  background: var(--fondo);
+  animation: aparecer 150ms;
+}
+
+.presentacion {
+  padding: 0;
+}
+
+.zas {
+  font-size: 29vmin;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  animation: saltar 450ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.aviso {
+  font-size: clamp(1.2rem, 5vmin, 2.2rem);
+  font-weight: 800;
+}
+
+.golpe {
+  background: var(--color);
+  color: var(--fondo);
+}
+
+.golpe .noVale {
+  background: var(--fondo);
+}
+
+.girado {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6vmin;
+  width: min(90vmin, 34rem);
+  rotate: var(--recto);
+}
+
+.girado p {
+  line-height: 1.1;
+}
+
+.girado > button {
+  min-width: 12rem;
+}
+
+.ganador {
+  color: var(--color);
+  font-size: clamp(2rem, 10.5vmin, 5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  text-shadow: 0 0 20px var(--color);
+  animation: saltar 600ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.final {
+  background: radial-gradient(circle, color-mix(in srgb, var(--color) 48%, var(--fondo)), var(--fondo) 80%);
+}
+
+.destellos {
+  position: absolute;
+  top: calc(50% - 75vmax);
+  left: calc(50% - 75vmax);
+  width: 150vmax;
+  height: 150vmax;
+  background: repeating-conic-gradient(var(--color) 0 9deg, transparent 9deg 24deg);
+  mask-image: radial-gradient(closest-side, transparent 8%, #000 30%, transparent 75%);
+  opacity: 0.22;
+  pointer-events: none;
+  animation: vuelta 24s linear infinite;
+}
+
+.premio {
+  display: flex;
+  align-items: center;
+  gap: 1.5vmin;
+  font-size: 13vmin;
+  line-height: 1;
+}
+
+.ficha {
+  display: grid;
+  place-content: center;
+  width: 21vmin;
+  height: 21vmin;
+  margin-right: 1.5vmin;
+  border-radius: 50%;
+  background: var(--color);
+  color: var(--fondo);
+  font-size: 10vmin;
+  font-weight: 900;
+  box-shadow: 0 0 30px var(--color);
+  animation: saltar 600ms cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+.ganado {
+  color: var(--neon-ambar);
+  text-shadow: 0 0 18px var(--neon-ambar);
+}
+
+.pendiente {
+  color: #6a649a;
+}
+
+.final .marcador {
+  font-size: 1rem;
+}
+
+.trofeo {
+  font-size: clamp(2.5rem, 13vmin, 7rem);
+  line-height: 1;
+  animation: saltar 800ms cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+.pausa {
+  z-index: 3;
+  background: rgb(7 6 15 / 97%);
+}
+
+.confeti span {
+  position: absolute;
+  top: -20px;
+  left: calc(var(--i) * 2.5%);
+  width: 9px;
+  height: 16px;
+  background: var(--color);
+  animation: caer 2.6s calc(var(--i) * -0.37s) linear infinite;
+}
+
+@keyframes latido {
+  35% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes latidoFuerte {
+  30% {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes alarma {
+  from {
+    opacity: 0.9;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes vuelta {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes saltar {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes caer {
+  to {
+    transform: translate(40px, 105dvh) rotate(720deg);
+  }
+}
+
+/* Acostado: las bandas pasan a los costados y la categoría mira a cada lado. */
+@media (orientation: landscape) {
+  .mesa {
+    --d: min(100dvh - 8px, 100vw - 264px, 780px);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--d) minmax(0, 1fr);
+  }
+
+  .ladoLejano .categoria,
+  .ladoCercano .categoria {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(150px, 100dvh - 270px);
+    height: calc((100vw - var(--d)) / 2 - 12px);
+    translate: -50% -50%;
+    rotate: 90deg;
+  }
+
+  .ladoCercano .categoria {
+    rotate: -90deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confeti,
+  .alarma {
+    display: none;
+  }
+}

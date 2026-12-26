@@ -1,0 +1,165 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "salas": {
+      "$codigo": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.exists() && $codigo.matches(/^[A-HJ-NP-Z2-9]{6}$/) && (data.child('anfitrion').val() === auth.uid || ((!data.exists() || (data.child('caida').isNumber() && data.child('caida').val() < now - 86400000)) && newData.child('anfitrion').val() === auth.uid && !newData.child('caida').exists() && newData.parent().parent().child('limites').child(auth.uid).child('sala').child('t').val() === now && newData.parent().parent().child('limites').child(auth.uid).child('sala').child('c').val() === $codigo))",
+        ".validate": "newData.hasChildren(['anfitrion', 'creada'])",
+        "anfitrion": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "creada": {
+          ".validate": "newData.val() === now || newData.val() === data.val()"
+        },
+        "caida": {
+          ".validate": "newData.val() === now"
+        },
+        "$otro": {
+          ".validate": false
+        }
+      }
+    },
+    "haciaAnfitrion": {
+      "$codigo": {
+        ".read": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid",
+        ".write": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && !newData.exists()",
+        "$uid": {
+          "$enlace": {
+            ".write": "auth != null && !newData.exists() && (auth.uid === $uid || root.child('salas').child($codigo).child('anfitrion').val() === auth.uid)",
+            ".validate": "$enlace.matches(/^[0-9a-f]{16}$/)",
+            "abierto": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('salas').child($codigo).child('anfitrion').isString() && !root.child('salas').child($codigo).child('caida').exists() && !root.child('vetados').child($codigo).child(auth.uid).exists() && newData.parent().parent().parent().parent().parent().child('limites').child(auth.uid).child('enlace').child('t').val() === now && newData.parent().parent().parent().parent().parent().child('limites').child(auth.uid).child('enlace').child('r').val() === $codigo + '/' + $enlace",
+              ".validate": "newData.val() === now"
+            },
+            "m": {
+              "$ranura": {
+                ".write": "(auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('haciaAnfitrion').child($codigo).child($uid).child($enlace).child('abierto').exists() && root.child('salas').child($codigo).child('anfitrion').isString() && !root.child('salas').child($codigo).child('caida').exists() && !root.child('vetados').child($codigo).child(auth.uid).exists()) || (auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && !newData.exists())",
+                ".validate": "$ranura.matches(/^([0-9]|[12][0-9]|3[01])$/) && newData.hasChildren(['n', 't'])",
+                "n": {
+                  ".validate": "newData.isNumber()"
+                },
+                "t": {
+                  ".validate": "newData.isString() && newData.val().length <= 1024"
+                },
+                "$otro": {
+                  ".validate": false
+                }
+              }
+            },
+            "$otro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "haciaInvitado": {
+      "$codigo": {
+        ".write": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && !newData.exists()",
+        "$uid": {
+          "$enlace": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && !newData.exists() && (auth.uid === $uid || root.child('salas').child($codigo).child('anfitrion').val() === auth.uid)",
+            "fin": {
+              ".write": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && newData.exists() && root.child('haciaAnfitrion').child($codigo).child($uid).child($enlace).child('abierto').exists()",
+              ".validate": "newData.val() === true"
+            },
+            "m": {
+              "$ranura": {
+                ".write": "(auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && !data.exists() && newData.exists() && root.child('haciaAnfitrion').child($codigo).child($uid).child($enlace).child('abierto').exists()) || (auth != null && auth.uid === $uid && !newData.exists())",
+                ".validate": "$ranura.matches(/^([0-9]|[12][0-9]|3[01])$/) && newData.hasChildren(['n', 't'])",
+                "n": {
+                  ".validate": "newData.isNumber()"
+                },
+                "t": {
+                  ".validate": "newData.isString() && newData.val().length <= 24576"
+                },
+                "$otro": {
+                  ".validate": false
+                }
+              }
+            },
+            "$otro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "vetados": {
+      "$codigo": {
+        ".write": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid",
+        "$uid": {
+          ".validate": "newData.val() === true && root.child('limites').child($uid).child('enlace').exists()"
+        },
+        ".validate": "newData.hasChildren()"
+      }
+    },
+    "lobby": {
+      ".read": "auth != null && query.orderByChild === 'ts' && query.limitToLast <= 50",
+      ".indexOn": [
+        "ts"
+      ],
+      "$codigo": {
+        ".write": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && (!newData.exists() || (!root.child('salas').child($codigo).child('caida').exists() && root.child('limites').child(auth.uid).child('sala').child('c').val() === $codigo && (!data.exists() || data.child('ts').val() < now - 4000)))",
+        ".validate": "newData.hasChildren(['t', 'u', 'n', 'e', 'k', 'ts'])",
+        "t": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "u": {
+          ".validate": "newData.isString() && newData.val().matches(/^([A-Z][A-Z]|otro-[a-z]{2,12}|nd)$/)"
+        },
+        "n": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 8"
+        },
+        "e": {
+          ".validate": "newData.val() === 'esperando' || newData.val() === 'jugando'"
+        },
+        "k": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ts": {
+          ".validate": "newData.val() === now"
+        },
+        "$otro": {
+          ".validate": false
+        }
+      }
+    },
+    "limites": {
+      "$uid": {
+        "sala": {
+          ".write": "auth != null && auth.uid === $uid && newData.hasChildren(['t', 'c']) && newData.child('t').val() === now",
+          ".validate": "newData.hasChildren(['t', 'c'])",
+          "t": {
+            ".validate": "newData.val() === now && (!data.exists() || data.val() < now - 10000)"
+          },
+          "c": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        },
+        "enlace": {
+          ".write": "auth != null && auth.uid === $uid && newData.hasChildren(['t', 'r']) && newData.child('t').val() === now",
+          ".validate": "newData.hasChildren(['t', 'r'])",
+          "t": {
+            ".validate": "newData.val() === now && (!data.exists() || data.val() < now - 2000)"
+          },
+          "r": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        },
+        "$otro": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

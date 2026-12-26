@@ -1,0 +1,162 @@
+@import './variables.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, rgb(34 230 255 / 14%), transparent 70%),
+    radial-gradient(50rem 28rem at 100% 0%, rgb(255 59 212 / 13%), transparent 70%),
+    var(--fondo);
+  background-attachment: fixed;
+  color: var(--texto);
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  color: var(--neon-cian);
+  text-shadow: var(--halo-cian);
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+h1:focus {
+  outline: none;
+}
+
+a {
+  color: var(--neon-magenta);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--texto);
+  min-height: var(--toque);
+  border-radius: var(--radio);
+}
+
+input:not([type='checkbox'], [type='radio']),
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+}
+
+input::placeholder {
+  color: var(--texto-suave);
+}
+
+button {
+  padding: 8px 18px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--neon-cian);
+  box-shadow: 0 0 10px rgb(34 230 255 / 35%);
+}
+
+button:disabled,
+button[aria-disabled='true'] {
+  cursor: default;
+  color: var(--texto-suave);
+  border-style: dashed;
+}
+
+button.principal:not(:disabled, [aria-disabled='true']) {
+  background: var(--neon-cian);
+  border-color: var(--neon-cian);
+  color: var(--fondo);
+  font-weight: 700;
+  box-shadow: 0 0 14px rgb(34 230 255 / 45%);
+}
+
+button.peligro:not(:disabled) {
+  border-color: var(--neon-rojo);
+  color: var(--neon-rojo);
+}
+
+:focus-visible {
+  outline: 3px solid var(--neon-ambar);
+  outline-offset: 2px;
+}
+
+.panel {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 16px;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.suave {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.alerta {
+  border: 1px solid var(--neon-ambar);
+  border-radius: var(--radio);
+  padding: 10px 12px;
+  color: var(--neon-ambar);
+  margin-bottom: 12px;
+}
+
+.oculto {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: opacity 150ms !important;
+  }
+}

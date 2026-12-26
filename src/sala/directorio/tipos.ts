@@ -1,0 +1,25 @@
+import type { Ubicacion } from '../ubicacion';
+
+export interface AnuncioSala {
+  codigo: string;
+  titulo: string;
+  ubicacion: Ubicacion;
+  jugadores: number;
+  fase: 'esperando' | 'jugando';
+  conClave: boolean;
+}
+
+export interface Publicacion {
+  actualizar(a: AnuncioSala): void;
+  retirar(): void;
+  /** Avisa si el anuncio está o no en el lobby. */
+  alCambiar(f: (visible: boolean) => void): void;
+}
+
+export type EstadoServicio = 'conectando' | 'activo' | 'caido';
+
+export interface Directorio {
+  /** Las salas llegan de la más reciente a la más antigua. Devuelve cómo dejar de observar. */
+  observar(f: (salas: AnuncioSala[], servicio: EstadoServicio) => void): () => void;
+  publicar(a: AnuncioSala): Publicacion;
+}

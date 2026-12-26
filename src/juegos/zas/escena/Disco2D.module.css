@@ -1,0 +1,105 @@
+.marco {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.marco > *,
+.lienzo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lienzo {
+  pointer-events: none;
+}
+
+/* El negro del canvas desaparece sobre el fondo oscuro y quedan las luces. */
+.lienzo canvas {
+  mix-blend-mode: screen;
+  /* El resplandor se desvanece antes del borde. */
+  mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent),
+    linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect;
+}
+
+.apurado .plato {
+  stroke: var(--neon-rojo);
+  animation: alarma 1s ease-in-out infinite;
+}
+
+@keyframes alarma {
+  50% {
+    stroke-width: 6;
+  }
+}
+
+.disco {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.base {
+  fill: #0b0920;
+  stroke: var(--neon-magenta);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px rgb(255 59 212 / 70%));
+}
+
+.plato {
+  fill: #16123a;
+  stroke: var(--neon-cian);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px rgb(34 230 255 / 70%));
+}
+
+.anillo {
+  fill: #0d0b24;
+  stroke: var(--borde);
+  stroke-width: 2;
+  stroke-dasharray: 6 8;
+}
+
+.rayo {
+  fill: var(--neon-ambar);
+  filter: drop-shadow(0 0 8px var(--neon-ambar));
+}
+
+.sombra {
+  fill: #05040c;
+}
+
+.libre,
+.usada {
+  transition: transform 400ms;
+  text-anchor: middle;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.libre ellipse {
+  fill: #221d55;
+  stroke: var(--neon-cian);
+  stroke-width: 2;
+}
+
+.libre text {
+  fill: var(--texto);
+}
+
+.usada {
+  transform: translateY(5px);
+}
+
+.usada ellipse {
+  fill: #0d0b1c;
+  stroke: #322d52;
+}
+
+.usada text {
+  fill: #5d5880;
+}

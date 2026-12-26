@@ -1,0 +1,60 @@
+.espera {
+  max-width: 36rem;
+}
+
+.espera > section,
+.espera > button {
+  margin-bottom: 16px;
+}
+
+.espera > button {
+  width: 100%;
+}
+
+.invitar {
+  text-align: center;
+  border-color: var(--neon-cian);
+  box-shadow: 0 0 14px rgb(34 230 255 / 25%);
+}
+
+.invitar div {
+  justify-content: center;
+}
+
+.codigo {
+  display: block;
+  font-size: 2.6rem;
+  letter-spacing: 0.18em;
+  color: var(--neon-ambar);
+  text-shadow: 0 0 14px rgb(255 201 59 / 55%);
+  user-select: all;
+}
+
+.jugadores {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.jugadores li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.apodo {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.jugadores li > button,
+.jugadores li > span:last-child:not(.apodo, :global(.suave)) {
+  margin-left: auto;
+}
+
+.salir {
+  margin-top: 16px;
+}

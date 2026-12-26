@@ -1,0 +1,299 @@
+/* Solo se animan `transform` y `opacity`; ningún efecto se repite más de una vez por segundo. */
+
+.cuenta {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-areas: 'lejos' 'escenario' 'cerca' 'controles';
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.presenta {
+  grid-template-rows: minmax(0, 1fr) 40px minmax(0, 1fr) 56px;
+}
+
+.contando,
+.remate {
+  grid-template-rows: minmax(0, 16%) minmax(0, 1fr) minmax(0, 16%) 56px;
+}
+
+.lado {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.lejos {
+  grid-area: lejos;
+  rotate: 180deg;
+}
+
+.cerca {
+  grid-area: cerca;
+}
+
+.categoria {
+  display: flex;
+  align-items: center;
+  width: calc(100cqw - 16px);
+  height: calc(100cqh - 8px);
+  color: var(--color);
+  font-size: 26vmin;
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: center;
+  text-shadow: 0 0 18px var(--color);
+}
+
+.categoria span {
+  display: block;
+  width: 100%;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+.presenta .categoria {
+  animation: golpe 500ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.escenario {
+  position: relative;
+  z-index: 1;
+  grid-area: escenario;
+  /* Con flex, lo que sobra de la línea se reparte por igual y el número queda centrado. */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  rotate: var(--recto);
+  pointer-events: none;
+}
+
+.escenario p {
+  margin: 0;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.aviso {
+  font-size: clamp(1.2rem, 5vmin, 2.2rem);
+}
+
+.numero {
+  color: var(--paso);
+  font-size: 112cqmin;
+  /* Los dígitos caen bajo el centro de su línea: se suben para no tapar la categoría. */
+  padding-bottom: 0.1em;
+  text-shadow:
+    0 0 12px var(--paso),
+    0 0 48px var(--paso);
+  animation: caer 420ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+.zas {
+  color: var(--paso);
+  font-size: 33cqmin;
+  font-style: italic;
+  -webkit-text-stroke: 0.025em var(--fondo);
+  text-shadow:
+    0 0 14px var(--paso),
+    0 0 44px var(--color);
+  animation:
+    caer 300ms cubic-bezier(0.3, 0.7, 0.3, 1) both,
+    sacudida 300ms 220ms linear;
+}
+
+.controles {
+  position: relative;
+  z-index: 1;
+  grid-area: controles;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.efectos {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.efectos > * {
+  position: absolute;
+  top: -50vmin;
+  left: -50vmin;
+  width: 100vmin;
+  height: 100vmin;
+}
+
+.rayos {
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--paso) 0 7deg, transparent 7deg 30deg);
+  mask-image: radial-gradient(closest-side, transparent 35%, #000 60%, transparent);
+  opacity: 0.3;
+  scale: 1.5;
+  animation: girar 1s ease-out both;
+}
+
+.onda {
+  border: 1.6vmin solid var(--paso);
+  border-radius: 50%;
+  box-shadow:
+    0 0 4vmin var(--paso),
+    inset 0 0 4vmin var(--paso);
+  opacity: 0;
+  animation: onda 800ms 120ms ease-out both;
+}
+
+.segunda {
+  animation-delay: 300ms;
+}
+
+.efectos .rayo {
+  fill: var(--paso);
+  opacity: 0.4;
+  scale: 1.45;
+  animation: caer 250ms ease-out both;
+}
+
+.efectos .chispa {
+  top: -1.2vmin;
+  left: -0.6vmin;
+  width: 1.2vmin;
+  height: 6vmin;
+  border-radius: 99px;
+  background: var(--paso);
+  opacity: 0;
+  animation: chispa 650ms 100ms cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes golpe {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes caer {
+  from {
+    opacity: 0;
+    transform: translateY(-30%) scale(2.2);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2%) scale(0.9);
+  }
+}
+
+@keyframes sacudida {
+  20% {
+    translate: -14px 6px;
+  }
+  45% {
+    translate: 12px -5px;
+  }
+  70% {
+    translate: -7px 3px;
+  }
+}
+
+@keyframes girar {
+  from {
+    opacity: 0;
+    transform: rotate(-30deg) scale(0.4);
+  }
+}
+
+@keyframes onda {
+  from {
+    opacity: 0.9;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes chispa {
+  from {
+    opacity: 1;
+    transform: rotate(calc(var(--i) * 15deg)) translateY(-18vmin);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 15deg)) translateY(calc(-62vmin - var(--i) * 0.7vmin));
+  }
+}
+
+/* Acostado: la categoría pasa a los costados y se gira hacia cada lado. */
+@media (orientation: landscape) {
+  .cuenta {
+    grid-template-areas: 'lejos escenario cerca';
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .presenta {
+    grid-template-columns: minmax(0, 1fr) 96px minmax(0, 1fr);
+  }
+
+  .contando,
+  .remate {
+    grid-template-columns: minmax(0, 19%) minmax(0, 1fr) minmax(0, 19%);
+  }
+
+  .lejos {
+    rotate: none;
+  }
+
+  /* La caja se mide al revés que su columna, porque va girada un cuarto de vuelta. */
+  .categoria {
+    position: absolute;
+    width: calc(100cqh - 16px);
+    height: calc(100cqw - 8px);
+    rotate: -90deg;
+  }
+
+  .lejos .categoria {
+    rotate: 90deg;
+  }
+
+  .presenta .escenario {
+    rotate: none;
+  }
+
+  .presenta .aviso {
+    font-size: 1rem;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .numero {
+    font-size: 86cqmin;
+  }
+
+  .controles {
+    grid-area: auto;
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda,
+  .chispa {
+    display: none;
+  }
+}

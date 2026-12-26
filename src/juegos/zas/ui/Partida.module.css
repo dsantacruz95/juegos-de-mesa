@@ -1,0 +1,329 @@
+.partida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .partida {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.juego,
+.lado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecera > div:first-child {
+  min-width: 0;
+}
+
+.ronda {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.categoria {
+  margin: 0;
+  font-size: clamp(1.25rem, 4.5vw, 2rem);
+}
+
+.tiempo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid var(--neon-ambar);
+  color: var(--neon-ambar);
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 12px rgb(255 201 59 / 55%),
+    inset 0 0 12px rgb(255 201 59 / 35%);
+}
+
+.apurado {
+  border-color: var(--neon-rojo);
+  color: var(--neon-rojo);
+  box-shadow: 0 0 16px var(--neon-rojo);
+  animation: latir 1s ease-in-out infinite;
+}
+
+@keyframes latir {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.situacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 56px;
+  padding: 5px 10px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.miTurno {
+  border-color: var(--neon-lima);
+  box-shadow: 0 0 14px rgb(182 255 59 / 45%);
+}
+
+.miTurno .turno {
+  color: var(--neon-lima);
+}
+
+.votacion {
+  border-color: var(--neon-magenta);
+  box-shadow: 0 0 14px rgb(255 59 212 / 45%);
+}
+
+.ganador {
+  border-color: var(--neon-ambar);
+  box-shadow: 0 0 14px rgb(255 201 59 / 45%);
+}
+
+.botones {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.recorte {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.impugnar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 10px;
+  border-color: var(--neon-magenta) !important;
+}
+
+.palabra {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.palabra small {
+  font-size: 0.7rem;
+  color: var(--texto-suave);
+}
+
+/* El disco toma el alto que sobra, sin obligar a desplazarse. */
+.partida:not(.compacta) .juego {
+  min-height: calc(100dvh - 32px);
+}
+
+.escenario {
+  flex: 1 0 200px;
+  max-height: 600px;
+  min-height: 0;
+  position: relative;
+}
+
+.escenario > * {
+  position: absolute;
+  inset: 0;
+}
+
+.letras {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letras li {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border: 1px solid var(--neon-cian);
+  border-radius: 8px;
+  background: #221d55;
+  font-weight: 800;
+}
+
+.letras li.usada {
+  border-color: var(--borde);
+  border-style: dashed;
+  background: transparent;
+  color: #8a85ad;
+  text-decoration: line-through 2px;
+  font-weight: 400;
+}
+
+.enviar {
+  display: flex;
+  gap: 8px;
+}
+
+.enviar input {
+  flex: 1;
+  font-size: 1.1rem;
+}
+
+.aviso {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.error {
+  color: var(--neon-ambar);
+  font-weight: 700;
+}
+
+.marcador {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.marcador li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: var(--toque);
+  padding: 2px 6px;
+  border-left: 3px solid transparent;
+}
+
+.marcador li.activo {
+  border-left-color: var(--neon-lima);
+}
+
+.apodo {
+  min-width: 0;
+  flex: 1;
+}
+
+.palabras {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.palabras b {
+  display: inline-block;
+  width: 1.4em;
+  color: var(--neon-cian);
+}
+
+.rechazada {
+  text-decoration: line-through;
+}
+
+/* Teclado abierto en un celular: solo lo necesario para jugar, sin el disco. */
+.compacta {
+  position: fixed;
+  inset: var(--desde-arriba, 0) 0 auto;
+  height: var(--alto-visible, 100dvh);
+  overflow-y: auto;
+  display: block;
+  padding: 6px 12px;
+}
+
+.compacta .juego {
+  gap: 4px;
+}
+
+.compacta .escenario,
+.compacta .ronda {
+  display: none;
+}
+
+.compacta .cabecera {
+  min-height: 44px;
+}
+
+.compacta .categoria {
+  font-size: 1.05rem;
+}
+
+.compacta .tiempo {
+  width: 44px;
+  height: 44px;
+  font-size: 1.25rem;
+}
+
+.compacta .situacion {
+  min-height: 54px;
+  padding-block: 4px;
+  flex-wrap: nowrap;
+}
+
+/* En una sola fila, un apodo largo se recorta; «¡Tu turno!» nunca. */
+.compacta .turno {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.compacta .miTurno .turno {
+  flex: none;
+}
+
+.compacta .lado {
+  margin-top: 16px;
+}
+
+.final {
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.final section {
+  text-align: left;
+}
+
+.celebracion {
+  height: clamp(150px, 34vh, 320px);
+}
+
+.campeon {
+  color: var(--neon-lima);
+  text-shadow: 0 0 16px rgb(182 255 59 / 60%);
+}
