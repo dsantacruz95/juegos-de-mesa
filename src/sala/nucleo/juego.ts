@@ -1,0 +1,77 @@
+// Lo que la capa de salas pide a un juego. Aquí no se importa ninguno.
+import type * as v from 'valibot';
+import type { Ubicacion } from '../ubicacion';
+import type { DeAnfitrion, Ping, Saludo, Salir } from './mensajes';
+
+/** Un hueco mayor entre revisiones es una suspensión del anfitrión: los límites se corren. */
+export const HUECO_MS = 2_000;
+
+export interface DatosDeSala {
+  codigo: string;
+  titulo: string;
+  ubicacion: Ubicacion;
+  conClave: boolean;
+  enLobby: boolean;
+  entradaAbierta: boolean;
+  anfitrionId: string;
+}
+
+export interface JugadorDeSala {
+  id: string;
+  apodo: string;
+  conectado: boolean;
+}
+
+export interface EstadoDeMotor {
+  jugadores: readonly JugadorDeSala[];
+  /** La fase `finPartida` significa terminada, en todos los juegos. */
+  partida: { fase: string } | null;
+  version: number;
+}
+
+export type AccionDeSala =
+  | { tipo: 'unir'; jugadorId: string; apodo: string }
+  | { tipo: 'conexion'; jugadorId: string; conectado: boolean }
+  | { tipo: 'salir' | 'expulsar'; jugadorId: string }
+  | { tipo: 'iniciar' };
+
+/** Quién recibe la vista; null es quien mira y el tablero. */
+export type Destino = string | null;
+
+export interface Contexto {
+  ahora: number;
+  /** Número en [0, 1). */
+  azar: () => number;
+}
+
+export interface TiposDeJuego {
+  estado: EstadoDeMotor;
+  vista: object;
+  cambio: object;
+  /** Lo que juega una persona, sin `jugadorId`. */
+  accion: { tipo: string };
+  negado: string;
+  /** Los motivos de rechazo que su protocolo admite. */
+  rechazo: string;
+}
+
+export interface JuegoDeSala<T extends TiposDeJuego> {
+  readonly version: number;
+  readonly maxJugadores: number;
+  readonly maxMirando: number;
+  readonly hola: v.GenericSchema<unknown, Saludo>;
+  readonly deAsiento: v.GenericSchema<unknown, Saludo | Ping | Salir | T['accion']>;
+  readonly deAnfitrion: v.GenericSchema<unknown, DeAnfitrion<T>>;
+  crear(): T['estado'];
+  aplicar(
+    e: T['estado'],
+    a: AccionDeSala | (T['accion'] & { jugadorId: string }),
+    c: Contexto,
+  ): { estado: T['estado']; negado: T['negado'] | null };
+  avanzar(e: T['estado'], c: Contexto): T['estado'];
+  vista(e: T['estado'], sala: DatosDeSala, para: Destino): T['vista'];
+  /** Null si no hay nada que contar. */
+  diferencia(antes: T['vista'], ahora: T['vista']): T['cambio'] | null;
+  /** Un cambio vacío es válido. Null si no encaja: hay que pedir la vista entera. */
+  aplicarCambio(vista: T['vista'], cambio: T['cambio']): T['vista'] | null;
+}
