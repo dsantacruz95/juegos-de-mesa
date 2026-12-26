@@ -116,6 +116,8 @@ test('solo con teclado: crear, entrar, jugar e impugnar', async ({ persona }) =>
   await turno.keyboard.type('Erizo');
   await turno.keyboard.press('Enter');
   await pulsar(otro, otro.getByRole('button', { name: /Impugnar «Erizo»/ }));
+  // El voto se activa a los 500 ms.
+  await expect(boton(otro, 'No vale')).toBeEnabled();
   await pulsar(otro, boton(otro, 'No vale'));
   await expect(turno.getByText('¡Tu turno! (reintento)')).toBeVisible();
   await expect(turno.getByRole('status').filter({ hasText: /Tu turno, \d+ segundos/ })).toBeAttached();
