@@ -316,6 +316,11 @@
   animation: latido 450ms ease-out;
 }
 
+/* El «10» cabe en el círculo aunque la tipografía del equipo sea ancha. */
+.dosCifras {
+  font-size: 34cqi;
+}
+
 .enCentro {
   position: absolute;
   top: 65.5%;
