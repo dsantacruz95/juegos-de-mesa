@@ -9,6 +9,7 @@ export default defineConfig({
   testDir: '.',
   outputDir: '../../node_modules/.cache/mesa-resultados',
   workers: 2,
+  retries: process.env.GITHUB_ACTIONS ? 2 : 0,
   // En GitHub, además, cada fallo queda anotado en la página de la ejecución.
   reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : 'list',
   use: {

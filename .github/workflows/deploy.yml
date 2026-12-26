@@ -7,9 +7,13 @@ on:
 permissions: { contents: read }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
-  build:
+  pruebas:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # En paralelo y hasta el final, para ver todos los fallos de una vez.
+    strategy:
+      fail-fast: false
+      matrix: { prueba: [tipos, test, 'test:firebase', 'test:navegador', 'test:mesa'] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -18,17 +22,21 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: '21' }
       - run: npm ci
-      - run: npm run tipos
-      - run: npm test
-      - run: npm run test:firebase
       # Usa el Chrome que ya trae la máquina; no descarga navegadores.
-      - run: npm run test:navegador
-      - run: npm run test:mesa
+      - run: npm run ${{ matrix.prueba }}
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
   deploy:
-    needs: build
+    needs: [pruebas, build]
     # Un lanzamiento manual desde otra rama prueba y construye, pero no publica.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
