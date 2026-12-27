@@ -123,6 +123,9 @@ test('Estornudo: viene propuesto y se puede cambiar antes de confirmar', async (
   await boton(page, 'Confirmar').tap();
   const [accion] = await enviados(page);
   expect(accion).toMatchObject({ tipo: 'jugar', carta: 58 });
+  // Sale el reparto cambiado, no el que venía propuesto.
+  const { reparto } = (accion as unknown as { objetivo: { reparto: [number, number][] } }).objetivo;
+  expect(reparto.map(([, organo]) => organo)).toContain(Number(otro));
   expect((await cuerpoDe(page, 'j0')).filter((pila) => pila.length > 1)).toHaveLength(0);
 });
 
@@ -616,3 +619,80 @@ for (const [caso, parametros] of [
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 }
+
+// --- Portada, desconexión, cancelar y efectos ---
+
+test('la portada muestra los dos juegos, cada uno con su dirección y su rango (CB1)', async ({ page }) => {
+  await page.goto('./');
+  for (const [nombre, ruta, rango] of [
+    ['¡Zas!', './zas/', '2 a 8 jugadores'],
+    ['BICHOS', './bichos/', '2 a 6 jugadores'],
+  ] as const) {
+    const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: nombre }) });
+    await expect(tarjeta).toContainText(rango);
+    await expect(tarjeta.getByRole('link', { name: `Jugar a ${nombre}` })).toHaveAttribute('href', ruta);
+  }
+});
+
+test('se ve quién está desconectado, en el celular y en el tablero (CB7)', async ({ page }) => {
+  // En el banco, Dani está sin conexión.
+  await abrir(page);
+  await expect(boton(page, /^Dani sin señal/)).toBeVisible();
+  await expect(boton(page, /^Caro 3 c/)).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await mirar(page, 'vista=tablero');
+  const puesto = (nombre: string) => page.getByRole('heading', { level: 2, name: new RegExp(nombre) });
+  await expect(puesto('Dani')).toContainText('sin señal');
+  await expect(puesto('Caro')).toContainText('3 cartas');
+});
+
+test('cancelar no envía nada y deja elegir otra vez (CB27)', async ({ page }) => {
+  await abrir(page, 'mano=29,10,60');
+  await carta(page, 'Bicho azul').tap();
+  await boton(page, 'Cerebro, libre, de Ana').tap();
+  await boton(page, 'Cancelar').tap();
+  await expect(page.locator('[data-carta][aria-pressed="true"]')).toHaveCount(0);
+  await expect(boton(page, 'Confirmar')).toHaveCount(0);
+  expect(await enviados(page)).toHaveLength(0);
+});
+
+test('mientras anima: no tapa turno, tiempo ni mano, no bloquea toques ni alarga el turno (CB34)', async ({ page }) => {
+  await abrir(page, 'turno=j1');
+  await page.evaluate(() => {
+    banco.estado!.privado.manos['j1']![0] = 67 as never;
+    banco.hacer({ tipo: 'jugar', jugadorId: 'j1', turnoId: 100, carta: 67 as never, objetivo: { jugador: 'j0' } });
+  });
+  await expect(page.locator('[data-efecto]').first()).toBeAttached();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Turno de Beto');
+
+  // Se mide cada cuadro mientras dura, con las transformaciones de la animación incluidas.
+  const { cuadros, tapados } = await page.evaluate(async () => {
+    const protegidos = [document.querySelector('h1'), document.querySelector('[role="timer"]'), document.querySelector('[aria-label="Tu mano"]')];
+    let cuadros = 0;
+    const tapados = new Set<string>();
+    for (const fin = performance.now() + 1_500; performance.now() < fin; await new Promise(requestAnimationFrame)) {
+      const efectos = document.querySelectorAll('[data-efecto], [class*="_tratamiento_"][aria-hidden]');
+      if (efectos.length) cuadros++;
+      for (const efecto of efectos) {
+        const a = efecto.getBoundingClientRect();
+        for (const parte of protegidos) {
+          const b = parte!.getBoundingClientRect();
+          const cruzan = a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+          if (cruzan) tapados.add(`${efecto.className} sobre ${parte!.tagName}`);
+        }
+      }
+    }
+    return { cuadros, tapados: [...tapados] };
+  });
+  expect(cuadros).toBeGreaterThan(5);
+  expect(tapados).toEqual([]);
+
+  await page.evaluate(() => {
+    banco.estado!.privado.manos['j2']![0] = 67 as never;
+    const { id } = banco.estado!.partida!.turno!;
+    banco.hacer({ tipo: 'jugar', jugadorId: 'j2', turnoId: id, carta: 67 as never, objetivo: { jugador: 'j0' } });
+  });
+  await expect(page.locator('[data-efecto]').first()).toBeAttached();
+  await page.locator('[data-carta]').first().tap({ timeout: 1_000 });
+  await expect(page.locator('[data-carta]').first()).toHaveAttribute('aria-pressed', 'true');
+});

@@ -304,6 +304,12 @@ describe('color', () => {
     ['K10', 'Om', 'Mr', 'Ba', null],
     ['K11', 'Om', 'Br', 'Ba', []],
     ['K12', 'Om', 'Mr', 'Ma', ['Om', 'Mr', 'Ma']],
+    ['otro color: bicho sobre libre', 'Or', null, 'Ba', null],
+    ['otro color: medicina sobre libre', 'Or', null, 'Ma', null],
+    ['otro color: segundo bicho', 'Or', 'Br', 'Ba', null],
+    ['otro color: segunda medicina', 'Or', 'Mr', 'Ma', null],
+    ['otro color: curar', 'Or', 'Br', 'Ma', null],
+    ['otro color: quitar la vacuna', 'Or', 'Mr', 'Ba', null],
   ];
 
   it.each(CASOS)('%s: %s con %s y se juega %s', (_, organo, encima, carta, queda) => {

@@ -60,7 +60,7 @@ export const codigoQr = (p: Page) => p.getByRole('img', { name: /^Código QR/ })
 
 interface Sala {
   nombre?: string;
-  tiempo?: '30 segundos' | 'Sin límite';
+  tiempo?: '30 segundos' | '90 segundos' | 'Sin límite';
   clave?: string;
   /** Sin apodo, la pantalla es el tablero. */
   apodo?: string;

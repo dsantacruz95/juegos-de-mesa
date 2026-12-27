@@ -294,3 +294,48 @@ test('lo que recibe un celular no trae la mano de otro', async ({ persona }) => 
   expect(listas.length, 'se leyó la mano que le llegó a Ana').toBeGreaterThan(0);
   for (const lista of listas) expect([...lista].sort((a, b) => a - b)).toEqual(mia);
 });
+
+test('el tiempo se elige entre cuatro y todos lo ven antes de empezar (CB2)', async ({ persona }) => {
+  const [formulario, tablero, ana] = [await persona(), await persona('grande'), await persona()];
+  await formulario.goto('bichos/');
+  await boton(formulario, 'Crear sala').click();
+  const opciones = formulario.getByRole('group', { name: 'Tiempo por turno' }).getByRole('radio');
+  await expect(opciones).toHaveCount(4);
+  for (const nombre of ['30 segundos', '60 segundos', '90 segundos', 'Sin límite']) {
+    await expect(formulario.getByRole('radio', { name: nombre })).toBeVisible();
+  }
+  await expect(formulario.getByRole('radio', { name: '60 segundos' })).toBeChecked();
+
+  const codigo = await crearSala(tablero, { tiempo: '90 segundos' });
+  await entrar(ana, codigo, 'Ana');
+  for (const p of [tablero, ana]) await expect(p.getByText('Tiempo por turno: 90 segundos')).toBeVisible();
+});
+
+test('cada lobby dice el juego y el cupo de cada sala, y al tocarla abre el suyo (CB36)', async ({ persona }) => {
+  const marca = Math.random().toString(36).slice(2, 7);
+  const [deBichos, deZas, lalo] = [await persona('grande'), await persona('grande'), await persona()];
+  const bichos = await crearSala(deBichos, { nombre: `Bichos ${marca}` });
+  await deZas.goto('zas/#salas');
+  await boton(deZas, 'Crear sala').click();
+  await deZas.getByLabel('Título de la sala').fill(`Palabras ${marca}`);
+  await deZas.getByLabel('Tu apodo').fill('Zoe');
+  await boton(deZas, 'Crear sala').click();
+  await expect(titulo(deZas, `Palabras ${marca}`)).toBeVisible();
+  const zas = (await deZas.locator('strong').first().innerText()).trim();
+
+  const fila = (nombre: string) => lalo.getByRole('button', { name: new RegExp(`^${nombre} ${marca}`) });
+  await lalo.goto('zas/#salas');
+  await expect(fila('Bichos')).toContainText('BICHOS');
+  await expect(fila('Bichos')).toContainText('0/6');
+  await expect(fila('Palabras')).toContainText('1/8');
+  await fila('Bichos').click();
+  await expect(lalo).toHaveURL(new RegExp(`/bichos/#sala=${bichos}`));
+  await expect(lalo.getByLabel('Tu apodo')).toBeVisible();
+
+  await lalo.goto('bichos/#salas');
+  await expect(fila('Palabras')).toContainText('¡Zas!');
+  await expect(fila('Palabras')).toContainText('1/8');
+  await fila('Palabras').click();
+  await expect(lalo).toHaveURL(new RegExp(`/zas/#sala=${zas}`));
+  await expect(lalo.getByLabel('Tu apodo')).toBeVisible();
+});
