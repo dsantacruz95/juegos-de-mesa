@@ -392,6 +392,18 @@ describe('sentarse', () => {
     await pasar();
     expect(mira.vista()).toMatchObject({ situacion: 'dentro', jugadorId: null });
   });
+
+  it('si el apodo ya está usado, puede volver a mirar al instante', async () => {
+    const anfitrion = await sala();
+    const mira = await mirar(anfitrion);
+    mira.sentarse('Ana');
+    await pasar();
+    expect(mira.vista()).toMatchObject({ situacion: 'rechazado', rechazo: { motivo: 'apodo_usado' } });
+    mira.reintentarEntrada({ mirar: true });
+    await pasar();
+    expect(mira.vista()).toMatchObject({ situacion: 'dentro', jugadorId: null });
+    expect(apodos(anfitrion)).toEqual(['Ana']);
+  });
 });
 
 describe('anfitrión sin asiento', () => {

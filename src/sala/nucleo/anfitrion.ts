@@ -388,8 +388,10 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     conexion.vista = this.ahora();
     switch (mensaje.tipo) {
       case 'hola':
-        // Quien mira se sienta con otro `hola`, ya sin pedir mirar.
-        if (jugadorId === null && !(mensaje as Saludo).mirar) this.saludar(conexion, dato);
+        if (jugadorId !== null) return;
+        // Quien mira se sienta con otro `hola`. Si no lo logró, pide mirar otra vez por la misma conexión.
+        if ((mensaje as Saludo).mirar) this.darBienvenida(conexion);
+        else this.saludar(conexion, dato);
         return;
       case 'ping':
         return this.enviar(conexion, { tipo: 'pong', t: (mensaje as Ping).t, ahora: this.ahora() });
