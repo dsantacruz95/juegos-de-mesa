@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { validarNombre } from '../../../sala/anfitrion';
-import { leerAsiento, type Asiento } from '../../../sala/asiento';
-import { normalizarCodigo } from '../../../sala/codigo';
+import { validarNombre } from '../sala/nucleo/anfitrion';
+import { leerAsiento, type Asiento } from '../sala/asiento';
+import { normalizarCodigo } from '../sala/codigo';
 import estilos from './Formulario.module.css';
 import { Titulo } from './Titulo';
 
@@ -9,16 +9,25 @@ interface Props {
   /** El del enlace o el del lobby; sin él se pide. */
   codigo: string | null;
   alEntrar: (codigo: string, apodo: string, secreto?: string) => void;
+  /** Entrar sin asiento; sin esto no se ofrece mirar. */
+  alMirar?: (codigo: string, secreto?: string) => void;
   alVolver: () => void;
 }
 
-export function Entrar({ codigo, alEntrar, alVolver }: Props) {
+export function Entrar({ codigo, alEntrar, alMirar, alVolver }: Props) {
   const [escrito, ponerEscrito] = useState('');
   const [apodo, ponerApodo] = useState('');
   const [otra, ponerOtra] = useState(false);
   const [error, ponerError] = useState('');
   const final = codigo ?? normalizarCodigo(escrito);
-  const guardado: Asiento | null = final && !otra ? leerAsiento(final).guardado : null;
+  const leido: Asiento | null = final && !otra ? leerAsiento(final).guardado : null;
+  // Quien solo miraba se guarda con el apodo vacío.
+  const guardado = leido && (leido.apodo || alMirar) ? leido : null;
+
+  const mirar = (secreto?: string) => {
+    if (!final) return ponerError('El código tiene 6 letras o números.');
+    alMirar!(final, secreto);
+  };
 
   const entrar = (evento: FormEvent) => {
     evento.preventDefault();
@@ -46,8 +55,12 @@ export function Entrar({ codigo, alEntrar, alVolver }: Props) {
         {guardado ? (
           <>
             <p>Ya estuviste en esta sala.</p>
-            <button type="button" className="principal" onClick={() => alEntrar(final!, guardado.apodo, guardado.secreto)}>
-              Volver como {guardado.apodo}
+            <button
+              type="button"
+              className="principal"
+              onClick={() => (guardado.apodo ? alEntrar(final!, guardado.apodo, guardado.secreto) : mirar(guardado.secreto))}
+            >
+              {guardado.apodo ? `Volver como ${guardado.apodo}` : 'Volver a mirar'}
             </button>
             <button type="button" onClick={() => ponerOtra(true)}>
               Entrar como otra persona
@@ -68,6 +81,11 @@ export function Entrar({ codigo, alEntrar, alVolver }: Props) {
           {!guardado && (
             <button type="submit" className="principal">
               Entrar
+            </button>
+          )}
+          {!guardado && alMirar && (
+            <button type="button" onClick={() => mirar()}>
+              Solo mirar
             </button>
           )}
           <button type="button" onClick={alVolver}>

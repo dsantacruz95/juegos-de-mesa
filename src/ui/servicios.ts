@@ -1,8 +1,8 @@
 // Las piezas de red que usan las pantallas: una sola sesión para salas y lobby.
 import { goOffline, goOnline } from 'firebase/database';
-import { crearDirectorioFirebase } from '../../../sala/directorio/firebase';
-import { sesionDelSitio } from '../../../sala/firebase/sitio';
-import { crearTransporteFirebase } from '../../../sala/transporte/firebase';
+import { crearDirectorioFirebase } from '../sala/directorio/firebase';
+import { sesionDelSitio } from '../sala/firebase/sitio';
+import { crearTransporteFirebase } from '../sala/transporte/firebase';
 
 export const transporte = crearTransporteFirebase(sesionDelSitio);
 export const directorio = crearDirectorioFirebase(sesionDelSitio);

@@ -1,7 +1,7 @@
 // La lista del lobby: se reordena como mucho cada 5 s y nunca mientras se está usando.
 import { useEffect, useRef, useState } from 'react';
-import type { AnuncioSala, EstadoServicio } from '../../../sala/directorio/tipos';
-import { ordenarSalas, type Ubicacion } from '../../../sala/ubicacion';
+import type { AnuncioSala, EstadoServicio } from '../sala/directorio/tipos';
+import { ordenarSalas, type Ubicacion } from '../sala/ubicacion';
 import { directorio, soltarConexion, recuperarConexion } from './servicios';
 
 const ENTRE_ORDENES_MS = 5_000;

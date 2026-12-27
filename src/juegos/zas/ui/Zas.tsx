@@ -1,16 +1,22 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import type { Anfitrion } from '../../../sala/anfitrion';
+import { crearAnfitrion, type Anfitrion } from '../../../sala/anfitrion';
 import { leerAsiento } from '../../../sala/asiento';
 import { Cliente } from '../../../sala/cliente';
 import { normalizarCodigo } from '../../../sala/codigo';
+import { anunciar } from '../../../sala/publicacion';
 import type { Ubicacion } from '../../../sala/ubicacion';
-import { Crear } from './Crear';
-import { Entrar } from './Entrar';
-import { Lobby } from './Lobby';
-import { SalaAjena } from './SalaAjena';
-import { SalaPropia } from './SalaPropia';
-import { transporte } from './servicios';
-import { guardarUbicacion, leerUbicacion } from './ubicacionElegida';
+import { Crear } from '../../../ui/Crear';
+import { Entrar } from '../../../ui/Entrar';
+import { Lobby } from '../../../ui/Lobby';
+import { SalaAjena } from '../../../ui/SalaAjena';
+import { SalaPropia } from '../../../ui/SalaPropia';
+import { directorio, transporte } from '../../../ui/servicios';
+import { guardarUbicacion, leerUbicacion } from '../../../ui/ubicacionElegida';
+import { CATEGORIAS } from '../categorias';
+import { Ayuda } from './Ayuda';
+import type { Mesa as MesaZas } from './mesa';
+import { Sala } from './Sala';
+import { NEGADOS, ZAS } from './textos';
 
 const Selector = lazy(() => import('../mesa/Selector').then((m) => ({ default: m.Selector })));
 const Mesa = lazy(() => import('../mesa/Mesa').then((m) => ({ default: m.Mesa })));
@@ -48,6 +54,11 @@ export function pantallaInicial(): Pantalla {
   const asiento = leerAsiento(codigo).deEstaPestana;
   return asiento ? unirse(codigo, asiento.apodo, asiento.secreto) : { tipo: 'entrar', codigo };
 }
+
+// En ¡Zas! todos juegan: `yo` nunca es null.
+const pintar = (mesa: Omit<MesaZas, 'yo'> & { yo: string | null }, avisos: string[]) => (
+  <Sala mesa={{ ...mesa, yo: mesa.yo! }} avisos={avisos} />
+);
 
 export function Zas({ inicial }: { inicial: Pantalla }) {
   const [pantalla, poner] = useState(inicial);
@@ -96,6 +107,14 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
     case 'lobby':
       return (
         <Lobby
+          titulo={ZAS.nombre}
+          cupoDe={() => ZAS.cupo}
+          antes={
+            <p>
+              <a href="#modos">← Cambiar modo</a>
+            </p>
+          }
+          ayuda={<Ayuda />}
           ubicacion={ubicacion}
           alCambiarUbicacion={cambiarUbicacion}
           alCrear={alCrear}
@@ -107,6 +126,9 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
         <Crear
           ubicacion={ubicacion}
           alCambiarUbicacion={cambiarUbicacion}
+          crear={(datos) =>
+            crearAnfitrion({ transport: transporte, categorias: CATEGORIAS, ...datos, apodo: datos.apodo! })
+          }
           alCrear={(anfitrion) => irA({ tipo: 'propia', anfitrion })}
           alVolver={alLobby}
         />
@@ -120,18 +142,42 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
           alVolver={alLobby}
         />
       );
-    case 'propia':
-      return <SalaPropia anfitrion={pantalla.anfitrion} alSalir={alLobby} />;
-    case 'ajena':
+    case 'propia': {
+      const { anfitrion } = pantalla;
+      return (
+        <SalaPropia
+          anfitrion={anfitrion}
+          anunciar={() => anunciar(anfitrion, directorio)}
+          jugadas={(avisar) => ({
+            jugar: (turnoId: number, palabra: string) => avisar(anfitrion.jugar(turnoId, palabra)),
+            impugnar: (jugadaId: number) => avisar(anfitrion.impugnar(jugadaId)),
+            votar: (votoId: number, vale: boolean) => avisar(anfitrion.votar(votoId, vale)),
+          })}
+          negados={NEGADOS}
+          pintar={pintar}
+          alSalir={alLobby}
+        />
+      );
+    }
+    case 'ajena': {
+      const { cliente } = pantalla;
       return (
         <SalaAjena
-          key={pantalla.cliente.secreto}
-          cliente={pantalla.cliente}
+          key={cliente.secreto}
+          cliente={cliente}
           codigo={pantalla.codigo}
+          cupo={ZAS.cupo}
+          jugadas={() => ({
+            jugar: (turnoId: number, palabra: string) => cliente.jugar(turnoId, palabra),
+            impugnar: (jugadaId: number) => cliente.impugnar(jugadaId),
+            votar: (votoId: number, vale: boolean) => cliente.votar(votoId, vale),
+          })}
+          pintar={pintar}
           alSalir={alLobby}
           alReintentar={(codigo) => irA({ tipo: 'entrar', codigo })}
           alCrear={alCrear}
         />
       );
+    }
   }
 }

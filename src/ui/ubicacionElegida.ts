@@ -1,4 +1,4 @@
-import { UBICACIONES, ubicacionDetectada, type Ubicacion } from '../../../sala/ubicacion';
+import { UBICACIONES, ubicacionDetectada, type Ubicacion } from '../sala/ubicacion';
 
 const CLAVE = 'jdm:ubicacion';
 

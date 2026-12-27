@@ -1,23 +1,48 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { largo } from '../../../texto';
-import { crearAnfitrion, validarNombre, type Anfitrion } from '../../../sala/anfitrion';
-import type { FalloConexion } from '../../../sala/transporte/tipos';
-import type { Ubicacion } from '../../../sala/ubicacion';
-import { CATEGORIAS } from '../categorias';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { largo } from '../texto';
+import { validarNombre } from '../sala/nucleo/anfitrion';
+import type { FalloConexion } from '../sala/transporte/tipos';
+import type { Ubicacion } from '../sala/ubicacion';
 import estilos from './Formulario.module.css';
 import { SelectorUbicacion } from './SelectorUbicacion';
-import { transporte } from './servicios';
 import { FALLOS } from './textos';
 import { Titulo } from './Titulo';
 
-interface Props {
+/** Lo común a las salas de cualquier juego; cada uno suma lo suyo en `crear`. */
+export interface DatosDeCrear {
+  /** Null: esta pantalla dirige la sala sin asiento. */
+  apodo: string | null;
+  titulo: string;
+  ubicacion: Ubicacion;
+  clave?: string;
+  enLobby: boolean;
+}
+
+interface Props<A> {
   ubicacion: Ubicacion;
   alCambiarUbicacion: (ubicacion: Ubicacion) => void;
-  alCrear: (anfitrion: Anfitrion) => void;
+  /** Rechaza con un `FalloConexion`. */
+  crear: (datos: DatosDeCrear) => Promise<A>;
+  /** Por defecto sí. */
+  pideApodo?: boolean;
+  /** Campos propios del juego. */
+  children?: ReactNode;
+  /** Qué falta en esos campos; vacío si nada. */
+  validar?: () => string;
+  alCrear: (anfitrion: A) => void;
   alVolver: () => void;
 }
 
-export function Crear({ ubicacion, alCambiarUbicacion, alCrear, alVolver }: Props) {
+export function Crear<A extends { cerrar(): void }>({
+  ubicacion,
+  alCambiarUbicacion,
+  crear,
+  pideApodo = true,
+  children,
+  validar,
+  alCrear,
+  alVolver,
+}: Props<A>) {
   const [titulo, ponerTitulo] = useState('');
   const [apodo, ponerApodo] = useState('');
   const [clave, ponerClave] = useState('');
@@ -30,19 +55,19 @@ export function Crear({ ubicacion, alCambiarUbicacion, alCrear, alVolver }: Prop
     return () => void (montado.current = false);
   }, []);
 
-  const crear = async (evento: FormEvent) => {
+  const enviar = async (evento: FormEvent) => {
     evento.preventDefault();
     if (creando) return;
     if (!validarNombre(titulo, 30)) return ponerError('Ponle a la sala un título de 1 a 30 caracteres.');
-    if (!validarNombre(apodo, 16)) return ponerError('Escribe un apodo de 1 a 16 caracteres.');
+    if (pideApodo && !validarNombre(apodo, 16)) return ponerError('Escribe un apodo de 1 a 16 caracteres.');
     if (clave && (largo(clave) < 4 || clave.length > 32)) return ponerError('La clave lleva de 4 a 32 caracteres.');
+    const falta = validar?.();
+    if (falta) return ponerError(falta);
     ponerError('');
     ponerCreando(true);
     try {
-      const anfitrion = await crearAnfitrion({
-        transport: transporte,
-        categorias: CATEGORIAS,
-        apodo,
+      const anfitrion = await crear({
+        apodo: pideApodo ? apodo : null,
         titulo,
         ubicacion,
         clave: clave || undefined,
@@ -60,15 +85,18 @@ export function Crear({ ubicacion, alCambiarUbicacion, alCrear, alVolver }: Prop
   return (
     <main className={estilos.pagina}>
       <Titulo>Crear sala</Titulo>
-      <form className={`panel ${estilos.formulario}`} onSubmit={crear} noValidate>
+      <form className={`panel ${estilos.formulario}`} onSubmit={enviar} noValidate>
         <label>
           Título de la sala
           <input value={titulo} onChange={(e) => ponerTitulo(e.target.value)} required autoComplete="off" />
         </label>
-        <label>
-          Tu apodo
-          <input value={apodo} onChange={(e) => ponerApodo(e.target.value)} required autoComplete="nickname" />
-        </label>
+        {children}
+        {pideApodo && (
+          <label>
+            Tu apodo
+            <input value={apodo} onChange={(e) => ponerApodo(e.target.value)} required autoComplete="nickname" />
+          </label>
+        )}
         <SelectorUbicacion valor={ubicacion} alCambiar={alCambiarUbicacion} />
         <label>
           Clave (opcional)

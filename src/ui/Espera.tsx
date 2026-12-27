@@ -1,18 +1,26 @@
 import type { ReactNode } from 'react';
-import { Ayuda } from './Ayuda';
 import { Confirmar } from './Confirmar';
 import { Copiar } from './Copiar';
 import estilos from './Espera.module.css';
-import type { Mesa } from './mesa';
+import type { JuegoEnPantalla, MesaDeSala, VistaDeJuego } from './mesa';
 import { apodoDe } from './textos';
 import { Titulo } from './Titulo';
 
-export function Espera({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
+interface Props {
+  mesa: MesaDeSala<VistaDeJuego>;
+  alertas: ReactNode;
+  juego: JuegoEnPantalla;
+  ayuda: ReactNode;
+  /** Lo propio del juego, debajo de la invitación. */
+  children?: ReactNode;
+}
+
+export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
   const { estado, yo, esAnfitrion } = mesa;
   const { codigo, titulo, jugadores, anfitrionId, conClave, entradaAbierta, sucesos } = estado;
   const conectados = jugadores.filter((j) => j.conectado).length;
   const enlace = `${location.origin}${location.pathname}#sala=${codigo}`;
-  const invitacion = `Juega ¡Zas! conmigo en la sala «${titulo}»: ${enlace} (código ${codigo}).${
+  const invitacion = `Juega ${juego.nombre} conmigo en la sala «${titulo}»: ${enlace} (código ${codigo}).${
     conClave ? ' Tiene clave: te la paso aparte.' : ''
   }`;
 
@@ -38,9 +46,11 @@ export function Espera({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
         </div>
         {conClave && <p className="suave">La invitación no incluye la clave: envíala aparte.</p>}
       </section>
+      {children}
 
       <section className="panel" aria-labelledby="jugadores">
-        <h2 id="jugadores">Jugadores ({jugadores.length}/8)</h2>
+        <h2 id="jugadores">Jugadores ({jugadores.length}
+          {`/${juego.cupo})`}</h2>
         <ul className={estilos.jugadores}>
           {jugadores.map((jugador) => (
             <li key={jugador.id}>
@@ -87,9 +97,16 @@ export function Espera({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
           </p>
         </>
       ) : (
-        <p role="status">Esperando a que {apodoDe(jugadores, anfitrionId)} empiece la partida…</p>
+        // Sin asiento, quien creó la sala no tiene apodo.
+        <p role="status">
+          {jugadores.some((j) => j.id === anfitrionId) ? (
+            <>Esperando a que {apodoDe(jugadores, anfitrionId)} empiece la partida…</>
+          ) : (
+            'Esperando a que empiece la partida…'
+          )}
+        </p>
       )}
-      <Ayuda />
+      {ayuda}
       <div className={estilos.salir}>
         {esAnfitrion ? (
           <Confirmar etiqueta="Cerrar sala" pregunta="¿Cerrar la sala para todos?" alConfirmar={mesa.salir} />

@@ -1,4 +1,4 @@
-import { nombreDe, UBICACIONES, type Ubicacion } from '../../../sala/ubicacion';
+import { nombreDe, UBICACIONES, type Ubicacion } from '../sala/ubicacion';
 
 const OPCIONES = UBICACIONES.map((u) => [u, nombreDe(u)] as const).sort((a, b) => a[1].localeCompare(b[1], 'es'));
 

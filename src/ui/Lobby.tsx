@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
-import { nombreDe, type Ubicacion } from '../../../sala/ubicacion';
-import { Ayuda } from './Ayuda';
+import { useRef, useState, type ReactNode } from 'react';
+import type { AnuncioSala } from '../sala/directorio/tipos';
+import { nombreDe, type Ubicacion } from '../sala/ubicacion';
 import estilos from './Lobby.module.css';
 import { SelectorUbicacion } from './SelectorUbicacion';
 import { Titulo } from './Titulo';
@@ -16,13 +16,18 @@ const leerOcultas = (): string[] => {
 };
 
 interface Props {
+  titulo: string;
+  cupoDe: (sala: AnuncioSala) => number;
+  /** Encima del título: cómo volver, si el juego tiene de dónde. */
+  antes?: ReactNode;
+  ayuda: ReactNode;
   ubicacion: Ubicacion;
   alCambiarUbicacion: (ubicacion: Ubicacion) => void;
   alCrear: () => void;
   alEntrar: (codigo: string | null) => void;
 }
 
-export function Lobby({ ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
+export function Lobby({ titulo, cupoDe, antes, ayuda, ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
   const lista = useRef<HTMLUListElement>(null);
   const tocando = useRef(false);
   const { salas, servicio } = useSalas(
@@ -49,10 +54,8 @@ export function Lobby({ ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Prop
 
   return (
     <main className={estilos.pagina}>
-      <p>
-        <a href="#modos">← Cambiar modo</a>
-      </p>
-      <Titulo className={estilos.marca}>¡Zas!</Titulo>
+      {antes}
+      <Titulo className={estilos.marca}>{titulo}</Titulo>
       <div className={estilos.acciones}>
         <button type="button" className="principal" onClick={alCrear}>
           Crear sala
@@ -101,7 +104,8 @@ export function Lobby({ ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Prop
           onPointerLeave={() => (tocando.current = false)}
         >
           {mostradas.map((sala) => {
-            const llena = sala.jugadores >= 8;
+            const cupo = cupoDe(sala);
+            const llena = sala.jugadores >= cupo;
             const estado = llena ? 'Llena' : sala.fase === 'esperando' ? 'Esperando' : 'Jugando';
             return (
               <li key={sala.codigo} className={`${estilos.fila} ${llena ? estilos.llena : estilos[sala.fase]}`}>
@@ -109,7 +113,10 @@ export function Lobby({ ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Prop
                   <span className={estilos.nombre}>{sala.titulo}</span>
                   <span className={estilos.datos}>
                     <span>{nombreDe(sala.ubicacion)}</span>
-                    <span>{sala.jugadores}/8</span>
+                    <span>
+                      {sala.jugadores}
+                      {`/${cupo}`}
+                    </span>
                     <span className={estilos.estado}>{estado}</span>
                     {sala.conClave && (
                       <span className={estilos.clave}>
@@ -134,7 +141,7 @@ export function Lobby({ ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Prop
           })}
         </ul>
       </section>
-      <Ayuda />
+      {ayuda}
       <p className="suave">Las salas funcionan con Firebase, de Google.</p>
     </main>
   );

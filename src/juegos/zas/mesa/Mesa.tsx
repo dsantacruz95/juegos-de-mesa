@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CATEGORIAS } from '../categorias';
 import { MAX_JUGADORES, MIN_JUGADORES } from '../motor/constantes';
-import { Titulo } from '../ui/Titulo';
+import { Titulo } from '../../../ui/Titulo';
 import { crearMesa } from './motor';
 import estilos from './Mesa.module.css';
 import { colorDe, giroDe, nombreDe } from './puestos';
