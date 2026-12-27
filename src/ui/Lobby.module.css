@@ -101,6 +101,11 @@
   color: var(--texto-suave);
 }
 
+.juego {
+  font-weight: 700;
+  color: var(--neon-cian);
+}
+
 .estado {
   color: var(--texto);
 }

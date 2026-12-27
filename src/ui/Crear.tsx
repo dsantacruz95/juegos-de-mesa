@@ -59,10 +59,11 @@ export function Crear<A extends { cerrar(): void }>({
     evento.preventDefault();
     if (creando) return;
     if (!validarNombre(titulo, 30)) return ponerError('Ponle a la sala un título de 1 a 30 caracteres.');
-    if (pideApodo && !validarNombre(apodo, 16)) return ponerError('Escribe un apodo de 1 a 16 caracteres.');
-    if (clave && (largo(clave) < 4 || clave.length > 32)) return ponerError('La clave lleva de 4 a 32 caracteres.');
+    // Va primero: de lo que elijan ahí puede depender que se pida apodo.
     const falta = validar?.();
     if (falta) return ponerError(falta);
+    if (pideApodo && !validarNombre(apodo, 16)) return ponerError('Escribe un apodo de 1 a 16 caracteres.');
+    if (clave && (largo(clave) < 4 || clave.length > 32)) return ponerError('La clave lleva de 4 a 32 caracteres.');
     ponerError('');
     ponerCreando(true);
     try {
@@ -85,7 +86,7 @@ export function Crear<A extends { cerrar(): void }>({
   return (
     <main className={estilos.pagina}>
       <Titulo>Crear sala</Titulo>
-      <form className={`panel ${estilos.formulario}`} onSubmit={enviar} noValidate>
+      <form className={`panel ${estilos.formulario}`} onSubmit={enviar} onChange={() => ponerError('')} noValidate>
         <label>
           Título de la sala
           <input value={titulo} onChange={(e) => ponerTitulo(e.target.value)} required autoComplete="off" />

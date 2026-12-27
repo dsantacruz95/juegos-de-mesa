@@ -1,5 +1,6 @@
 // La lista del lobby: se reordena como mucho cada 5 s y nunca mientras se está usando.
 import { useEffect, useRef, useState } from 'react';
+import { juegoDe } from '../catalogo';
 import type { AnuncioSala, EstadoServicio } from '../sala/directorio/tipos';
 import { ordenarSalas, type Ubicacion } from '../sala/ubicacion';
 import { directorio, soltarConexion, recuperarConexion } from './servicios';
@@ -55,7 +56,7 @@ export function useSalas(mia: Ubicacion, enUso: () => boolean) {
   const previo = orden.current;
   const toca = previo.codigos.length === 0 || previo.mia !== mia || Date.now() - previo.hecho >= ENTRE_ORDENES_MS;
   if (toca && (previo.mia !== mia || !enUso())) {
-    orden.current = { codigos: ordenarSalas(salas, mia).map((s) => s.codigo), mia, hecho: Date.now() };
+    orden.current = { codigos: ordenarSalas(salas, mia, (s) => juegoDe(s.juego ?? 'zas').cupo).map((s) => s.codigo), mia, hecho: Date.now() };
   }
   const { codigos } = orden.current;
   const porCodigo = new Map(salas.map((s) => [s.codigo, s]));

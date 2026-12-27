@@ -10,6 +10,7 @@ import { Entrar } from '../../../ui/Entrar';
 import { Lobby } from '../../../ui/Lobby';
 import { SalaAjena } from '../../../ui/SalaAjena';
 import { SalaPropia } from '../../../ui/SalaPropia';
+import { apodoDelSalto, saltoA } from '../../../ui/salto';
 import { directorio, transporte } from '../../../ui/servicios';
 import { guardarUbicacion, leerUbicacion } from '../../../ui/ubicacionElegida';
 import { CATEGORIAS } from '../categorias';
@@ -28,7 +29,7 @@ export type Pantalla =
   | { tipo: 'crear' }
   | { tipo: 'entrar'; codigo: string | null }
   | { tipo: 'propia'; anfitrion: Anfitrion }
-  | { tipo: 'ajena'; cliente: Cliente; codigo: string };
+  | { tipo: 'ajena'; cliente: Cliente; codigo: string; apodo: string };
 
 const codigoDelEnlace = () => normalizarCodigo(new URLSearchParams(location.hash.slice(1)).get('sala') ?? '');
 
@@ -41,7 +42,7 @@ const ponerEnlace = (codigo: string | null) => cambiarHash(codigo ? `#sala=${cod
 
 function unirse(codigo: string, apodo: string, secreto?: string): Pantalla {
   ponerEnlace(codigo);
-  return { tipo: 'ajena', codigo, cliente: new Cliente({ transport: transporte, codigo, apodo, secreto }) };
+  return { tipo: 'ajena', codigo, apodo, cliente: new Cliente({ transport: transporte, codigo, apodo, secreto }) };
 }
 
 /** Se llama una sola vez, fuera de React: puede abrir una conexión. */
@@ -52,7 +53,10 @@ export function pantallaInicial(): Pantalla {
   if (!codigo) return { tipo: 'modos' };
   // Tras una recarga se vuelve solo al mismo asiento.
   const asiento = leerAsiento(codigo).deEstaPestana;
-  return asiento ? unirse(codigo, asiento.apodo, asiento.secreto) : { tipo: 'entrar', codigo };
+  if (asiento) return unirse(codigo, asiento.apodo, asiento.secreto);
+  // Quien viene de la otra página ya escribió su apodo.
+  const apodo = apodoDelSalto();
+  return apodo ? unirse(codigo, apodo) : { tipo: 'entrar', codigo };
 }
 
 // En ¡Zas! todos juegan: `yo` nunca es null.
@@ -107,8 +111,7 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
     case 'lobby':
       return (
         <Lobby
-          titulo={ZAS.nombre}
-          cupoDe={() => ZAS.cupo}
+          juego="zas"
           antes={
             <p>
               <a href="#modos">← Cambiar modo</a>
@@ -173,6 +176,7 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
             votar: (votoId: number, vale: boolean) => cliente.votar(votoId, vale),
           })}
           pintar={pintar}
+          alOtroJuego={saltoA('zas', pantalla.codigo, pantalla.apodo)}
           alSalir={alLobby}
           alReintentar={(codigo) => irA({ tipo: 'entrar', codigo })}
           alCrear={alCrear}

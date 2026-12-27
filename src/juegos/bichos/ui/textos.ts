@@ -3,6 +3,7 @@ import { nombreDeCarta, ORGANOS, TRATAMIENTOS } from '../arte/nombres';
 import { estadoDe, type EstadoOrgano } from '../arte/Organo';
 import {
   cartaDe,
+  MAX_JUGADORES,
   colorDe,
   sanos,
   SANOS_PARA_GANAR,
@@ -12,6 +13,7 @@ import {
   type Objetivo,
   type Pila,
   type PuestoPublico,
+  type Segundos,
   type Suceso,
 } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
@@ -194,3 +196,7 @@ export function vaAPasar(estado: VistaBichos, yo: string, carta: CartaId, objeti
   const rivales = puestos.filter((p) => p.id !== yo).map((p) => quien(p.id));
   return `${lista(rivales)} ${rivales.length === 1 ? 'pierde' : 'pierden'} sus cartas y el turno. Vuelves a jugar tú.`;
 }
+
+export const nombreDeTiempo = (segundos: Segundos) => (segundos === null ? 'Sin límite' : `${segundos} segundos`);
+
+export const BICHOS = { nombre: 'BICHOS', cupo: MAX_JUGADORES };

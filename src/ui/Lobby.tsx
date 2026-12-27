@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { juegoDe } from '../catalogo';
 import type { AnuncioSala } from '../sala/directorio/tipos';
 import { nombreDe, type Ubicacion } from '../sala/ubicacion';
+import { rutaDeSala, type IdJuego } from './enlace';
 import estilos from './Lobby.module.css';
 import { SelectorUbicacion } from './SelectorUbicacion';
 import { Titulo } from './Titulo';
@@ -16,8 +18,8 @@ const leerOcultas = (): string[] => {
 };
 
 interface Props {
-  titulo: string;
-  cupoDe: (sala: AnuncioSala) => number;
+  /** El juego de esta página. La lista trae las salas de todos. */
+  juego: IdJuego;
   /** Encima del título: cómo volver, si el juego tiene de dónde. */
   antes?: ReactNode;
   ayuda: ReactNode;
@@ -27,7 +29,7 @@ interface Props {
   alEntrar: (codigo: string | null) => void;
 }
 
-export function Lobby({ titulo, cupoDe, antes, ayuda, ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
+export function Lobby({ juego, antes, ayuda, ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
   const lista = useRef<HTMLUListElement>(null);
   const tocando = useRef(false);
   const { salas, servicio } = useSalas(
@@ -42,6 +44,13 @@ export function Lobby({ titulo, cupoDe, antes, ayuda, ubicacion, alCambiarUbicac
   const sinPropias = soloMia && propias.length === 0 && visibles.length > 0;
   const mostradas = soloMia && !sinPropias ? propias : visibles;
 
+  // La sala de otro juego se abre en su página.
+  const entrar = (sala: AnuncioSala) => {
+    const suyo = sala.juego ?? 'zas';
+    if (suyo === juego) alEntrar(sala.codigo);
+    else location.assign(rutaDeSala(suyo, sala.codigo));
+  };
+
   const ocultar = (codigo: string) => {
     const nuevas = [...ocultas, codigo];
     try {
@@ -55,7 +64,7 @@ export function Lobby({ titulo, cupoDe, antes, ayuda, ubicacion, alCambiarUbicac
   return (
     <main className={estilos.pagina}>
       {antes}
-      <Titulo className={estilos.marca}>{titulo}</Titulo>
+      <Titulo className={estilos.marca}>{juegoDe(juego).nombre}</Titulo>
       <div className={estilos.acciones}>
         <button type="button" className="principal" onClick={alCrear}>
           Crear sala
@@ -104,14 +113,15 @@ export function Lobby({ titulo, cupoDe, antes, ayuda, ubicacion, alCambiarUbicac
           onPointerLeave={() => (tocando.current = false)}
         >
           {mostradas.map((sala) => {
-            const cupo = cupoDe(sala);
+            const { nombre, cupo } = juegoDe(sala.juego ?? 'zas');
             const llena = sala.jugadores >= cupo;
             const estado = llena ? 'Llena' : sala.fase === 'esperando' ? 'Esperando' : 'Jugando';
             return (
               <li key={sala.codigo} className={`${estilos.fila} ${llena ? estilos.llena : estilos[sala.fase]}`}>
-                <button type="button" className={estilos.sala} disabled={llena} onClick={() => alEntrar(sala.codigo)}>
+                <button type="button" className={estilos.sala} disabled={llena} onClick={() => entrar(sala)}>
                   <span className={estilos.nombre}>{sala.titulo}</span>
                   <span className={estilos.datos}>
+                    <span className={estilos.juego}>{nombre}</span>
                     <span>{nombreDe(sala.ubicacion)}</span>
                     <span>
                       {sala.jugadores}

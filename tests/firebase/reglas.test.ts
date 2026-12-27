@@ -428,3 +428,22 @@ describe('limpiezas al desconectarse', () => {
     await assertFails(caro.ref(`lobby/${SALA}`).onDisconnect().remove());
   });
 });
+
+describe('lobby con dos juegos', () => {
+  const ponerAnuncio = async (extra: object) => {
+    await env.clearDatabase();
+    await sembrar({ [`salas/${SALA}`]: sala(), 'limites/ana/sala': { t: 1, c: SALA } });
+    return db('ana').ref(`lobby/${SALA}`).set(anuncio(extra));
+  };
+
+  it('el anuncio sin juego es el de ¡Zas!: de 1 a 8 sentados', async () => {
+    for (const n of [1, 8]) await assertSucceeds(ponerAnuncio({ n }));
+    for (const n of [0, 9, 1.5]) await assertFails(ponerAnuncio({ n }));
+  });
+
+  it('BICHOS admite de 0 a 6 sentados y ningún otro juego se puede anunciar', async () => {
+    for (const n of [0, 6]) await assertSucceeds(ponerAnuncio({ n, j: 'bichos' }));
+    for (const n of [-1, 7, 2.5]) await assertFails(ponerAnuncio({ n, j: 'bichos' }));
+    for (const j of ['zas', 'otro', true]) await assertFails(ponerAnuncio({ j }));
+  });
+});

@@ -8,17 +8,24 @@ import type { AnuncioSala } from './tipos';
 export const MAX_ANUNCIOS = 50;
 export const CADUCA_MS = 300_000;
 
-const Anuncio = v.strictObject({
+const comun = {
   t: v.pipe(v.string(), v.maxLength(60)),
   u: v.picklist(UBICACIONES),
-  n: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(8)),
   e: v.picklist(['esperando', 'jugando']),
   k: v.boolean(),
   ts: v.pipe(v.number(), v.finite()),
-});
+};
+const sentados = (minimo: number, maximo: number) =>
+  v.pipe(v.number(), v.integer(), v.minValue(minimo), v.maxValue(maximo));
 
-export function aValor({ titulo, ubicacion, jugadores, fase, conClave }: AnuncioSala) {
-  return { t: titulo, u: ubicacion, n: jugadores, e: fase, k: conClave };
+const Anuncio = v.union([
+  v.strictObject({ ...comun, n: sentados(1, 8) }),
+  // Un tablero recién creado todavía no tiene a nadie sentado.
+  v.strictObject({ ...comun, n: sentados(0, 6), j: v.literal('bichos') }),
+]);
+
+export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego }: AnuncioSala) {
+  return { t: titulo, u: ubicacion, n: jugadores, e: fase, k: conClave, ...(juego && { j: juego }) };
 }
 
 /** Lo que se puede pintar, con la más reciente primero; lo inválido o sin renovar se descarta. */
@@ -33,7 +40,8 @@ export function leerAnuncios(valor: unknown, ahora: number): AnuncioSala[] {
       const { t, u, n, e, k, ts } = leido.output;
       const titulo = limpiarTexto(t);
       if (!titulo || largo(titulo) > 30 || ahora - ts > CADUCA_MS) return [];
-      return [{ ts, sala: { codigo, titulo, ubicacion: u, jugadores: n, fase: e, conClave: k } }];
+      const juego = 'j' in leido.output ? leido.output.j : undefined;
+      return [{ ts, sala: { codigo, titulo, ubicacion: u, jugadores: n, fase: e, conClave: k, ...(juego && { juego }) } }];
     })
     .sort((a, b) => b.ts - a.ts)
     .map(({ sala }) => sala);

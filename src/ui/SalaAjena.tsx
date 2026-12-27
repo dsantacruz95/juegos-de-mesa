@@ -19,6 +19,8 @@ interface Props<T extends TiposDeSala, J> {
   /** Lo que la mesa suma para jugar. */
   jugadas: () => J;
   pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: string[]) => ReactNode;
+  /** El anfitrión habla otro protocolo: la sala puede ser de otro juego. Sin esto se avisa de la versión. */
+  alOtroJuego?: () => void;
   alSalir: () => void;
   /** Sin código, para escribirlo de nuevo. */
   alReintentar: (codigo: string | null) => void;
@@ -32,6 +34,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
   admiteMirar,
   jugadas,
   pintar,
+  alOtroJuego,
   alSalir,
   alReintentar,
   alCrear,
@@ -51,6 +54,10 @@ export function SalaAjena<T extends TiposDeSala, J>({
 
   const { situacion, estado, jugadorId, fin, fallo } = vista;
   const apodo = estado?.jugadores.find((j) => j.id === jugadorId)?.apodo;
+  const salta = !!alOtroJuego && vista.rechazo?.motivo === 'version';
+  useEffect(() => {
+    if (salta) alOtroJuego();
+  }, [salta]);
 
   useEffect(() => {
     // Quien mira se guarda sin apodo, para volver a mirar tras una recarga.
@@ -89,7 +96,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
     const mesa: MesaDeSala<T['vista'], T['negado']> & J = { ...acciones, estado, yo: jugadorId, esAnfitrion: false, salir };
     return pintar(mesa, situacion === 'reconectando' ? ['Se cortó la conexión. Reconectando…'] : []);
   }
-  if (situacion === 'rechazado')
+  if (situacion === 'rechazado' && !salta)
     return (
       <Corregir cliente={cliente} rechazo={vista.rechazo!} cupo={cupo} admiteMirar={admiteMirar} alSalir={salir} />
     );

@@ -1,0 +1,30 @@
+.ayuda summary {
+  cursor: pointer;
+}
+
+.ayuda h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.ayuda ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.ayuda ul.colores {
+  padding: 0;
+  list-style: none;
+}
+
+.colores li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.colores svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
