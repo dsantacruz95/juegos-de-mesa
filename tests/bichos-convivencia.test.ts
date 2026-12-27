@@ -41,7 +41,7 @@ it('un hola de ¡Zas! recibe exactamente el rechazo de versión', async () => {
   let cerrado = false;
   enlace.alRecibir((t) => recibidos.push(t));
   enlace.alCerrar(() => (cerrado = true));
-  enlace.enviar(JSON.stringify({ tipo: 'hola', v: 2, apodo: 'Ana', secreto: 'a'.repeat(32) }));
+  enlace.enviar(JSON.stringify({ tipo: 'hola', v: 2, apodo: 'Ana' }));
   await pasar();
   expect(recibidos).toEqual(['{"tipo":"rechazo","motivo":"version"}']);
   expect(cerrado).toBe(true);

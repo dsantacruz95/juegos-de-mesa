@@ -38,16 +38,13 @@ it('con las reglas publicadas: pausa, entrada durante la pausa, regreso y cierre
   a.cerrar();
   await hasta(() => c.vista().situacion === 'terminado', 'Caro se entera');
   expect(c.vista().fin).toBe('anfitrion_salio');
-  // El servidor nota tarde un corte viejo y separa las horas: se vuelven a juntar.
-  await admin(`salas/${a.codigo}/caida`, 'PUT', Date.now() + 5_000);
-  await hasta(async () => {
-    const sala = await admin(`salas/${a.codigo}`);
-    return sala.caida === sala.creada;
-  }, 'sigue cerrada');
-  goOffline(ana!.db); // cierra la página antes de los 3 s
-  await dormir(500);
-  const s = await admin(`salas/${a.codigo}`);
-  expect(s.creada).toBe(s.caida);
+  // El servidor nota tarde un corte viejo, con la página ya cerrada: solo cambia `caida`, la marca sigue.
+  goOffline(ana!.db);
+  await admin(`salas/${a.codigo}/caida`, 'PUT', Date.now() - 1_000);
+  expect((await admin(`salas/${a.codigo}`)).cerrada).toBe(true);
+  const tarde = entrar(await nuevaSesion(), 'Dani');
+  await hasta(() => tarde.vista().situacion === 'terminado', 'quien llega ve que terminó, no una pausa');
+  expect(tarde.vista().fallo).toBe('sala_inexistente');
   goOnline(beto!.db);
   await hasta(() => b.vista().situacion === 'terminado', 'Beto se entera al volver');
   expect(b.vista().fin).toBe('anfitrion_salio');
@@ -61,5 +58,5 @@ it('lo dejado dicho al cerrar lo cumple el servidor aunque de la página no salg
   goOffline(ana.db);
   await hasta(async () => (await admin('salas/CCCCCC/caida')) !== null, 'queda caida');
   const sala = await admin('salas/CCCCCC');
-  expect(sala.caida).toBe(sala.creada);
+  expect(sala.cerrada).toBe(true);
 });

@@ -171,7 +171,7 @@ describe('tablero, asientos y quien mira', () => {
     tablero.iniciar();
     await preparar(tablero, ([a, b]) => ({ cuerpos: { [a!]: [['Or', 'Bv']] }, manos: { [a!]: ['Ov', 'Ma'], [b!]: ['Oa'] } }));
     const antes = structuredClone(estado(ana!));
-    const vuelta = await entrar(tablero, 'da igual', { secreto: ana!.secreto }, ana!.equipo);
+    const vuelta = await entrar(tablero, 'da igual', {}, ana!.equipo);
     expect(ana!.vista()).toMatchObject({ situacion: 'terminado', fin: 'abierto_en_otra_pestana' });
     expect(idDe(vuelta)).toBe(antes.partida!.puestos[0]!.id);
     expect(estado(vuelta)).toEqual(antes);
@@ -264,9 +264,9 @@ describe('turnos por la red', () => {
     const quedaba = turno!.limite! - Date.now();
     red.cambiarSenal(tablero.codigo, false);
     await pasar(90_000);
-    // El límite avanza con el reloj: lo que queda no cambia.
+    // El reloj de la sala se ve quieto: lo que queda no cambia.
     expect(motorDe(tablero).partida!.turno!.id).toBe(turno!.id);
-    expect(Math.abs(motorDe(tablero).partida!.turno!.limite! - Date.now() - quedaba)).toBeLessThan(600);
+    expect(Math.abs(motorDe(tablero).partida!.turno!.limite! - tablero.tiempoAnfitrion() - quedaba)).toBeLessThan(600);
     red.cambiarSenal(tablero.codigo, true);
     await pasar(1_000);
     const despues = motorDe(tablero).partida!.turno!;
@@ -351,7 +351,7 @@ describe('entradas hostiles', () => {
     ['descartar cuatro', { tipo: 'descartar', turnoId: 1, cartas: [1, 2, 3, 4] }],
     ['descartar repetidas', { tipo: 'descartar', turnoId: 1, cartas: [1, 1] }],
     ['descartar fuera de rango', { tipo: 'descartar', turnoId: 1, cartas: [99] }],
-    ['mirar en falso', { tipo: 'hola', v: 101, apodo: 'x', secreto: 'a'.repeat(32), mirar: false }],
+    ['mirar en falso', { tipo: 'hola', v: 201, apodo: 'x', mirar: false }],
     ['iniciar por la red', { tipo: 'iniciar' }],
     ['expulsar por la red', { tipo: 'expulsar', jugadorId: 'x' }],
   ];
@@ -377,7 +377,7 @@ describe('entradas hostiles', () => {
   it('los mensajes legítimos más grandes caben en el tope hacia el anfitrión', () => {
     const reparto = Array.from({ length: 5 }, (_, i) => [60 + i, 50 + i]);
     const grandes = [
-      { tipo: 'hola', v: 101, apodo: '"'.repeat(64), secreto: 'f'.repeat(32), clave: '"'.repeat(64), mirar: true },
+      { tipo: 'hola', v: 201, apodo: '"'.repeat(64), clave: '"'.repeat(64), mirar: true },
       { tipo: 'jugar', turnoId: Number.MAX_SAFE_INTEGER, carta: 67, objetivo: { reparto } },
       { tipo: 'descartar', turnoId: Number.MAX_SAFE_INTEGER, cartas: [65, 66, 67] },
     ];
@@ -396,7 +396,7 @@ describe('entradas hostiles', () => {
     const extremo = { enlace, recibidos: [] as string[], cerrado: false };
     enlace.alRecibir((t) => extremo.recibidos.push(t));
     enlace.alCerrar(() => (extremo.cerrado = true));
-    enlace.enviar(JSON.stringify({ tipo: 'hola', v: 101, secreto: 'b'.repeat(32), ...hola }));
+    enlace.enviar(JSON.stringify({ tipo: 'hola', v: 201, ...hola }));
     await pasar();
     return extremo;
   }

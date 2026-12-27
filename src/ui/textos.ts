@@ -6,6 +6,7 @@ import type { FalloConexion } from '../sala/transporte/tipos';
 export const FALLOS: Record<FalloConexion, string> = {
   sala_inexistente: 'No encontramos esa sala: ya se cerró o el código no es correcto.',
   codigo_ocupado: 'No pudimos reservar un código. Inténtalo otra vez.',
+  sin_cuenta: 'Entra con tu cuenta de Google para jugar en salas.',
   senalizacion_caida:
     'No hay conexión con el servicio de salas. Revisa tu internet o prueba con otra red, por ejemplo los datos del celular.',
   sin_conexion: 'No logramos conectarte con la sala. Prueba con otra red, por ejemplo los datos del celular.',
@@ -21,13 +22,13 @@ export const rechazos = (cupo: number): Record<MotivoRechazo, string> => ({
   sala_llena: `La sala está llena (${cupo} de ${cupo}).`,
   apodo_invalido: 'Ese apodo no sirve: usa de 1 a 16 caracteres.',
   apodo_usado: 'Ese apodo ya está en la sala. Elige otro.',
-  muchos_asientos: 'Este navegador ya tiene 4 jugadores en la sala: usa otro celular o computadora.',
+  muchos_asientos: 'Esta cuenta ya juega en la pantalla que dirige la sala.',
   sin_lugar_para_mirar: 'Ya no hay lugar para mirar esta sala.',
 });
 
 export const FINES: Record<MotivoFin | 'sin_respuesta', string> = {
   anfitrion_salio: 'La sala terminó: quien la creó salió.',
-  abierto_en_otra_pestana: 'Seguiste en otra pestaña con este mismo asiento.',
+  abierto_en_otra_pestana: 'Seguiste en otro equipo o pestaña con esta cuenta.',
   expulsado: 'Quien creó la sala te sacó de ella.',
   sin_respuesta: 'No pudimos volver a conectar con la sala. Revisa tu internet e inténtalo de nuevo.',
 };

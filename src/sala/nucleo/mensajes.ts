@@ -17,9 +17,18 @@ export const id = texto(32);
 /** Solo para distinguir una versión distinta, cuyo `hola` puede tener otra forma. */
 export const SaludoSuelto = v.looseObject({ tipo: v.literal('hola'), v: numero });
 
+/** Solo las fotos de Google: cualquier otra dirección avisaría a un tercero de quién está jugando. */
+export const Foto = v.pipe(
+  v.string(),
+  v.maxLength(300),
+  v.regex(/^https:\/\/lh3\.googleusercontent\.com\/[\w\-./=]+$/),
+);
+export const fotoValida = (foto: unknown): string | undefined => (v.is(Foto, foto) ? foto : undefined);
+
 export const camposDeHola = {
   apodo: texto(64),
-  secreto: v.pipe(v.string(), v.regex(/^[0-9a-f]{32}$/)),
+  foto: v.optional(Foto),
+  /** La huella de la clave. */
   clave: v.optional(texto(64)),
 };
 
@@ -31,7 +40,7 @@ export type Salir = v.InferOutput<typeof Salir>;
 export interface Saludo {
   tipo: 'hola';
   apodo: string;
-  secreto: string;
+  foto?: string;
   clave?: string;
   /** Entrar sin asiento. */
   mirar?: true;
@@ -47,6 +56,8 @@ export const camposDeSala = {
   enLobby: v.boolean(),
   entradaAbierta: v.boolean(),
   anfitrionId: id,
+  fotos: v.record(id, Foto),
+  quietoEn: v.nullable(numero),
 };
 
 /** Los de cualquier juego; quien admite mirar suma `sin_lugar_para_mirar`. */

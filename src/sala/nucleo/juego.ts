@@ -1,5 +1,6 @@
 // Lo que la capa de salas pide a un juego. Aquí no se importa ninguno.
 import type * as v from 'valibot';
+import type { Relevo } from '../transporte/tipos';
 import type { Ubicacion } from '../ubicacion';
 import type { DeAnfitrion, Ping, Saludo, Salir } from './mensajes';
 
@@ -18,6 +19,10 @@ export interface DatosDeSala {
   enLobby: boolean;
   entradaAbierta: boolean;
   anfitrionId: string;
+  /** La foto de Google de quien la tenga, por jugador. */
+  fotos: Record<string, string>;
+  /** Con la partida detenida, el reloj del anfitrión se ve quieto en este instante. */
+  quietoEn: number | null;
 }
 
 export interface JugadorDeSala {
@@ -68,6 +73,10 @@ export interface JuegoDeSala<T extends TiposDeJuego> {
   readonly hola: v.GenericSchema<unknown, Saludo>;
   readonly deAsiento: v.GenericSchema<unknown, Saludo | Ping | Salir | T['accion']>;
   readonly deAnfitrion: v.GenericSchema<unknown, DeAnfitrion<T>>;
+  /** El estado entero, para seguirlo desde otro navegador. */
+  readonly guardado: v.GenericSchema<unknown, T['estado']>;
+  /** Quién puede seguir dirigiendo si el anfitrión se va ahora. */
+  relevo(e: T['estado']): Relevo;
   crear(): T['estado'];
   aplicar(
     e: T['estado'],

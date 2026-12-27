@@ -8,9 +8,9 @@ import { Titulo } from './Titulo';
 interface Props {
   /** El del enlace o el del lobby; sin él se pide. */
   codigo: string | null;
-  alEntrar: (codigo: string, apodo: string, secreto?: string) => void;
+  alEntrar: (codigo: string, apodo: string) => void;
   /** Entrar sin asiento; sin esto no se ofrece mirar. */
-  alMirar?: (codigo: string, secreto?: string) => void;
+  alMirar?: (codigo: string) => void;
   alVolver: () => void;
 }
 
@@ -24,9 +24,9 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver }: Props) {
   // Quien solo miraba se guarda con el apodo vacío.
   const guardado = leido && (leido.apodo || alMirar) ? leido : null;
 
-  const mirar = (secreto?: string) => {
+  const mirar = () => {
     if (!final) return ponerError('El código tiene 6 letras o números.');
-    alMirar!(final, secreto);
+    alMirar!(final);
   };
 
   const entrar = (evento: FormEvent) => {
@@ -58,7 +58,7 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver }: Props) {
             <button
               type="button"
               className="principal"
-              onClick={() => (guardado.apodo ? alEntrar(final!, guardado.apodo, guardado.secreto) : mirar(guardado.secreto))}
+              onClick={() => (guardado.apodo ? alEntrar(final!, guardado.apodo) : mirar())}
             >
               {guardado.apodo ? `Volver como ${guardado.apodo}` : 'Volver a mirar'}
             </button>

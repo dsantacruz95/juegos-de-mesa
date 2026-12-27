@@ -1,7 +1,8 @@
-// Protocolo v2. Todo lo que llega por la red se valida aquí antes de usarse.
+// Protocolo v3. Todo lo que llega por la red se valida aquí antes de usarse.
 import * as v from 'valibot';
 import {
   LETRAS,
+  type EstadoJuego,
   type Jugada,
   type Jugador,
   type Letra,
@@ -26,7 +27,7 @@ import type { Ubicacion } from './ubicacion';
 
 export { leerJson, MAX_HACIA_ANFITRION, MAX_HACIA_CLIENTE, SaludoSuelto, type MotivoFin } from './nucleo/mensajes';
 
-export const VERSION = 2;
+export const VERSION = 3;
 
 export interface EstadoPublico {
   codigo: string;
@@ -36,6 +37,8 @@ export interface EstadoPublico {
   enLobby: boolean;
   entradaAbierta: boolean;
   anfitrionId: string;
+  fotos: Record<string, string>;
+  quietoEn: number | null;
   jugadores: Jugador[];
   partida: Partida | null;
   sucesos: Suceso[];
@@ -133,6 +136,24 @@ export const EstadoPublicoEsquema: v.GenericSchema<EstadoPublico> = v.strictObje
   jugadores,
   partida: v.nullable(partida),
   sucesos: v.array(suceso),
+});
+
+/** El estado entero del motor, para seguirlo desde otro navegador. */
+export const Guardado: v.GenericSchema<unknown, EstadoJuego> = v.strictObject({
+  jugadores,
+  partida: v.nullable(partida),
+  sucesos: v.array(suceso),
+  version: entero,
+  privado: v.strictObject({
+    categorias: v.array(texto(80)),
+    baraja: v.array(texto(80)),
+    siguienteCarta: entero,
+    siguienteId: entero,
+    primeroId: v.nullable(id),
+    votos: v.array(v.strictObject({ jugadorId: id, vale: v.boolean() })),
+    rechazadas: v.array(texto(80)),
+    revisado: v.nullable(numero),
+  }),
 });
 
 /** Solo lo que cambió desde el envío anterior. */

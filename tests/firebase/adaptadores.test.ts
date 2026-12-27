@@ -160,7 +160,7 @@ it('si el anfitrión cae, la sala queda protegida y al volver renueva sus limpie
   for (let vez = 0; vez < 2; vez++) {
     goOffline(sala.sesion.db);
     await hasta(async () => (await admin('salas/AAAAAA/caida')) !== null, 'queda caida');
-    await expect(unirse(await nuevaSesion(), 'AAAAAA')).rejects.toEqual({ pausadaHace: expect.any(Number) });
+    await expect(unirse(await nuevaSesion(), 'AAAAAA')).rejects.toEqual({ pausadaHace: expect.any(Number), mia: false, relevo: null });
     await expect(transporte(await nuevaSesion()).abrir('AAAAAA')).rejects.toBe('codigo_ocupado');
     expect(await admin('vetados')).toBeNull();
     goOnline(sala.sesion.db);

@@ -13,6 +13,8 @@ const estado: EstadoPublico = {
   enLobby: true,
   entradaAbierta: true,
   anfitrionId: 'a',
+  fotos: {},
+  quietoEn: null,
   jugadores: [{ id: 'a', apodo: 'Ana', puntos: 0, conectado: true }],
   partida: null,
   sucesos: [],

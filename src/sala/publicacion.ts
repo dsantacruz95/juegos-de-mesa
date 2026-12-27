@@ -38,6 +38,12 @@ export function anunciar(
     publicacion = null;
   };
   const dejar = anfitrion.observar(({ estado, terminada }) => {
+    // Relevada, el anuncio es de quien dirige ahora: se suelta sin borrarlo.
+    if (terminada === 'relevada') {
+      publicacion?.abandonar();
+      publicacion = null;
+      return;
+    }
     const anuncio = terminada ? null : anuncioDe(estado, juego);
     if (!anuncio) return retirar();
     if (publicacion) publicacion.actualizar(anuncio);

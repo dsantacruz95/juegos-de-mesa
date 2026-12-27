@@ -6,7 +6,7 @@ import { crearAnfitrion, LIBERAR_ASIENTO_MS, SILENCIO_MS, type Anfitrion } from 
 import { REGRESO_MS } from '../src/sala/nucleo/anfitrion';
 import { Cliente } from '../src/sala/cliente';
 import { anuncioDe } from '../src/sala/publicacion';
-import { RedMemoria } from '../src/sala/transporte/memoria';
+import { RedMemoria, type TransporteMemoria } from '../src/sala/transporte/memoria';
 import type { Transport } from '../src/sala/transporte/tipos';
 import { semilla } from './apoyo';
 
@@ -21,9 +21,10 @@ const sala = async (jugadores = 2) => {
   const p = crearAnfitrion({ transport: equipo, categorias: CATEGORIAS, apodo: 'Ana', ...base });
   await pasar();
   const anfitrion = await p;
-  const clientes: Cliente[] = [];
+  const clientes: (Cliente & { equipo: TransporteMemoria })[] = [];
   for (const apodo of ['Beto', 'Caro', 'Dani', 'Eva', 'Fer', 'Gabi', 'Hugo'].slice(0, jugadores - 1)) {
-    clientes.push(new Cliente({ transport: red.transporte(apodo), codigo: anfitrion.codigo, apodo, ahora: Date.now }));
+    const equipoDe = red.transporte(apodo);
+    clientes.push(Object.assign(new Cliente({ transport: equipoDe, codigo: anfitrion.codigo, apodo, ahora: Date.now }), { equipo: equipoDe }));
     await pasar();
   }
   return { anfitrion, clientes, equipo };
@@ -62,7 +63,7 @@ describe('¡Zas!', () => {
     const vueltos: Cliente[] = [];
     const igual = (queda: number) => expect(Math.abs(queda - quedaba)).toBeLessThan(600);
     for (const c of enOrden) {
-      const vuelto = new Cliente({ transport: red.transporte(), codigo: anfitrion.codigo, apodo: 'x', secreto: c.secreto, ahora: Date.now });
+      const vuelto = new Cliente({ transport: c.equipo, codigo: anfitrion.codigo, apodo: 'x', ahora: Date.now });
       await pasar(700);
       vueltos.push(vuelto);
       if (vueltos.length === enOrden.length) break;
@@ -123,7 +124,7 @@ describe('¡Zas!', () => {
     await pasar(1_000);
     expect(otro.vista().rechazo?.motivo).toBe('sala_llena');
     expect(anfitrion.estado().jugadores).toHaveLength(8);
-    const beto = new Cliente({ transport: red.transporte(), codigo: anfitrion.codigo, apodo: 'x', secreto: clientes[0]!.secreto, ahora: Date.now });
+    const beto = new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'x', ahora: Date.now });
     await pasar();
     expect(beto.vista()).toMatchObject({ situacion: 'dentro', jugadorId: clientes[0]!.vista().jugadorId });
     extra.salir();
@@ -145,11 +146,11 @@ describe('¡Zas!', () => {
   });
 
   it('empezar partida deja de esperar a quien no volvió', async () => {
-    const { anfitrion, clientes } = await sala(3);
+    const { anfitrion } = await sala(3);
     red.ausentar(anfitrion.codigo, true);
     await pasar(12 * MIN);
     red.ausentar(anfitrion.codigo, false);
-    new Cliente({ transport: red.transporte(), codigo: anfitrion.codigo, apodo: 'x', secreto: clientes[0]!.secreto, ahora: Date.now });
+    new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'x', ahora: Date.now });
     await pasar(1_000);
     expect(anfitrion.vista().faltan).toHaveLength(1);
     anfitrion.iniciar();
@@ -161,7 +162,7 @@ describe('¡Zas!', () => {
   });
 
   it('sin red y con la página viva, la sala vence a la hora y no revive', async () => {
-    const { anfitrion, clientes } = await sala(3);
+    const { anfitrion } = await sala(3);
     anfitrion.iniciar();
     await pasar(5_000);
     red.ausentar(anfitrion.codigo, true);
@@ -170,7 +171,7 @@ describe('¡Zas!', () => {
     await pasar(2 * MIN);
     expect(anfitrion.vista().terminada).toBe('suspendida');
     red.cambiarSenal(anfitrion.codigo, true);
-    const beto = new Cliente({ transport: red.transporte(), codigo: anfitrion.codigo, apodo: 'x', secreto: clientes[0]!.secreto, ahora: Date.now });
+    const beto = new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'x', ahora: Date.now });
     await pasar();
     expect(beto.vista()).toMatchObject({ situacion: 'terminado', fallo: 'sala_inexistente' });
   });
@@ -201,7 +202,7 @@ describe('¡Zas!', () => {
       expect(clientes[0]!.vista().situacion).toBe(situacion);
       if (situacion === 'terminado') expect(clientes[0]!.vista()).toMatchObject({ fin: 'sin_respuesta', ausenteDesde: Date.now() - ms });
       red.ausentar(anfitrion.codigo, false);
-      const c = situacion === 'terminado' ? new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'Beto', secreto: clientes[0]!.secreto, ahora: Date.now }) : clientes[0]!;
+      const c = situacion === 'terminado' ? new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'Beto', ahora: Date.now }) : clientes[0]!;
       await pasar(6_000);
       expect(c.vista()).toMatchObject({ situacion: 'dentro', jugadorId: clientes[0]!.vista().jugadorId });
       expect(anfitrion.estado().partida).not.toBeNull();
@@ -242,7 +243,7 @@ describe('¡Zas!', () => {
     red.ausentar(anfitrion.codigo, false);
     anfitrion.seguir();
     for (const c of clientes) c.salir();
-    const beto = new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'Beto', secreto: clientes[0]!.secreto, ahora: Date.now });
+    const beto = new Cliente({ transport: red.transporte('Beto'), codigo: anfitrion.codigo, apodo: 'Beto', ahora: Date.now });
     await pasar();
     red.ausentar(anfitrion.codigo, true);
     beto.salir();
@@ -338,7 +339,7 @@ it('BICHOS: mientras falta alguien, el reloj de quien dirige y el de quien volvi
   const p = crearBichos({ transport: red.transporte('ana'), apodo: 'Ana', segundos: 30, ...base });
   await pasar();
   const anfitrion = await p;
-  const [beto, caro] = await (async () => {
+  const [, caro] = await (async () => {
     const lista = [];
     for (const apodo of ['Beto', 'Caro']) {
       lista.push(new ClienteBichos({ transport: red.transporte(apodo), codigo: anfitrion.codigo, apodo, ahora: Date.now }));
@@ -353,7 +354,7 @@ it('BICHOS: mientras falta alguien, el reloj de quien dirige y el de quien volvi
   await pasar(12 * MIN);
   caro!.salir();
   red.ausentar(anfitrion.codigo, false);
-  const vuelto = new ClienteBichos({ transport: red.transporte(), codigo: anfitrion.codigo, apodo: 'x', secreto: beto!.secreto, ahora: Date.now });
+  const vuelto = new ClienteBichos({ transport: red.transporte('beto'), codigo: anfitrion.codigo, apodo: 'x', ahora: Date.now });
   await pasar(1_000);
   const enSuPantalla = () => anfitrion.estado().partida!.turno!.limite! - anfitrion.tiempoAnfitrion();
   const primero = enSuPantalla();

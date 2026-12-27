@@ -33,6 +33,8 @@ it.each(['😀', '"'])('el peor caso de bienvenida y de cambio cabe (%s)', (cara
     enLobby: false,
     entradaAbierta: false,
     anfitrionId: id,
+    fotos: {},
+    quietoEn: null,
   };
   // El suceso más largo, repetido hasta llenar el registro.
   const contagio: Suceso = {

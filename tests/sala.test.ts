@@ -6,6 +6,7 @@ import { crearAnfitrion, type Anfitrion, type OpcionesAnfitrion } from '../src/s
 import { ESPERA_MS, GUARDAR_MS } from '../src/sala/nucleo/juego';
 import { Cliente, type OpcionesCliente } from '../src/sala/cliente';
 import { normalizarCodigo } from '../src/sala/codigo';
+import { huellaDeClave } from '../src/sala/nucleo/clave';
 import { RelojRemoto } from '../src/sala/reloj';
 import { RedMemoria } from '../src/sala/transporte/memoria';
 import type { Enlace, Transport } from '../src/sala/transporte/tipos';
@@ -73,8 +74,8 @@ function espiar(transport: Transport): Transport {
   };
 }
 
-function entrar(anfitrion: Anfitrion, apodo: string, extra: Partial<OpcionesCliente> = {}) {
-  const transporte = red.transporte();
+function entrar(anfitrion: Anfitrion, apodo: string, extra: Partial<OpcionesCliente> = {}, identidad?: string) {
+  const transporte = red.transporte(identidad);
   const cliente = new Cliente({
     transport: espiar(transporte),
     codigo: anfitrion.codigo,
@@ -118,7 +119,7 @@ async function crudo(anfitrion: Anfitrion, identidad?: string) {
   };
 }
 
-const hola = (extra: object = {}) => ({ tipo: 'hola', v: 2, apodo: 'Beto', secreto: 'a'.repeat(32), ...extra });
+const hola = (extra: object = {}) => ({ tipo: 'hola', v: 3, apodo: 'Beto', ...extra });
 const apodos = (a: Anfitrion) => a.estado().jugadores.map((j) => j.apodo);
 const jugador = (a: Anfitrion, id: string) => a.estado().jugadores.find((j) => j.id === id)!;
 
@@ -155,7 +156,8 @@ describe('salas', () => {
     for (const cliente of todos) expect(cliente.vista().estado).toEqual(anfitrion.estado());
     const difundido = recibidos.join('\n');
     expect(difundido).not.toContain(CLAVE);
-    for (const cliente of todos) expect(difundido).not.toContain(cliente.secreto);
+    // Las cuentas no viajan.
+    expect(difundido).not.toContain('equipo-');
   }, 30_000);
 
   it('el noveno jugador ve "sala llena"', async () => {
@@ -262,10 +264,11 @@ describe('reconexión', () => {
     expect(anfitrion.estado().jugadores).toHaveLength(3);
   });
 
-  it('otra pestaña con el mismo secreto toma el asiento, sin pedir clave', async () => {
+  it('la misma cuenta desde otro equipo toma el asiento, sin pedir clave', async () => {
     const anfitrion = await sala({ clave: CLAVE });
     const vieja = await dentro(anfitrion, 'Beto', { clave: CLAVE });
-    const nueva = await dentro(anfitrion, 'otro nombre', { secreto: vieja.secreto });
+    const nueva = entrar(anfitrion, 'otro nombre', {}, vieja.equipo.identidad);
+    await pasar();
     expect(nueva.vista().jugadorId).toBe(vieja.vista().jugadorId);
     expect(vieja.vista()).toMatchObject({ situacion: 'terminado', fin: 'abierto_en_otra_pestana' });
     expect(apodos(anfitrion)).toEqual(['Ana', 'Beto']);
@@ -326,7 +329,7 @@ describe('clave, expulsión y entrada', () => {
     for (let i = 0; i < 10; i++) {
       // Cada enlace se cierra al tercer fallo: abrir más no da más intentos.
       if (c.estado.cerrado) c = await crudo(anfitrion);
-      await c.enviar(hola({ clave: `mala${i}`, secreto: String(i).repeat(32) }));
+      await c.enviar(hola({ clave: `mala${i}` }));
       expect(c.ultimo().motivo).toBe(i < 9 ? 'clave_incorrecta' : 'clave_bloqueada');
     }
     const nuevo = entrar(anfitrion, 'Beto', { clave: CLAVE });
@@ -347,7 +350,7 @@ describe('clave, expulsión y entrada', () => {
     expect(nuevo.vista().situacion).toBe('dentro');
   });
 
-  it('expulsar libera el asiento e invalida el secreto', async () => {
+  it('expulsar libera el asiento y veta la cuenta', async () => {
     const anfitrion = await sala();
     const beto = await dentro(anfitrion, 'Beto');
     anfitrion.expulsar(beto.vista().jugadorId!);
@@ -355,9 +358,9 @@ describe('clave, expulsión y entrada', () => {
     await pasar();
     expect(beto.vista()).toMatchObject({ situacion: 'terminado', fin: 'expulsado' });
     expect(apodos(anfitrion)).toEqual(['Ana']);
-    const otra = entrar(anfitrion, 'Beto', { secreto: beto.secreto });
+    const otra = entrar(anfitrion, 'Beto', {}, beto.equipo.identidad);
     await pasar();
-    expect(otra.vista().rechazo?.motivo).toBe('entrada_cerrada');
+    expect(otra.vista()).toMatchObject({ situacion: 'terminado', fallo: 'vetado' });
   });
 
   it('con la entrada cerrada no entran asientos nuevos, pero sí reconectan', async () => {
@@ -367,7 +370,7 @@ describe('clave, expulsión y entrada', () => {
     anfitrion.iniciar();
     anfitrion.cerrarEntrada(true);
     const nuevo = entrar(anfitrion, 'Dani');
-    const vuelta = entrar(anfitrion, 'Beto', { secreto: beto.secreto });
+    const vuelta = entrar(anfitrion, 'Beto', {}, beto.equipo.identidad);
     await pasar();
     expect(nuevo.vista().rechazo?.motivo).toBe('entrada_cerrada');
     expect(vuelta.vista().situacion).toBe('dentro');
@@ -419,7 +422,7 @@ describe('mensajes hostiles', () => {
   it('avisa de una versión distinta', async () => {
     const anfitrion = await sala();
     const c = await crudo(anfitrion);
-    await c.enviar({ tipo: 'hola', v: 3, algo: 'nuevo' });
+    await c.enviar({ tipo: 'hola', v: 4, algo: 'nuevo' });
     expect(c.ultimo()).toEqual({ tipo: 'rechazo', motivo: 'version' });
     expect(c.estado.cerrado).toBe(true);
   });
@@ -449,7 +452,7 @@ describe('mensajes hostiles', () => {
     await pasar();
     const plantilla = await sala();
     const { codigo, ubicacion, conClave, enLobby, entradaAbierta, anfitrionId } = plantilla.estado();
-    const deSala = (titulo: string) => ({ codigo, titulo, ubicacion, conClave, enLobby, entradaAbierta, anfitrionId });
+    const deSala = (titulo: string) => ({ codigo, titulo, ubicacion, conClave, enLobby, entradaAbierta, anfitrionId, fotos: {}, quietoEn: null });
     const enviar = async (m: unknown) => {
       enlaces.at(-1)!.enviar(JSON.stringify(m));
       await pasar(200);
@@ -481,11 +484,11 @@ describe('identidad', () => {
     await c.enviar(hola({ clave: CLAVE }));
     expect(c.ultimo()).toMatchObject({ motivo: 'clave_bloqueada' });
     const otro = await crudo(anfitrion, 'otro');
-    await otro.enviar(hola({ clave: CLAVE }));
+    await otro.enviar(hola({ clave: huellaDeClave(anfitrion.codigo, CLAVE) }));
     expect(otro.ultimo().tipo).toBe('bienvenida');
     await pasar(60_000);
     c = await crudo(anfitrion, 'pesado');
-    await c.enviar(hola({ clave: CLAVE, secreto: 'b'.repeat(32), apodo: 'Caro' }));
+    await c.enviar(hola({ clave: huellaDeClave(anfitrion.codigo, CLAVE), apodo: 'Caro' }));
     expect(c.ultimo().tipo).toBe('bienvenida');
   });
 
@@ -495,22 +498,6 @@ describe('identidad', () => {
     for (let i = 0; i < 3; i++) enlaces.push(await crudo(anfitrion, 'pesado'));
     await pasar(200);
     expect(enlaces.map((e) => e.estado.cerrado)).toEqual([false, false, true]);
-  });
-
-  it('el expulsado no vuelve ni con un secreto nuevo desde su identidad', async () => {
-    const anfitrion = await sala();
-    const beto = await dentro(anfitrion, 'Beto');
-    anfitrion.expulsar(beto.vista().jugadorId!);
-    await pasar();
-    const otra = new Cliente({
-      transport: red.transporte(beto.equipo.identidad),
-      codigo: anfitrion.codigo,
-      apodo: 'Beto',
-      ahora: Date.now,
-    });
-    clientes.push(otra);
-    await pasar();
-    expect(otra.vista()).toMatchObject({ situacion: 'terminado', fallo: 'vetado' });
   });
 
   it('con el pulso frenado, los mensajes revisan el reloj: cada hueco corre los límites', async () => {
@@ -550,25 +537,17 @@ it('el reloj usa la muestra de menor ida y vuelta entre las últimas ocho', () =
 });
 
 describe('topes por identidad y bloqueo vencido', () => {
-  const otra = (i: number) => hola({ apodo: `P${i}`, secreto: String(i).repeat(32) });
+  const otra = (i: number) => hola({ apodo: `P${i}` });
 
-  it('una identidad no llena la sala, y expulsarla saca todos sus asientos', async () => {
+  it('una cuenta tiene un solo asiento: entrar otra vez lo muda', async () => {
     const anfitrion = await sala();
-    for (let i = 1; i <= 4; i++) {
-      const c = await crudo(anfitrion, 'una');
-      await c.enviar(otra(i));
-      expect(c.ultimo().tipo).toBe('bienvenida');
-    }
-    const quinto = await crudo(anfitrion, 'una');
-    await quinto.enviar(otra(5));
-    expect(quinto.ultimo()).toMatchObject({ tipo: 'rechazo', motivo: 'muchos_asientos' });
-    const ajeno = await crudo(anfitrion);
-    await ajeno.enviar(otra(6));
-    expect(anfitrion.estado().jugadores).toHaveLength(6);
-
-    anfitrion.expulsar(ajeno.ultimo().estado.jugadores[1].id);
-    await pasar();
-    expect(apodos(anfitrion)).toEqual(['Ana', 'P6']);
+    const primero = await crudo(anfitrion, 'una');
+    await primero.enviar(otra(1));
+    const segundo = await crudo(anfitrion, 'una');
+    await segundo.enviar(otra(2));
+    expect(primero.ultimo()).toEqual({ tipo: 'fin', motivo: 'abierto_en_otra_pestana' });
+    expect(segundo.ultimo().jugadorId).toBe(primero.mensajes[0].jugadorId);
+    expect(apodos(anfitrion)).toEqual(['Ana', 'P1']);
   });
 
   it('al expulsar, primero veta y después cierra el enlace', async () => {

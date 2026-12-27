@@ -89,6 +89,8 @@ const sala: DatosDeSala = {
   entradaAbierta: true,
   // En la pantalla que hace de tablero, quien creó la sala no tiene asiento.
   anfitrionId: vista === 'tablero' ? 'tablero' : 'j0',
+  fotos: {},
+  quietoEn: null,
 };
 
 /** Lo que la prueba lee y provoca desde fuera. */

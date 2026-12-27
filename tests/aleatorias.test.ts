@@ -27,6 +27,8 @@ function publico(e: EstadoJuego): EstadoPublico {
     enLobby: true,
     entradaAbierta: true,
     anfitrionId: 'j0',
+    fotos: {},
+    quietoEn: null,
     jugadores: e.jugadores,
     partida: e.partida,
     sucesos: e.sucesos,

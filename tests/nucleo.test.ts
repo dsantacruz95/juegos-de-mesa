@@ -1,7 +1,7 @@
 // Lo del núcleo de salas que ¡Zas! no usa, con un juego de juguete: cada quien tiene una ficha secreta.
 import * as v from 'valibot';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { abrirSala, AnfitrionDeSala, type OpcionesDeSala } from '../src/sala/nucleo/anfitrion';
+import { abrirSala, tomarSala, AnfitrionDeSala, type OpcionesDeSala } from '../src/sala/nucleo/anfitrion';
 import { ClienteDeSala, type OpcionesDeCliente } from '../src/sala/nucleo/cliente';
 import type { JuegoDeSala } from '../src/sala/nucleo/juego';
 import {
@@ -91,6 +91,9 @@ const juguete: JuegoDeSala<Juguete> = {
     Pong,
     Fin,
   ]),
+  guardado: v.custom<Estado>(() => true),
+  // Como BINGO: otro puede seguir dirigiendo, pero solo si lo acepta.
+  relevo: (e) => (e.partida ? 'pide' : null),
   crear: () => ({ jugadores: [], partida: null, version: 0, fichas: {}, repartidas: 0 }),
   aplicar(estado, a, { azar }) {
     const e = structuredClone(estado);
@@ -428,5 +431,34 @@ describe('anfitrión sin asiento', () => {
     anfitrion.expulsar(beto.vista().jugadorId!);
     await pasar();
     expect(apodos(anfitrion)).toEqual(['Caro', 'Dani']);
+  });
+});
+
+// BINGO usará `pide`: nadie pasa a dirigir sin aceptarlo.
+describe('relevo que se pide', () => {
+  it('se ofrece sin tomarse solo, y al aceptar sigue la partida', async () => {
+    const anfitrion = await sala();
+    const equipo = red.transporte('beto');
+    const beto = new Cliente(juguete, {
+      transport: equipo,
+      codigo: anfitrion.codigo,
+      apodo: 'Beto',
+      ahora: Date.now,
+      dirigir: () => tomarSala(Anfitrion, juguete, anfitrion.codigo, { transport: equipo, ahora: Date.now, fecha: Date.now, azar: semilla(2) }),
+    });
+    clientes.push(beto);
+    await pasar();
+    anfitrion.iniciar();
+    await pasar();
+    const ficha = beto.vista().estado!.ficha;
+    red.ausentar(anfitrion.codigo, true);
+    await pasar(60_000);
+    expect(beto.vista()).toMatchObject({ situacion: 'reconectando', puedeDirigir: true, anfitrion: null });
+    await beto.dirigir();
+    const nuevo = beto.vista().anfitrion as Anfitrion;
+    anfitriones.push(nuevo);
+    await pasar();
+    expect(nuevo.estado().ficha).toBe(ficha);
+    expect(nuevo.estado().partida).toEqual({ fase: 'turno', total: 0 });
   });
 });

@@ -1,4 +1,4 @@
-// La sala de ¡Zas!: el núcleo de salas con sus reglas y su protocolo v2.
+// La sala de ¡Zas!: el núcleo de salas con sus reglas y su protocolo v3.
 import {
   aplicar,
   avanzar,
@@ -11,6 +11,7 @@ import {
 } from '../juegos/zas/motor';
 import { aplicarCambio, diferencia } from './cambios';
 import {
+  Guardado,
   Hola,
   MensajeAnfitrion,
   MensajeDeAsiento,
@@ -19,7 +20,7 @@ import {
   type EstadoPublico,
   type MotivoRechazo,
 } from './mensajes';
-import { abrirSala, AnfitrionDeSala, type OpcionesDeSala, type VistaDeSala } from './nucleo/anfitrion';
+import { abrirSala, tomarSala, AnfitrionDeSala, type OpcionesDeSala, type VistaDeSala } from './nucleo/anfitrion';
 import type { JuegoDeSala } from './nucleo/juego';
 
 export {
@@ -27,7 +28,6 @@ export {
   FALLOS_POR_IDENTIDAD,
   FALLOS_POR_SALA,
   LIBERAR_ASIENTO_MS,
-  MAX_ASIENTOS_POR_IDENTIDAD,
   MAX_INVALIDOS,
   MAX_SIN_ASIENTO,
   MAX_SIN_ASIENTO_POR_IDENTIDAD,
@@ -62,6 +62,8 @@ const zas = (categorias: readonly string[]): JuegoDeSala<TiposZas> => ({
   hola: Hola,
   deAsiento: MensajeDeAsiento,
   deAnfitrion: MensajeAnfitrion,
+  guardado: Guardado,
+  relevo: (e) => (e.partida && e.partida.fase !== 'finPartida' ? 'solo' : null),
   crear: () => crearEstado(categorias),
   aplicar: (e, a, c) => aplicar(e, a as Accion, c),
   avanzar: (e, { ahora, sinRed }) => avanzar(e, ahora, sinRed),
@@ -101,3 +103,9 @@ export class Anfitrion extends AnfitrionDeSala<TiposZas> {
 /** Rechaza con un `FalloSala` o un `FalloConexion`. */
 export const crearAnfitrion = async (opciones: OpcionesAnfitrion): Promise<Anfitrion> =>
   abrirSala(Anfitrion, zas(opciones.categorias), { ...opciones, azar: opciones.azar ?? Math.random });
+
+export type OpcionesDeRelevo = Omit<Parameters<typeof tomarSala>[3], 'azar'> & { azar?: () => number };
+
+/** Sigue la sala de quien se fue. */
+export const tomarAnfitrion = (codigo: string, opciones: OpcionesDeRelevo): Promise<Anfitrion> =>
+  tomarSala(Anfitrion, zas([]), codigo, { ...opciones, azar: opciones.azar ?? Math.random });

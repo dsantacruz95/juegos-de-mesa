@@ -14,6 +14,8 @@ export interface AnuncioSala {
 export interface Publicacion {
   actualizar(a: AnuncioSala): void;
   retirar(): void;
+  /** Deja de publicar sin borrar el anuncio. */
+  abandonar(): void;
   /** Avisa si el anuncio está o no en el lobby. */
   alCambiar(f: (visible: boolean) => void): void;
 }

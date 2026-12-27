@@ -65,7 +65,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
   useEffect(() => {
     // Quien mira se guarda sin apodo, para volver a mirar tras una recarga.
     if (situacion === 'dentro' && (apodo || jugadorId === null))
-      guardarAsiento(codigo, { apodo: apodo ?? '', secreto: cliente.secreto });
+      guardarAsiento(codigo, { apodo: apodo ?? '' });
   }, [situacion, jugadorId, apodo, codigo, cliente]);
   useEffect(() => {
     if (fin === 'expulsado' || fin === 'anfitrion_salio') olvidarAsiento(codigo);
@@ -83,8 +83,10 @@ export function SalaAjena<T extends TiposDeSala, J>({
       ...jugadas(),
       // Sin quien dirija, el juego está detenido: los relojes se quedan donde iban.
       tiempo: () => {
-        const { ausenteDesde } = cliente.vista();
-        return cliente.tiempoAnfitrion() - (ausenteDesde === null ? 0 : Date.now() - ausenteDesde);
+        const { ausenteDesde, estado } = cliente.vista();
+        // Si ya venía quieto, no hay nada que descontar.
+        const quieto = ausenteDesde === null || (estado as { quietoEn?: number | null } | null)?.quietoEn != null;
+        return cliente.tiempoAnfitrion() - (quieto ? 0 : Date.now() - ausenteDesde!);
       },
       alNegado: (f: (motivo: T['negado']) => void) => {
         const dejar = cliente.alNegado((_accion, motivo) => f(motivo));

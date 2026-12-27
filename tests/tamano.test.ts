@@ -27,6 +27,9 @@ const enorme: MensajeServidor = {
     enLobby: false,
     entradaAbierta: false,
     anfitrionId: id,
+    // Una foto de Google por jugador, tan larga como se admite.
+    fotos: Object.fromEntries(ids.map((_, i) => [`${i}`.padEnd(16, 'f'), `https://lh3.googleusercontent.com/a/${'x'.repeat(264)}`])),
+    quietoEn: instante,
     jugadores: ids.map(() => ({ id, apodo: largo(16), puntos: entero, conectado: false })),
     partida: {
       fase: 'finPartida',

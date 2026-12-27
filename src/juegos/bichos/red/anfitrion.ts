@@ -1,5 +1,5 @@
 // La sala de BICHOS: el núcleo de salas con sus reglas y su protocolo.
-import { abrirSala, AnfitrionDeSala, type OpcionesDeSala, type VistaDeSala } from '../../../sala/nucleo/anfitrion';
+import { abrirSala, tomarSala, AnfitrionDeSala, type OpcionesDeSala, type VistaDeSala } from '../../../sala/nucleo/anfitrion';
 import { azarCripto, type CartaId, type Objetivo, type Segundos } from '../motor';
 import { bichos, type TiposBichos } from './juego';
 import type { VistaBichos } from './mensajes';
@@ -25,3 +25,9 @@ export class Anfitrion extends AnfitrionDeSala<TiposBichos> {
 /** Con `apodo: null` la pantalla es el tablero. Rechaza con un `FalloSala` o un `FalloConexion`. */
 export const crearAnfitrion = async ({ segundos, ...opciones }: OpcionesAnfitrion): Promise<Anfitrion> =>
   abrirSala(Anfitrion, bichos(segundos), { ...opciones, azar: opciones.azar ?? azarCripto });
+
+export type OpcionesDeRelevo = Omit<Parameters<typeof tomarSala>[3], 'azar'> & { azar?: () => number };
+
+/** Sigue la sala de quien se fue. */
+export const tomarAnfitrion = (codigo: string, opciones: OpcionesDeRelevo): Promise<Anfitrion> =>
+  tomarSala(Anfitrion, bichos(null), codigo, { ...opciones, azar: opciones.azar ?? azarCripto });

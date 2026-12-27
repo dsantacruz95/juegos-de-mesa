@@ -1,4 +1,4 @@
-// Graba todo lo que cruza una partida guionizada de ¡Zas!: el protocolo v2 no debe cambiar ni un byte.
+// Graba todo lo que cruza una partida guionizada de ¡Zas!: el protocolo v3 no debe cambiar ni un byte.
 // Para regenerar la grabación, solo si el cambio de protocolo es a propósito:
 //   GRABAR_PROTOCOLO=1 npx vitest run tests/protocolo-zas.test.ts
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { RedMemoria } from '../src/sala/transporte/memoria';
 import type { Transport } from '../src/sala/transporte/tipos';
 import { semilla } from './apoyo';
 
-const GRABACION = 'tests/fijos/protocolo-zas-v2.txt';
+const GRABACION = 'tests/fijos/protocolo-zas-v3.txt';
 const CLAVE = 'clave-de-prueba';
 /** Propias de la prueba: cambiar las del juego no debe cambiar la grabación. */
 const CATEGORIAS = ['Animales', 'Frutas', 'Países', 'Oficios', 'Colores', 'Comidas', 'Deportes', 'Ciudades'];
@@ -108,13 +108,13 @@ async function grabar(): Promise<string> {
       await pasar(200);
     };
   };
-  const hola = { tipo: 'hola', v: 2, apodo: 'Curioso', secreto: 'c'.repeat(32) };
+  const hola = { tipo: 'hola', v: 3, apodo: 'Curioso' };
   const curioso = await crudo('curioso');
   await curioso({ ...hola, mirar: true });
   await curioso(hola);
   await curioso({ ...hola, clave: 'mala' });
   const futuro = await crudo('futuro');
-  await futuro({ tipo: 'hola', v: 3 });
+  await futuro({ tipo: 'hola', v: 4 });
 
   const entrar = (nombre: string, apodo: string, clave: string) => {
     const equipo = invitado(nombre);

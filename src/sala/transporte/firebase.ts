@@ -3,7 +3,7 @@ import { get, onDisconnect, onValue, ref, remove, serverTimestamp, set, update, 
 import { aleatorioHex } from '../codigo';
 import { desfaseDelServidor, type Sesion } from '../firebase/sesion';
 import { GUARDAR_MS } from '../nucleo/juego';
-import type { Anfitrionaje, Enlace, FalloConexion, SalaEnPausa, Transport } from './tipos';
+import type { Anfitrionaje, Enlace, FalloConexion, Relevo, SalaEnPausa, SalaGuardada, TransporteConRelevo } from './tipos';
 
 /** Ranuras por dirección: nadie puede acumular más mensajes sin leer. */
 export const RANURAS = 32;
@@ -160,16 +160,19 @@ function conectado(db: Database, corte?: AbortSignal): Promise<void> {
   });
 }
 
-export function crearTransporteFirebase(sesion: () => Promise<Sesion>): Transport {
+export function crearTransporteFirebase(sesion: () => Promise<Sesion>): TransporteConRelevo {
   const entrar = async (corte?: AbortSignal) => {
-    const actual = await sesion().catch(() => {
-      throw 'senalizacion_caida' satisfies FalloConexion;
+    const actual = await sesion().catch((fallo: unknown) => {
+      throw (fallo === 'sin_cuenta' ? 'sin_cuenta' : 'senalizacion_caida') satisfies FalloConexion;
     });
     await conectado(actual.db, corte);
     return actual;
   };
   return {
     abrir: async (codigo) => abrir(await entrar(), codigo),
+    tomar: async (codigo) => tomar(await entrar(), codigo),
+    guardada: async () => guardada(await entrar()),
+    descartar: async (codigo) => descartar(await entrar(), codigo),
     unirse: (codigo, corte) => {
       // El corte manda también mientras se espera al servidor.
       return new Promise<Enlace>((listo, fallo) => {
@@ -202,7 +205,7 @@ export function crearTransporteFirebase(sesion: () => Promise<Sesion>): Transpor
 
 // --- Anfitrión ---
 
-async function crearSala({ db, uid }: Sesion, codigo: string): Promise<void> {
+async function crearSala({ db, uid }: Sesion, codigo: string, mando: string): Promise<void> {
   const desfase = desfaseDelServidor(db);
   for (let intento = 1; ; intento++) {
     const previa = (await get(ref(db, `salas/${codigo}`))).val() as { caida?: number } | null;
@@ -213,7 +216,7 @@ async function crearSala({ db, uid }: Sesion, codigo: string): Promise<void> {
     }
     try {
       await update(ref(db), {
-        [`salas/${codigo}`]: { anfitrion: uid, creada: serverTimestamp() },
+        [`salas/${codigo}`]: { anfitrion: uid, creada: serverTimestamp(), mando },
         [`limites/${uid}/sala`]: { t: serverTimestamp(), c: codigo },
       });
       desfase.soltar();
@@ -228,8 +231,88 @@ async function crearSala({ db, uid }: Sesion, codigo: string): Promise<void> {
   }
 }
 
-async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
+const leerSala = async (db: Database, codigo: string) =>
+  (await conPlazo(get(ref(db, `salas/${codigo}`)))).val() as Sala | null;
+
+/** Cuánto lleva sin quien la dirija, con la hora del servidor. */
+function caidaHace(db: Database, caida: number): number {
+  const desfase = desfaseDelServidor(db);
+  const hace = Math.max(0, Date.now() + desfase.leer() - caida);
+  desfase.soltar();
+  return hace;
+}
+
+/** Cerrada a propósito, o sin nadie que la dirija desde hace demasiado. */
+const terminada = (db: Database, { cerrada, caida }: Sala) =>
+  !!cerrada || (caida !== undefined && caidaHace(db, caida) >= GUARDAR_MS);
+
+/** La marca nueva en `caida` da unos segundos para terminar antes de que otro lo intente. */
+async function tomar(sesion: Sesion, codigo: string): Promise<{ anfitrionaje: Anfitrionaje; estado: string }> {
   const { db, uid } = sesion;
+  const sala = await leerSala(db, codigo);
+  if (!sala || terminada(db, sala)) throw 'sala_inexistente' satisfies FalloConexion;
+  const mando = aleatorioHex(8);
+  const cambios: Record<string, unknown> = {
+    [`salas/${codigo}/anfitrion`]: uid,
+    [`salas/${codigo}/mando`]: mando,
+    [`salas/${codigo}/tomada`]: serverTimestamp(),
+    [`salas/${codigo}/caida`]: serverTimestamp(),
+  };
+  try {
+    // El lobby solo acepta el anuncio de la última sala de cada cuenta. Si ya es esta, no se gasta el límite.
+    const ultima = (await conPlazo(get(ref(db, `limites/${uid}/sala/c`)))).val();
+    if (ultima !== codigo) cambios[`limites/${uid}/sala`] = { t: serverTimestamp(), c: codigo };
+    await conPlazo(update(ref(db), cambios));
+  } catch {
+    throw 'senalizacion_caida' satisfies FalloConexion;
+  }
+  // La copia se lee antes de recuperar la sala: después, la señal podría llegar antes de que nadie la escuche.
+  const estado = (await conPlazo(get(ref(db, `guardadas/${codigo}/e`))).catch(() => null))?.val() as string | null;
+  if (estado == null) {
+    update(ref(db, `salas/${codigo}`), { caida: serverTimestamp(), mando }).catch(ignorar);
+    throw 'sala_inexistente' satisfies FalloConexion;
+  }
+  return { anfitrionaje: await abrir(sesion, codigo, { mando, creada: sala.creada }), estado };
+}
+
+/** La última sala de esta cuenta, si todavía se puede retomar. De paso borra la copia de la que ya no. */
+async function guardada({ db, uid }: Sesion): Promise<SalaGuardada | null> {
+  const codigo = (await conPlazo(get(ref(db, `limites/${uid}/sala/c`)))).val() as string | null;
+  if (!codigo) return null;
+  const sala = await leerSala(db, codigo);
+  if (sala?.anfitrion !== uid) return null;
+  if (terminada(db, sala)) {
+    await remove(ref(db, `guardadas/${codigo}`)).catch(ignorar);
+    return null;
+  }
+  // Sin copia de esta sala no hay nada que retomar, y las reglas tampoco dejan leerla.
+  const hayCopia = await conPlazo(get(ref(db, `guardadas/${codigo}/t`))).then((s) => s.exists(), () => false);
+  if (!hayCopia) return null;
+  const hasta = sala.caida === undefined ? null : Date.now() + GUARDAR_MS - caidaHace(db, sala.caida);
+  return { codigo, hasta };
+}
+
+async function descartar({ db, uid }: Sesion, codigo: string): Promise<void> {
+  const sala = await leerSala(db, codigo);
+  if (sala?.anfitrion !== uid) return;
+  await conPlazo(update(ref(db), cierreTotal(codigo, sala.mando)));
+  await Promise.all([`lobby/${codigo}`, `vetados/${codigo}`].map((ruta) => remove(ref(db, ruta)).catch(ignorar)));
+}
+
+/** Con el mando viejo, las reglas rechazan el cierre entero: una página relevada no cierra la sala de otra. */
+const cierreTotal = (codigo: string, mando: string) => ({
+  [`salas/${codigo}/cerrada`]: true,
+  [`salas/${codigo}/caida`]: serverTimestamp(),
+  [`salas/${codigo}/mando`]: mando,
+  [`guardadas/${codigo}`]: null,
+});
+
+/** Con `tomado`, la sala ya existe y se recupera como tras un corte. */
+async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; creada: number }): Promise<Anfitrionaje> {
+  const { db, uid } = sesion;
+  const mando = tomado?.mando ?? aleatorioHex(8);
+  /** Ata la copia a esta sala: la de otra anterior con el mismo código no se puede leer. */
+  let creada = tomado?.creada ?? 0;
 
   const canales = new Map<string, Canal>();
   const descartados = new Set<string>();
@@ -237,7 +320,9 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
   const dejar: (() => void)[] = [];
   let alConectar: ((e: Enlace) => void) | null = null;
   let alSenal: ((activa: boolean) => void) | null = null;
-  let activa = true;
+  let alPerder: (() => void) | null = null;
+  let relevoEscrito: Relevo | undefined;
+  let activa = tomado === undefined;
   let cerrado = false;
   /** Sube con cada corte: lo empezado en una conexión anterior se abandona. */
   let conexion = 0;
@@ -250,18 +335,21 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
   /** Solo valen una vez: hay que registrarlos en cada conexión. */
   const registrar = () =>
     Promise.all([
-      onDisconnect(ref(db, `salas/${codigo}/caida`)).set(serverTimestamp()),
+      // Con el mando: si otra página ya dirige, las reglas la rechazan.
+      onDisconnect(ref(db, `salas/${codigo}`)).update({ caida: serverTimestamp(), mando }),
       ...deLaSala().map((ruta) => onDisconnect(ref(db, ruta)).remove()),
     ]);
 
   const preparar = async () => {
-    await crearSala(sesion, codigo);
+    await crearSala(sesion, codigo, mando);
+    creada = (await get(ref(db, `salas/${codigo}/creada`))).val() as number;
     // Restos de una sala anterior con el mismo código.
-    await update(ref(db), { ...bandejas(), [`lobby/${codigo}`]: null, [`vetados/${codigo}`]: null });
+    const restos = { [`lobby/${codigo}`]: null, [`vetados/${codigo}`]: null, [`guardadas/${codigo}`]: null };
+    await update(ref(db), { ...bandejas(), ...restos });
     await registrar();
   };
   try {
-    await conPlazo(preparar());
+    if (!tomado) await conPlazo(preparar());
   } catch (fallo) {
     // Si llegó a crearse, queda como caída y no como una sala viva sin nadie.
     if (fallo === 'senalizacion_caida') set(ref(db, `salas/${codigo}/caida`), serverTimestamp()).catch(ignorar);
@@ -318,7 +406,7 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
       return valor;
     };
     try {
-      if ((await paso(get(ref(db, `salas/${codigo}/anfitrion`)))).val() !== uid) return;
+      if ((await paso(get(ref(db, `salas/${codigo}/mando`)))).val() !== mando) return;
       for (const canal of canales.values()) canal.perder(true);
       await paso(update(ref(db), bandejas()));
       await paso(registrar());
@@ -335,11 +423,27 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
     }
   };
 
-  /** Las dos horas iguales dicen que se cerró a propósito. */
-  const cierre = () => ({ creada: serverTimestamp(), caida: serverTimestamp() });
+  /** Deja de escuchar y de escribir. */
+  const soltar = () => {
+    cerrado = true;
+    clearTimeout(reintento);
+    for (const salir of dejar) salir();
+  };
+  const cancelarAlCortar = () => {
+    for (const ruta of [`salas/${codigo}`, ...deLaSala()]) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
+  };
 
   dejar.push(
     onValue(ref(db, `haciaAnfitrion/${codigo}`), (s) => atender(s.val() as Arbol), ignorar),
+    // Otra página tomó el mando o terminó la sala: esta suelta todo sin tocarla.
+    onValue(ref(db, `salas/${codigo}`), (s) => {
+      const sala = s.val() as Sala | null;
+      if (cerrado || !sala || (sala.mando === mando && !sala.cerrada)) return;
+      soltar();
+      cancelarAlCortar();
+      canales.clear();
+      alPerder?.();
+    }, ignorar),
     onValue(ref(db, '.info/connected'), (s) => {
       if (cerrado) return;
       if (s.val() === true) {
@@ -362,6 +466,17 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
   );
 
   return {
+    identidad: uid,
+    guardar: ({ estado, sentados, relevo }) => {
+      if (cerrado || !activa) return;
+      const s = Object.fromEntries(sentados.map((u) => [u, true]));
+      const cambios: Record<string, unknown> = {
+        [`guardadas/${codigo}`]: { c: creada, m: mando, t: serverTimestamp(), e: estado, s },
+      };
+      if (relevo !== relevoEscrito) cambios[`salas/${codigo}/relevo`] = relevoEscrito = relevo;
+      update(ref(db), cambios).catch(() => (relevoEscrito = undefined));
+    },
+    alPerderMando: (f) => (alPerder = f),
     alConectar: (f) => (alConectar = f),
     alCambiarSenal: (f) => (alSenal = f),
     vetar: (identidad) => {
@@ -371,30 +486,27 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
     marcarCierre: () => {
       if (cerrado) return;
       // Un solo mensaje, que el servidor cumple aunque de la página no salga nada más.
-      onDisconnect(ref(db, `salas/${codigo}`)).update(cierre()).catch(ignorar);
+      onDisconnect(ref(db, `salas/${codigo}`)).update({ cerrada: true, caida: serverTimestamp(), mando }).catch(ignorar);
+    },
+    abandonar: () => {
+      if (cerrado) return;
+      soltar();
+      for (const canal of canales.values()) canal.cerrar();
+      remove(ref(db, `lobby/${codigo}`)).catch(ignorar);
+      update(ref(db, `salas/${codigo}`), { caida: serverTimestamp(), mando }).catch(ignorar);
+      cancelarAlCortar();
     },
     cerrar: () => {
       if (cerrado) return;
-      cerrado = true;
-      clearTimeout(reintento);
-      for (const salir of dejar) salir();
+      soltar();
       for (const canal of canales.values()) canal.cerrar();
       remove(ref(db, `lobby/${codigo}`)).catch(ignorar);
       remove(ref(db, `vetados/${codigo}`)).catch(ignorar);
-      const sala = ref(db, `salas/${codigo}`);
-      update(sala, cierre()).catch(ignorar);
-      // Un corte viejo que el servidor note ahora separaría las horas: mientras la página viva, se rehacen.
-      // Las dos llegan de a una: se miran cuando ya se asentaron.
-      let repaso: ReturnType<typeof setTimeout> | undefined;
-      onValue(sala, (s) => {
-        const actual = s.val() as Sala | null;
-        clearTimeout(repaso);
-        if (actual?.anfitrion !== uid || actual.caida === actual.creada) return;
-        repaso = setTimeout(() => update(sala, cierre()).catch(ignorar), VACIADO_MS / 10);
-      }, ignorar);
+      // `cerrada` no se puede quitar: un corte viejo que el servidor note después ya no la deja en pausa.
+      update(ref(db), cierreTotal(codigo, mando)).catch(ignorar);
       setTimeout(() => {
         update(ref(db), bandejas()).catch(ignorar);
-        for (const ruta of [`salas/${codigo}`, ...deLaSala()]) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
+        cancelarAlCortar();
       }, VACIADO_MS);
     },
   };
@@ -405,15 +517,18 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
 interface Sala {
   anfitrion: string;
   creada: number;
+  mando: string;
+  relevo?: Relevo;
   caida?: number;
+  /** Cerrada a propósito. */
+  cerrada?: true;
 }
 
-/** Por qué no se puede entrar a una sala caída: se cerró, venció o su anfitrión salió un momento. */
-function sinAnfitrion(db: Database, { creada, caida }: Sala): FalloConexion | SalaEnPausa {
-  const desfase = desfaseDelServidor(db);
-  const pausadaHace = Math.max(0, Date.now() + desfase.leer() - caida!);
-  desfase.soltar();
-  return caida === creada || pausadaHace >= GUARDAR_MS ? 'sala_inexistente' : { pausadaHace };
+/** Por qué no se puede entrar a una sala sin anfitrión: se cerró, venció o este salió un momento. */
+function sinAnfitrion(db: Database, uid: string, sala: Sala): FalloConexion | SalaEnPausa {
+  const pausadaHace = caidaHace(db, sala.caida!);
+  if (sala.cerrada || pausadaHace >= GUARDAR_MS) return 'sala_inexistente';
+  return { pausadaHace, mia: sala.anfitrion === uid, relevo: sala.relevo ?? null };
 }
 
 async function unirse({ db, uid }: Sesion, codigo: string, corte: AbortSignal): Promise<Canal> {
@@ -423,8 +538,8 @@ async function unirse({ db, uid }: Sesion, codigo: string, corte: AbortSignal): 
 
   for (let intento = 1; ; intento++) {
     const sala = (await get(ref(db, `salas/${codigo}`))).val() as Sala | null;
-    if (!sala) throw 'sala_inexistente' satisfies FalloConexion;
-    if (sala.caida !== undefined) throw sinAnfitrion(db, sala);
+    if (!sala || sala.cerrada) throw 'sala_inexistente' satisfies FalloConexion;
+    if (sala.caida !== undefined) throw sinAnfitrion(db, uid, sala);
     if (corte.aborted) throw 'sin_conexion' satisfies FalloConexion;
     await Promise.all(limpiar.map((ruta) => onDisconnect(ref(db, ruta)).remove()));
     const ceder = await turnoDeEnlace(uid, corte);
@@ -435,7 +550,7 @@ async function unirse({ db, uid }: Sesion, codigo: string, corte: AbortSignal): 
       });
       // La siguiente pestaña espera a que el límite vuelva a admitir un enlace.
       setTimeout(ceder, ENTRE_ENLACES_MS);
-      return escuchar(db, uid, codigo, sala.anfitrion, subida, bajada);
+      return Object.assign(escuchar(db, uid, codigo, sala, subida, bajada), { relevo: sala.relevo ?? null });
     } catch {
       ceder();
       // Rechazo repetido con la sala viva: o es el límite de ritmo, o esta identidad está vetada.
@@ -449,7 +564,7 @@ function escuchar(
   db: Database,
   uid: string,
   codigo: string,
-  anfitrion: string,
+  { anfitrion, mando }: Sala,
   subida: string,
   bajada: string,
 ): Canal {
@@ -475,8 +590,9 @@ function escuchar(
       });
     }, () => canal.perder(true)),
     onValue(ref(db, `salas/${codigo}`), (s) => {
-      const sala = s.val() as { anfitrion: string; caida?: number } | null;
-      if (!sala || sala.anfitrion !== anfitrion || sala.caida !== undefined) enOrden(() => canal.perder(true));
+      const sala = s.val() as Sala | null;
+      const otra = !sala || sala.anfitrion !== anfitrion || sala.mando !== mando || sala.cerrada || sala.caida !== undefined;
+      if (otra) enOrden(() => canal.perder(true));
     }, () => canal.perder(true)),
     onValue(ref(db, '.info/connected'), (s) => {
       if (s.val() === true) huboConexion = true;

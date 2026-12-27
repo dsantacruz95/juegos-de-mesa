@@ -7,6 +7,8 @@ const base = vi.hoisted(() => ({
   oyentes: new Map<string, (s: unknown) => void>(),
   /** Con esto activo, registrar las limpiezas al desconectar no termina nunca. */
   colgada: false,
+  /** El mando con el que se creó la sala: solo quien lo conserva la recupera. */
+  mando: '',
 }));
 
 vi.mock('firebase/database', () => {
@@ -15,11 +17,13 @@ vi.mock('firebase/database', () => {
   return {
     ref: (_db: unknown, ruta = '') => ruta,
     serverTimestamp: () => 0,
-    get: async (ruta: string) => foto(ruta.endsWith('/anfitrion') ? 'ana' : null),
+    get: async (ruta: string) => foto(ruta.endsWith('/mando') ? base.mando : null),
     set: async () => {},
-    update: async () => {},
+    update: async (_ruta: string, cambios: Record<string, { mando?: string } | null>) => {
+      base.mando = cambios['salas/AAAAAA']?.mando ?? base.mando;
+    },
     remove: async () => {},
-    onDisconnect: () => ({ set: registrar, remove: registrar, cancel: async () => {} }),
+    onDisconnect: () => ({ set: registrar, update: registrar, remove: registrar, cancel: async () => {} }),
     onValue: (ruta: string, f: (s: unknown) => void) => {
       if (ruta === '.info/serverTimeOffset') f(foto(0));
       else base.oyentes.set(ruta, f);

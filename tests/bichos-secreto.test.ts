@@ -177,11 +177,11 @@ describe('secreto de las manos', () => {
         await pasar();
 
         if (paso === 8) {
-          // Recarga: el mismo navegador vuelve con su secreto.
+          // Recarga: la misma cuenta vuelve.
           const i = Math.floor(azar() * jugadores.length);
           const viejo = jugadores[i]!;
           const id = viejo.vista().jugadorId;
-          jugadores[i] = invitar(red, codigo, 'otro', { secreto: viejo.secreto }, viejo.equipo);
+          jugadores[i] = invitar(red, codigo, 'otro', {}, viejo.equipo);
           await pasar();
           expect(jugadores[i]!.vista().jugadorId).toBe(id);
         }

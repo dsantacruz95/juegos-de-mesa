@@ -12,6 +12,7 @@ const SALA = 'K7M2QX';
 const OTRA = 'ABCDEF';
 const ENLACE = '0123456789abcdef';
 const ENLACE_2 = 'fedcba9876543210';
+const MANDO = '0123456789abcdef';
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -22,7 +23,8 @@ beforeAll(async () => {
 beforeEach(() => env.clearDatabase());
 afterAll(() => env.cleanup());
 
-const db = (uid: string) => env.authenticatedContext(uid).database();
+const google = { firebase: { sign_in_provider: 'google.com' } };
+const db = (uid: string) => env.authenticatedContext(uid, google as never).database();
 const sinSesion = () => env.unauthenticatedContext().database();
 type Db = ReturnType<typeof db>;
 
@@ -40,7 +42,7 @@ async function leer(ruta: string): Promise<any> {
 
 const crear = (quien: Db, uid: string, codigo = SALA) =>
   quien.ref().update({
-    [`salas/${codigo}`]: { anfitrion: uid, creada: AHORA },
+    [`salas/${codigo}`]: { anfitrion: uid, creada: AHORA, mando: MANDO },
     [`limites/${uid}/sala`]: { t: AHORA, c: codigo },
   });
 const abrirEnlace = (quien: Db, uid: string, enlace = ENLACE, codigo = SALA) =>
@@ -50,7 +52,7 @@ const abrirEnlace = (quien: Db, uid: string, enlace = ENLACE, codigo = SALA) =>
   });
 const subida = (uid: string, enlace = ENLACE, codigo = SALA) => `haciaAnfitrion/${codigo}/${uid}/${enlace}`;
 const bajada = (uid: string, enlace = ENLACE, codigo = SALA) => `haciaInvitado/${codigo}/${uid}/${enlace}`;
-const sala = (extra: object = {}) => ({ anfitrion: 'ana', creada: 1, ...extra });
+const sala = (extra: object = {}) => ({ anfitrion: 'ana', creada: 1, mando: MANDO, ...extra });
 const anuncio = (extra: object = {}) => ({ t: 'Mi sala', u: 'PE', n: 1, e: 'esperando', k: false, ts: AHORA, ...extra });
 
 /** Ana es anfitriona; Beto y Caro tienen un enlace abierto. */
@@ -101,13 +103,13 @@ describe('salas', () => {
 
   it('crear exige el límite, un código válido y ser uno mismo el anfitrión', async () => {
     const dani = db('dani');
-    await assertFails(dani.ref(`salas/${SALA}`).set({ anfitrion: 'dani', creada: AHORA }));
+    await assertFails(dani.ref(`salas/${SALA}`).set({ anfitrion: 'dani', creada: AHORA, mando: MANDO }));
     await assertFails(crear(dani, 'dani', 'abcdef'));
     await assertFails(crear(dani, 'dani', 'K7M2Q0'));
     await assertFails(crear(dani, 'otro', SALA));
     await assertFails(
       dani.ref().update({
-        [`salas/${SALA}`]: { anfitrion: 'dani', creada: 5 },
+        [`salas/${SALA}`]: { anfitrion: 'dani', creada: 5, mando: MANDO },
         'limites/dani/sala': { t: AHORA, c: SALA },
       }),
     );
@@ -118,8 +120,8 @@ describe('salas', () => {
     const dani = db('dani');
     await assertFails(
       dani.ref().update({
-        [`salas/${SALA}`]: { anfitrion: 'dani', creada: AHORA },
-        [`salas/${OTRA}`]: { anfitrion: 'dani', creada: AHORA },
+        [`salas/${SALA}`]: { anfitrion: 'dani', creada: AHORA, mando: MANDO },
+        [`salas/${OTRA}`]: { anfitrion: 'dani', creada: AHORA, mando: MANDO },
         'limites/dani/sala': { t: AHORA, c: SALA },
       }),
     );
@@ -136,7 +138,7 @@ describe('salas', () => {
     await assertFails(
       dani.ref().update({
         'limites/dani': null,
-        [`salas/${OTRA}`]: { anfitrion: 'dani', creada: AHORA },
+        [`salas/${OTRA}`]: { anfitrion: 'dani', creada: AHORA, mando: MANDO },
       }),
     );
   });
@@ -144,7 +146,9 @@ describe('salas', () => {
   it('nadie toca los límites ajenos ni los lee, y no admiten relleno', async () => {
     const dani = db('dani');
     await assertFails(dani.ref('limites/ana/sala').set({ t: AHORA, c: SALA }));
-    await assertFails(dani.ref('limites/dani/sala').get());
+    // Lo suyo sí: de ahí sale el código de su sala guardada.
+    await assertSucceeds(dani.ref('limites/dani/sala').get());
+    await assertFails(dani.ref('limites/ana/sala').get());
     await assertFails(dani.ref('limites/dani/basura').set('x'));
     await assertFails(dani.ref('limites/dani/sala').set({ t: AHORA, c: 'x'.repeat(33) }));
     await assertFails(dani.ref('limites/dani/sala').set({ t: AHORA, c: SALA, mas: 1 }));
@@ -441,9 +445,9 @@ describe('lobby con dos juegos', () => {
     for (const n of [0, 9, 1.5]) await assertFails(ponerAnuncio({ n }));
   });
 
-  it('BICHOS admite de 0 a 6 sentados y ningún otro juego se puede anunciar', async () => {
+  it('un juego con `j` admite de 0 a 99 sentados', async () => {
     for (const n of [0, 6]) await assertSucceeds(ponerAnuncio({ n, j: 'bichos' }));
-    for (const n of [-1, 7, 2.5]) await assertFails(ponerAnuncio({ n, j: 'bichos' }));
-    for (const j of ['zas', 'otro', true]) await assertFails(ponerAnuncio({ j }));
+    for (const n of [-1, 100, 2.5]) await assertFails(ponerAnuncio({ n, j: 'bichos' }));
+    for (const j of ['Otro juego', '', true]) await assertFails(ponerAnuncio({ j }));
   });
 });

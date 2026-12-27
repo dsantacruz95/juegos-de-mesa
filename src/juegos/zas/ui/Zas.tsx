@@ -41,9 +41,9 @@ const modoDelEnlace = () => MODOS[location.hash as keyof typeof MODOS] ?? null;
 const cambiarHash = (hash: string) => history.replaceState(null, '', location.pathname + location.search + hash);
 const ponerEnlace = (codigo: string | null) => cambiarHash(codigo ? `#sala=${codigo}` : '#salas');
 
-function unirse(codigo: string, apodo: string, secreto?: string): Pantalla {
+function unirse(codigo: string, apodo: string): Pantalla {
   ponerEnlace(codigo);
-  return { tipo: 'ajena', codigo, apodo, cliente: new Cliente({ transport: transporte, codigo, apodo, secreto }) };
+  return { tipo: 'ajena', codigo, apodo, cliente: new Cliente({ transport: transporte, codigo, apodo }) };
 }
 
 /** Se llama una sola vez, fuera de React: puede abrir una conexión. */
@@ -54,7 +54,7 @@ export function pantallaInicial(): Pantalla {
   if (!codigo) return { tipo: 'modos' };
   // Tras una recarga se vuelve solo al mismo asiento.
   const asiento = leerAsiento(codigo).deEstaPestana;
-  if (asiento) return unirse(codigo, asiento.apodo, asiento.secreto);
+  if (asiento) return unirse(codigo, asiento.apodo);
   // Quien viene de la otra página ya escribió su apodo.
   const apodo = apodoDelSalto();
   return apodo ? unirse(codigo, apodo) : { tipo: 'entrar', codigo };
@@ -142,7 +142,7 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
         <Entrar
           key={pantalla.codigo}
           codigo={pantalla.codigo}
-          alEntrar={(codigo, apodo, secreto) => irA(unirse(codigo, apodo, secreto))}
+          alEntrar={(codigo, apodo) => irA(unirse(codigo, apodo))}
           alVolver={alLobby}
         />
       );
@@ -168,7 +168,7 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
       const { cliente } = pantalla;
       return (
         <SalaAjena
-          key={cliente.secreto}
+          key={cliente.id}
           cliente={cliente}
           codigo={pantalla.codigo}
           cupo={ZAS.cupo}

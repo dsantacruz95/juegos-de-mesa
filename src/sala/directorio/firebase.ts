@@ -111,6 +111,11 @@ export function crearDirectorioFirebase(sesion: () => Promise<Sesion>): Director
         visible = valor;
         aviso?.(valor);
       };
+      const soltar = () => {
+        retirado = true;
+        clearInterval(pulso);
+        for (const salir of dejar) salir();
+      };
       const revisar = () => {
         const espera = Date.now() - enviado;
         if (pendiente ? espera >= ENTRE_ENVIOS_MS : espera >= RENOVAR_MS) escribir?.();
@@ -167,10 +172,14 @@ export function crearDirectorioFirebase(sesion: () => Promise<Sesion>): Director
         },
         retirar: () => {
           if (retirado) return;
-          retirado = true;
-          clearInterval(pulso);
-          for (const salir of dejar) salir();
+          soltar();
           sesion().then(({ db }) => remove(ref(db, ruta)).catch(ignorar), ignorar);
+        },
+        abandonar: () => {
+          if (retirado) return;
+          soltar();
+          // Si esta página se corta, no debe llevarse el anuncio de quien dirige.
+          sesion().then(({ db }) => onDisconnect(ref(db, ruta)).cancel().catch(ignorar), ignorar);
         },
         alCambiar: (f) => {
           aviso = f;

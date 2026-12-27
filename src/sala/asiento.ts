@@ -1,7 +1,6 @@
-// Asiento guardado para volver a una sala. La clave nunca se guarda.
+// Con qué apodo se estuvo en una sala, para ofrecer volver. El asiento lo da la cuenta; la clave nunca se guarda.
 export interface Asiento {
   apodo: string;
-  secreto: string;
 }
 
 type Almacen = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -37,8 +36,8 @@ function intentar<T>(f: () => T, siFalla: T): T {
 function leer(almacen: () => Almacen, clave: string, ahora: number): Asiento | null {
   return intentar(() => {
     const dato = JSON.parse(almacen().getItem(clave) ?? 'null');
-    if (typeof dato?.apodo !== 'string' || !/^[0-9a-f]{32}$/.test(dato.secreto)) return null;
-    return ahora - dato.ts > CADUCA_MS ? null : { apodo: dato.apodo, secreto: dato.secreto };
+    if (typeof dato?.apodo !== 'string') return null;
+    return ahora - dato.ts > CADUCA_MS ? null : { apodo: dato.apodo };
   }, null);
 }
 
@@ -50,7 +49,7 @@ export function leerAsiento(codigo: string, almacenes = delNavegador, ahora = Da
 }
 
 export function guardarAsiento(codigo: string, asiento: Asiento, almacenes = delNavegador, ahora = Date.now()): void {
-  const texto = JSON.stringify({ apodo: asiento.apodo, secreto: asiento.secreto, ts: ahora });
+  const texto = JSON.stringify({ apodo: asiento.apodo, ts: ahora });
   intentar(() => almacenes.pestana.setItem(PREFIJO + codigo, texto), undefined);
   // Mirar desde otra pestaña no debe pisar el asiento de quien juega en este equipo.
   if (!asiento.apodo && leer(() => almacenes.equipo, PREFIJO + codigo, ahora)?.apodo) return;
@@ -70,6 +69,6 @@ export function olvidarAsiento(codigo: string, soloPestana = false, almacenes = 
   const { deEstaPestana, guardado } = leerAsiento(codigo, almacenes);
   intentar(() => almacenes.pestana.removeItem(PREFIJO + codigo), undefined);
   // El guardado puede ser el de otra pestaña.
-  if (soloPestana || (deEstaPestana && guardado && deEstaPestana.secreto !== guardado.secreto)) return;
+  if (soloPestana || (deEstaPestana && guardado && deEstaPestana.apodo !== guardado.apodo)) return;
   intentar(() => almacenes.equipo.removeItem(PREFIJO + codigo), undefined);
 }

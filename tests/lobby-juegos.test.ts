@@ -15,6 +15,8 @@ const estado = {
   enLobby: true,
   entradaAbierta: true,
   anfitrionId: 'tablero',
+  fotos: {},
+  quietoEn: null,
   jugadores: [],
   partida: null,
 };

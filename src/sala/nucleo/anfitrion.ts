@@ -4,7 +4,9 @@ import { largo, limpiarTexto } from '../../texto';
 import { aleatorioHex, generarCodigo } from '../codigo';
 import { pulsoPorDefecto, type Pulso } from '../pulso';
 import type { Ubicacion } from '../ubicacion';
-import type { Anfitrionaje, Enlace, FalloConexion, Transport } from '../transporte/tipos';
+import type { Anfitrionaje, Enlace, FalloConexion, Transport, TransporteConRelevo } from '../transporte/tipos';
+import { huellaDeClave } from './clave';
+import { esquemaDeCopia, MAX_COPIA, type CopiaDeSala } from './copia';
 import {
   ESPERA_MS,
   GUARDAR_MS,
@@ -17,6 +19,7 @@ import {
   type TiposDeJuego,
 } from './juego';
 import {
+  fotoValida,
   leerJson,
   MAX_HACIA_ANFITRION,
   SaludoSuelto,
@@ -34,12 +37,10 @@ export const SIN_ASIENTO_MS = 60_000;
 export const LIBERAR_ASIENTO_MS = 30_000;
 /** Al volver el anfitrión, lo que el juego espera quieto a los demás. */
 export const REGRESO_MS = 15_000;
-/** Mientras espera, cada cuánto corre y reparte los límites: basta para que los relojes se vean quietos. */
-export const CADA_ESPERA_MS = 500;
+/** Aunque nada cambie se guarda cada tanto: sin este latido, otro puede tomar el mando. */
+export const LATIDO_MS = 15_000;
 export const MAX_SIN_ASIENTO = 6;
 export const MAX_SIN_ASIENTO_POR_IDENTIDAD = 2;
-/** Varias pestañas de un navegador comparten identidad, pero una sola no puede llenar la sala. */
-export const MAX_ASIENTOS_POR_IDENTIDAD = 4;
 export const MAX_MIRANDO_POR_IDENTIDAD = 2;
 /** Tope de lo que se recuerda de quienes miraron; al llenarse se empieza de nuevo. */
 const MAX_MIRONES = 100;
@@ -55,6 +56,8 @@ export interface OpcionesDeSala {
   transport: Transport;
   /** Null: el anfitrión dirige la sala sin asiento. */
   apodo: string | null;
+  /** La foto de Google de quien dirige. */
+  foto?: string;
   titulo: string;
   ubicacion: Ubicacion;
   clave?: string;
@@ -77,7 +80,8 @@ export interface VistaDeSala<E> {
   senalActiva: boolean;
   /** Instante (reloj del anfitrión) hasta el que la clave está bloqueada por intentos. */
   claveBloqueadaHasta: number | null;
-  terminada: 'cerrada' | 'suspendida' | null;
+  /** Con `relevada` la sala sigue, dirigida desde otra página. */
+  terminada: 'cerrada' | 'suspendida' | 'relevada' | null;
   /** Quienes estaban cuando el anfitrión se fue y aún no vuelven: el tiempo no corre hasta que lleguen. */
   faltan: readonly string[];
 }
@@ -98,9 +102,10 @@ interface Conexion<V> {
   cerrada: boolean;
 }
 
+/** Un asiento por cuenta: `identidad` es la cuenta. */
 interface Asiento<V> {
-  secreto: string;
   identidad: string;
+  foto: string | undefined;
   conexion: Conexion<V> | null;
   desconectadoDesde: number | null;
 }
@@ -133,21 +138,51 @@ export async function abrirSala<T extends TiposDeJuego, S>(
     const codigo = generar();
     try {
       const anfitrionaje = await opciones.transport.abrir(codigo);
-      return new Sala(juego, anfitrionaje, codigo, { ...opciones, apodo, titulo, clave });
+      const huella = clave === null ? null : huellaDeClave(codigo, clave);
+      return new Sala(juego, anfitrionaje, codigo, { ...opciones, apodo, titulo, clave: huella });
     } catch (fallo) {
       if ((fallo as FalloConexion) !== 'codigo_ocupado' || intento === INTENTOS_CODIGO) throw fallo;
     }
   }
 }
 
+/** Sigue una sala cuyo anfitrión se fue. Rechaza si no toca, si otro se adelantó o si la copia no sirve. */
+export async function tomarSala<T extends TiposDeJuego, S>(
+  Sala: new (
+    juego: JuegoDeSala<T>,
+    anfitrionaje: Anfitrionaje,
+    codigo: string,
+    opciones: Preparadas,
+    copia: CopiaDeSala<T['estado']>,
+  ) => S,
+  juego: JuegoDeSala<T>,
+  codigo: string,
+  opciones: Pick<OpcionesDeSala, 'foto' | 'azar' | 'ahora' | 'fecha' | 'pulso'> & { transport: TransporteConRelevo },
+): Promise<S> {
+  const { anfitrionaje, estado } = await opciones.transport.tomar(codigo);
+  const leida = v.safeParse(esquemaDeCopia(juego), leerJson(estado, MAX_COPIA));
+  if (!leida.success) {
+    anfitrionaje.abandonar();
+    throw 'sala_inexistente' satisfies FalloConexion;
+  }
+  const { titulo, ubicacion, clave, enLobby, asientos } = leida.output;
+  // El apodo solo dice si esta cuenta juega.
+  const apodo = asientos.some((a) => a.cuenta === anfitrionaje.identidad) ? '' : null;
+  const preparadas = { ...opciones, titulo, ubicacion, clave, enLobby, apodo };
+  return new Sala(juego, anfitrionaje, codigo, preparadas, leida.output);
+}
+
 export class AnfitrionDeSala<T extends TiposDeJuego> {
-  readonly anfitrionId = aleatorioHex(8);
+  readonly anfitrionId: string;
   private motor: T['estado'];
   private readonly conexiones = new Set<Conexion<T['vista']>>();
   private readonly asientos = new Map<string, Asiento<T['vista']>>();
-  private readonly expulsados = new Set<string>();
-  /** Secretos de quienes ya miraron: tras un corte vuelven aunque la entrada esté cerrada. */
+  /** Cuentas expulsadas. */
+  private readonly vetados = new Set<string>();
+  /** Cuentas que ya miraron: tras un corte vuelven aunque la entrada esté cerrada. */
   private readonly mirones = new Set<string>();
+  private foto: string | undefined;
+  private guardadoEn = 0;
   private readonly observadores = new Set<(vista: VistaDeSala<T['vista']>) => void>();
   private readonly ahora: () => number;
   private readonly fecha: () => number;
@@ -168,7 +203,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private readonly faltan = new Set<string>();
   private faltanHasta = 0;
   private sinSenalDesde = 0;
-  /** Hasta dónde están corridos los límites de un juego detenido. */
+  /** Con el juego detenido, hasta dónde están corridos sus límites: ahí se ven quietos los relojes. */
   private quietoEn = 0;
 
   constructor(
@@ -176,14 +211,22 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     private readonly anfitrionaje: Anfitrionaje,
     readonly codigo: string,
     private readonly opciones: Preparadas,
+    copia?: CopiaDeSala<T['estado']>,
   ) {
-    this.ahora = opciones.ahora ?? (() => performance.now());
+    const reloj = opciones.ahora ?? (() => performance.now());
+    // El reloj de la sala sigue donde quedó: mientras nadie la dirige, no corre.
+    const desfase = copia ? copia.reloj - reloj() : 0;
+    this.ahora = () => reloj() + desfase;
     this.fecha = opciones.fecha ?? Date.now;
     this.azar = opciones.azar;
     this.ultimoPulso = this.ahora();
     this.ultimaFecha = this.fecha();
-    this.motor = juego.crear();
-    if (opciones.apodo !== null) this.actuar({ tipo: 'unir', jugadorId: this.anfitrionId, apodo: opciones.apodo });
+    const propio = copia?.asientos.find((a) => a.cuenta === anfitrionaje.identidad);
+    this.anfitrionId = propio?.id ?? copia?.anfitrionId ?? aleatorioHex(8);
+    this.foto = fotoValida(opciones.foto) ?? propio?.foto;
+    this.motor = copia?.motor ?? juego.crear();
+    if (copia) this.recuperar(copia);
+    else if (opciones.apodo !== null) this.actuar({ tipo: 'unir', jugadorId: this.anfitrionId, apodo: opciones.apodo });
     this.publica = this.vistaDe(null);
     anfitrionaje.alConectar((enlace) => this.conectar(enlace));
     anfitrionaje.alCambiarSenal((activa) => {
@@ -193,6 +236,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
         if (ausencia > GUARDAR_MS) return this.terminar('suspendida');
         this.descontarAusencia(ausencia);
         this.esperarRegreso(ausencia);
+        // Sin nadie a quien esperar, se sigue ya.
+        if (!this.faltan.size) this.correrEspera();
       } else {
         this.sinSenalDesde = this.fecha();
         this.anotarFaltan();
@@ -200,7 +245,83 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       this.cambios++;
       this.publicar();
     });
+    anfitrionaje.alPerderMando(() => this.dejarMando());
+    this.guardar();
     this.detenerPulso = (opciones.pulso ?? pulsoPorDefecto)(() => this.pulsar(), PULSO_MS);
+  }
+
+  // --- Copia ---
+
+  private recuperar(copia: CopiaDeSala<T['estado']>): void {
+    this.entradaAbierta = copia.entradaAbierta;
+    for (const cuenta of copia.vetados) this.vetar(cuenta);
+    for (const cuenta of copia.mirones) this.mirones.add(cuenta);
+    // La señal llega cuando el transporte termina de recuperar la sala.
+    this.senalActiva = false;
+    this.sinSenalDesde = this.fecha();
+    this.quietoEn = this.ahora();
+    for (const { id, cuenta, foto } of copia.asientos) {
+      const propio = id === this.anfitrionId;
+      if (!propio) {
+        this.asientos.set(id, { identidad: cuenta, foto, conexion: null, desconectadoDesde: this.ahora() });
+      }
+      const conectado = this.motor.jugadores.find((j) => j.id === id)?.conectado;
+      // Quien dirigía hasta ahora se fue: a ese no se le espera.
+      if (conectado && !propio && id !== copia.anfitrionId) this.faltan.add(id);
+      if (conectado !== propio) this.actuar({ tipo: 'conexion', jugadorId: id, conectado: propio });
+    }
+    this.correrEspera();
+  }
+
+  private vetar(cuenta: string): void {
+    this.vetados.add(cuenta);
+    this.anfitrionaje.vetar(cuenta);
+  }
+
+  /** Lo que otro navegador necesita para seguir. */
+  private guardar(): void {
+    if (this.terminada) return;
+    const { titulo, ubicacion, clave, enLobby, apodo } = this.opciones;
+    const asientos = [...this.asientos].map(([id, a]) => ({ id, cuenta: a.identidad, foto: a.foto }));
+    if (apodo !== null) asientos.push({ id: this.anfitrionId, cuenta: this.anfitrionaje.identidad, foto: this.foto });
+    const copia: CopiaDeSala<T['estado']> = {
+      v: this.juego.version,
+      reloj: this.ahora(),
+      titulo,
+      ubicacion,
+      clave,
+      enLobby,
+      entradaAbierta: this.entradaAbierta,
+      anfitrionId: this.anfitrionId,
+      asientos,
+      vetados: [...this.vetados],
+      mirones: [...this.mirones],
+      motor: this.motor,
+    };
+    this.guardadoEn = this.ahora();
+    this.anfitrionaje.guardar({
+      estado: JSON.stringify(copia),
+      sentados: asientos.map((a) => a.cuenta),
+      relevo: this.juego.relevo(this.motor),
+    });
+  }
+
+  /** Otra página dirige: esta suelta todo sin tocar la sala. */
+  private dejarMando(): void {
+    if (this.terminada) return;
+    this.terminada = 'relevada';
+    this.detenerPulso();
+    for (const conexion of this.conexiones) conexion.cerrada = true;
+    this.conexiones.clear();
+    const vista = this.vista();
+    for (const observador of this.observadores) observador(vista);
+  }
+
+  /** Deja de dirigir sin cerrar la sala, que queda en pausa para quien pueda seguirla. */
+  abandonar(): void {
+    if (this.terminada) return;
+    this.anfitrionaje.abandonar();
+    this.dejarMando();
   }
 
   // --- Acciones locales: no existen como mensajes, nadie puede pedirlas por la red ---
@@ -219,20 +340,15 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     const asiento = this.asientos.get(jugadorId);
     if (this.terminada || !asiento) return;
     // Antes de cerrar ningún enlace, para que no pueda volver entre medias.
-    this.anfitrionaje.vetar(asiento.identidad);
-    // La identidad queda vetada: se van todos sus asientos.
-    const suyos = [...this.asientos].filter(([, otro]) => otro.identidad === asiento.identidad);
-    for (const [id, suyo] of suyos) {
-      this.expulsados.add(suyo.secreto);
-      this.quitarAsiento(id);
-      const conexion = suyo.conexion;
-      if (conexion) {
-        conexion.jugadorId = null;
-        this.enviar(conexion, { tipo: 'fin', motivo: 'expulsado' });
-        this.cerrarConexion(conexion);
-      }
-      this.actuar({ tipo: 'expulsar', jugadorId: id });
+    this.vetar(asiento.identidad);
+    this.quitarAsiento(jugadorId);
+    const conexion = asiento.conexion;
+    if (conexion) {
+      conexion.jugadorId = null;
+      this.enviar(conexion, { tipo: 'fin', motivo: 'expulsado' });
+      this.cerrarConexion(conexion);
     }
+    this.actuar({ tipo: 'expulsar', jugadorId });
     for (const conexion of [...this.conexiones]) {
       if (!conexion.mira || conexion.enlace.identidad !== asiento.identidad) continue;
       this.enviar(conexion, { tipo: 'fin', motivo: 'expulsado' });
@@ -276,9 +392,9 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     };
   }
 
-  /** La hora con la que se comparan los límites del estado. Con gente por volver, se queda quieta. */
+  /** La hora con la que se comparan los límites del estado. Con el juego detenido, se queda quieta. */
   tiempoAnfitrion(): number {
-    return this.faltan.size ? this.quietoEn : this.ahora();
+    return this.detenido() ? this.quietoEn : this.ahora();
   }
 
   observar(f: (vista: VistaDeSala<T['vista']>) => void): () => void {
@@ -298,23 +414,40 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       enLobby: this.opciones.enLobby,
       entradaAbierta: this.entradaAbierta,
       anfitrionId: this.anfitrionId,
+      fotos: this.fotos(),
+      quietoEn: this.detenido() && this.enJuego() ? this.quietoEn : null,
     };
     return this.juego.vista(this.motor, sala, para);
   }
 
+  private fotos(): Record<string, string> {
+    const fotos: Record<string, string> = {};
+    for (const [id, asiento] of this.asientos) if (asiento.foto) fotos[id] = asiento.foto;
+    if (this.opciones.apodo !== null && this.foto) fotos[this.anfitrionId] = this.foto;
+    return fotos;
+  }
+
+  private enJuego(): boolean {
+    const partida = this.motor.partida;
+    return !!partida && partida.fase !== 'finPartida';
+  }
+
+  /** Sin señal o con gente por volver, el juego no avanza. */
+  private detenido(): boolean {
+    return !this.senalActiva || this.faltan.size > 0;
+  }
+
   private contexto(): Contexto {
-    return { ahora: this.ahora(), azar: this.azar, sinRed: !this.senalActiva || this.faltan.size > 0 };
+    return { ahora: this.ahora(), azar: this.azar, sinRed: this.detenido() };
   }
 
   // --- Regreso del anfitrión ---
 
   private anotarFaltan(): void {
     // Un plazo de una ausencia anterior no vale para esta.
-    if (!this.faltan.size) {
-      this.faltanHasta = 0;
-      this.quietoEn = this.ahora();
-    }
+    if (!this.faltan.size) this.faltanHasta = 0;
     for (const [id, asiento] of this.asientos) if (asiento.conexion) this.faltan.add(id);
+    this.correrEspera();
   }
 
   /** Si los demás ya dejaron de esperar, el juego no sigue hasta que vuelvan o el anfitrión lo pida. */
@@ -330,7 +463,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     this.cambios++;
   }
 
-  /** Con el juego detenido, los límites avanzan junto con el reloj. */
+  /** Pone los límites al día con el reloj sin que nada venza. Basta al detenerse y al seguir. */
   private correrEspera(): void {
     const antes = this.motor.partida;
     this.motor = this.juego.avanzar(this.motor, { ...this.contexto(), sinRed: true });
@@ -348,8 +481,11 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   }
 
   private actuar(accion: AccionDeSala | (T['accion'] & { jugadorId: string })) {
-    const resultado = this.juego.aplicar(this.motor, accion, this.contexto());
+    const contexto = this.contexto();
+    const resultado = this.juego.aplicar(this.motor, accion, contexto);
     this.motor = resultado.estado;
+    // Detenido, cada acción corre los límites: el reloj quieto avanza con ellos.
+    if (contexto.sinRed) this.quietoEn = contexto.ahora;
     return resultado.negado;
   }
 
@@ -365,6 +501,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     const marca = `${this.motor.version}:${this.cambios}`;
     if (marca === this.difundido) return;
     this.difundido = marca;
+    // Antes de contarlo: nadie debe haber visto algo que la copia no tenga.
+    this.guardar();
     const publica = this.vistaDe(null);
     let hayCambios = this.juego.diferencia(this.publica, publica) !== null;
     this.publica = publica;
@@ -507,21 +645,25 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     if (suelto.success && suelto.output.v !== this.juego.version) return this.rechazar(conexion, 'version', true);
     const leido = v.safeParse(this.juego.hola, dato);
     if (!leido.success) return this.invalido(conexion);
-    const { apodo, secreto, clave, mirar } = leido.output;
+    const { apodo, foto, clave, mirar } = leido.output;
     conexion.saludo = true;
+    const cuenta = conexion.enlace.identidad;
 
-    const conocido = [...this.asientos].find(([, asiento]) => asiento.secreto === secreto);
-    if (conocido) return this.volverASentar(conexion, ...conocido);
-    if (this.expulsados.has(secreto)) return this.rechazar(conexion, 'entrada_cerrada', true);
+    // La cuenta es el asiento: entrar desde otro equipo lo muda. Mirar no, y así otro equipo sirve de tablero.
+    const conocido = mirar ? undefined : [...this.asientos].find(([, asiento]) => asiento.identidad === cuenta);
+    if (conocido) return this.volverASentar(conexion, ...conocido, foto);
+    if (this.vetados.has(cuenta)) return this.rechazar(conexion, 'entrada_cerrada', true);
     if (this.opciones.clave !== null && !this.comprobarClave(conexion, clave)) return;
-    if (!this.entradaAbierta && !(mirar && this.mirones.has(secreto))) {
+    if (!this.entradaAbierta && !(mirar && this.mirones.has(cuenta))) {
       return this.rechazar(conexion, 'entrada_cerrada', true);
     }
-    if (mirar) return this.ponerAMirar(conexion, secreto);
+    if (mirar) return this.ponerAMirar(conexion, cuenta);
     if (this.motor.jugadores.length >= this.juego.maxJugadores) this.liberarAsiento(LIBERAR_ASIENTO_MS);
     if (this.motor.jugadores.length >= this.juego.maxJugadores) return this.rechazar(conexion, 'sala_llena', true);
-    const suyos = [...this.asientos.values()].filter((a) => a.identidad === conexion.enlace.identidad);
-    if (suyos.length >= MAX_ASIENTOS_POR_IDENTIDAD) return this.rechazar(conexion, 'muchos_asientos', true);
+    // Esta cuenta ya juega desde la pantalla que dirige.
+    if (this.opciones.apodo !== null && cuenta === this.anfitrionaje.identidad) {
+      return this.rechazar(conexion, 'muchos_asientos', true);
+    }
 
     const limpio = validarNombre(apodo, 16);
     if (!limpio) return this.rechazar(conexion, 'apodo_invalido', false);
@@ -532,22 +674,22 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
     const jugadorId = aleatorioHex(8);
     this.ocupar(conexion, jugadorId);
-    const { identidad } = conexion.enlace;
-    this.asientos.set(jugadorId, { secreto, identidad, conexion, desconectadoDesde: null });
+    this.asientos.set(jugadorId, { identidad: cuenta, foto, conexion, desconectadoDesde: null });
     this.actuar({ tipo: 'unir', jugadorId, apodo: limpio });
     this.darBienvenida(conexion);
   }
 
-  private ponerAMirar(conexion: Conexion<T['vista']>, secreto: string): void {
+  private ponerAMirar(conexion: Conexion<T['vista']>, cuenta: string): void {
     const mirando = [...this.conexiones].filter((c) => c.mira);
     const propias = mirando.filter((c) => c.enlace.identidad === conexion.enlace.identidad).length;
     if (mirando.length >= this.juego.maxMirando || propias >= MAX_MIRANDO_POR_IDENTIDAD) {
       return this.rechazar(conexion, 'sin_lugar_para_mirar', true);
     }
     if (this.mirones.size >= MAX_MIRONES) this.mirones.clear();
-    this.mirones.add(secreto);
+    this.mirones.add(cuenta);
     conexion.mira = true;
     conexion.vista = this.ahora();
+    this.guardar();
     this.darBienvenida(conexion);
   }
 
@@ -572,6 +714,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       this.rechazar(conexion, 'clave_requerida', false);
       return false;
     }
+    // `clave` y la guardada son huellas.
     if (clave === this.opciones.clave) return true;
 
     const reciente = (t: number) => ahora - t < BLOQUEO_MS;
@@ -594,7 +737,16 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     return false;
   }
 
-  private volverASentar(conexion: Conexion<T['vista']>, jugadorId: string, asiento: Asiento<T['vista']>): void {
+  private volverASentar(
+    conexion: Conexion<T['vista']>,
+    jugadorId: string,
+    asiento: Asiento<T['vista']>,
+    foto: string | undefined,
+  ): void {
+    if (foto && foto !== asiento.foto) {
+      asiento.foto = foto;
+      this.cambios++;
+    }
     const anterior = asiento.conexion;
     if (anterior) {
       anterior.jugadorId = null;
@@ -603,7 +755,6 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     }
     this.ocupar(conexion, jugadorId);
     asiento.conexion = conexion;
-    asiento.identidad = conexion.enlace.identidad;
     asiento.desconectadoDesde = null;
     this.actuar({ tipo: 'conexion', jugadorId, conectado: true });
     this.darBienvenida(conexion);
@@ -650,8 +801,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       this.faltan.clear();
       this.cambios++;
     }
-    if (this.senalActiva && !this.faltan.size) this.motor = this.juego.avanzar(this.motor, this.contexto());
-    else if (ahora - this.quietoEn >= CADA_ESPERA_MS) this.correrEspera();
+    if (!this.detenido()) this.motor = this.juego.avanzar(this.motor, this.contexto());
     this.publicar();
   }
 
@@ -670,6 +820,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
     // Sin señal no se sabe quién sigue ahí.
     if (this.senalActiva) while (this.liberarAsiento(ESPERA_MS));
+    if (ahora - this.guardadoEn >= LATIDO_MS) this.guardar();
     this.publicar();
   }
 

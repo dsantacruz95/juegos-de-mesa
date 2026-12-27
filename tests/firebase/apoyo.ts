@@ -2,7 +2,7 @@
 import { deleteApp } from 'firebase/app';
 import { inMemoryPersistence } from 'firebase/auth';
 import { goOffline } from 'firebase/database';
-import { iniciarSesion, type Sesion } from '../../src/sala/firebase/sesion';
+import { abrirFirebase, iniciarSesion, type Acceso, type Sesion } from '../../src/sala/firebase/sesion';
 import { enchufes, PUERTO_BASE } from './solo-local';
 
 const NS = 'demo-zas-default-rtdb';
@@ -10,15 +10,29 @@ const BASE = `http://127.0.0.1:${PUERTO_BASE}`;
 let nombres = 0;
 const abiertas: Sesion[] = [];
 
-export async function nuevaSesion(): Promise<Sesion> {
+/** Cada sesión es una cuenta nueva; con la misma `cuenta`, otro equipo de la misma persona. */
+export async function nuevaSesion(cuenta = `cuenta-${Date.now()}-${++nombres}`): Promise<Sesion> {
   const sesion = await iniciarSesion({
     config: { apiKey: 'demo', projectId: 'demo-zas', appId: 'demo', databaseURL: `${BASE}?ns=${NS}` },
     persistencia: inMemoryPersistence,
+    cuenta,
     emulador: { host: '127.0.0.1', database: PUERTO_BASE, auth: 9099 },
     nombre: `prueba-${Date.now()}-${++nombres}`,
   });
   abiertas.push(sesion);
   return sesion;
+}
+
+/** Firebase abierto sin haber entrado. */
+export async function nuevoAcceso(): Promise<Acceso> {
+  const acceso = await abrirFirebase({
+    config: { apiKey: 'demo', projectId: 'demo-zas', appId: 'demo', databaseURL: `${BASE}?ns=${NS}` },
+    persistencia: inMemoryPersistence,
+    emulador: { host: '127.0.0.1', database: PUERTO_BASE, auth: 9099 },
+    nombre: `acceso-${Date.now()}-${++nombres}`,
+  });
+  abiertas.push({ db: acceso.db, uid: '' });
+  return acceso;
 }
 
 export async function cerrarSesiones(): Promise<void> {

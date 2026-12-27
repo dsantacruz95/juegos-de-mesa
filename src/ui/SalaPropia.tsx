@@ -65,9 +65,12 @@ export function SalaPropia<T extends TiposDeSala, J>({ anfitrion, anunciar, juga
   if (vista.terminada) {
     return (
       <Aviso
-        titulo="La sala terminó"
+        titulo={vista.terminada === 'relevada' ? 'La sala sigue' : 'La sala terminó'}
         texto={
-          vista.terminada === 'suspendida'
+          // PROVISIONAL: la pantalla de relevo debe pasar aquí a la vista de jugador.
+          vista.terminada === 'relevada'
+            ? 'Ahora la dirige otra pantalla.'
+            : vista.terminada === 'suspendida'
             ? 'La sala venció: este equipo estuvo fuera más de una hora. Puedes crear otra.'
             : 'Cerraste la sala.'
         }

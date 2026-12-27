@@ -189,8 +189,8 @@ for (const [como, irse] of Object.entries(IRSE)) {
       const respuesta = await fetch(`http://127.0.0.1:9000/salas/${codigo}.json?ns=demo-zas-default-rtdb`, {
         headers: { Authorization: 'Bearer owner' },
       });
-      const sala = (await respuesta.json()) as { creada: number; caida?: number };
-      return sala.caida === undefined ? 'viva' : sala.caida === sala.creada ? 'cerrada' : 'en pausa';
+      const sala = (await respuesta.json()) as { caida?: number; cerrada?: true };
+      return sala.cerrada ? 'cerrada' : sala.caida === undefined ? 'viva' : 'en pausa';
     };
     await expect.poll(marcas).toBe('cerrada');
     await expect(beto.getByRole('alert')).toContainText('La sala terminó: quien la creó salió.');

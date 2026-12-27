@@ -2,8 +2,10 @@ import * as v from 'valibot';
 import { aleatorioHex } from '../codigo';
 import { RelojRemoto } from '../reloj';
 import type { Enlace, FalloConexion, SalaEnPausa, Transport } from '../transporte/tipos';
-import { ESPERA_MS, type JuegoDeSala, type TiposDeJuego } from './juego';
+import { huellaDeClave } from './clave';
+import { ESPERA_MS, type JuegoDeSala, type JugadorDeSala, type TiposDeJuego } from './juego';
 import {
+  fotoValida,
   leerJson,
   MAX_HACIA_CLIENTE,
   type DeAnfitrion,
@@ -25,6 +27,14 @@ const ENTRE_INTENTOS_MS = 2_000;
 /** Después de los primeros se insiste con más calma. */
 const INTENTOS_SEGUIDOS = 10;
 const ENTRE_INTENTOS_LENTOS_MS = 5_000;
+/** Lo que se deja al anfitrión para volver, por ejemplo de una recarga, antes de relevarlo. Las reglas piden 4 s. */
+export const GRACIA_MS = 5_000;
+/** Los candidatos se turnan para no chocar. */
+export const ENTRE_CANDIDATOS_MS = 1_500;
+/** Un anfitrión congelado puede seguir conectado sin contestar. Es lo que piden las reglas, y un poco más. */
+export const CONGELADO_MS = 46_000;
+/** Si el servidor no dejó tomar el mando, se espera antes de volver a pedirlo. */
+const ENTRE_TOMAS_MS = 5_000;
 /** Con la conexión hecha, el anfitrión responde enseguida; si no, es que salió. */
 const SIN_SALUDO_MS = 3_000;
 const PULSO_MS = 500;
@@ -39,12 +49,19 @@ export interface OpcionesDeCliente {
   transport: Transport;
   codigo: string;
   apodo: string;
-  /** El guardado de una visita anterior, para volver al mismo asiento. */
-  secreto?: string;
+  /** La foto de Google de la cuenta. El asiento lo da la cuenta, no hay nada que guardar para volver. */
+  foto?: string;
   clave?: string;
   /** Entrar sin asiento, solo a mirar. */
   mirar?: boolean;
+  /** Toma el mando de la sala y devuelve quien la dirige. Sin esto, solo espera. */
+  dirigir?: () => Promise<Dirigida>;
   ahora?: () => number;
+}
+
+/** El anfitrión que devuelve `dirigir`. */
+export interface Dirigida {
+  abandonar(): void;
 }
 
 export interface VistaDeCliente<T extends TiposDeJuego> {
@@ -57,10 +74,15 @@ export interface VistaDeCliente<T extends TiposDeJuego> {
   fallo: FalloConexion | null;
   /** Desde cuándo (`Date.now`) la sala está sin quien la dirija, si se sabe. Sigue puesto al dejar de esperar. */
   ausenteDesde: number | null;
+  /** Se puede ofrecer tomar el mando con `dirigir()`. */
+  puedeDirigir: boolean;
+  /** Esta página dirige ahora la sala: el cliente terminó. */
+  anfitrion: Dirigida | null;
 }
 
 export class ClienteDeSala<T extends TiposDeJuego> {
-  readonly secreto: string;
+  /** Distingue un cliente de otro; no viaja. */
+  readonly id = aleatorioHex(8);
   private actual: VistaDeCliente<T> = {
     situacion: 'conectando',
     estado: null,
@@ -69,6 +91,8 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     fin: null,
     fallo: null,
     ausenteDesde: null,
+    puedeDirigir: false,
+    anfitrion: null,
   };
   private apodo: string;
   private clave: string | undefined;
@@ -82,6 +106,10 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   private readonly observadores = new Set<(vista: VistaDeCliente<T>) => void>();
   private readonly avisos = new Set<(accion: T['accion']['tipo'], motivo: T['negado']) => void>();
   private ultimoRecibido = 0;
+  /** Lo último que dijo el anfitrión, aunque el enlace sea otro. */
+  private ultimoOido = 0;
+  private tomando = false;
+  private noAntesDe = 0;
   private ultimoPing = 0;
   private rapidos = 0;
   private ultimoPulso: number;
@@ -95,11 +123,10 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     private readonly opciones: OpcionesDeCliente,
   ) {
     this.ahora = opciones.ahora ?? (() => performance.now());
-    this.secreto = opciones.secreto ?? aleatorioHex(16);
     this.apodo = opciones.apodo;
     this.clave = opciones.clave;
     this.mirar = opciones.mirar ?? false;
-    this.ultimoPulso = this.ahora();
+    this.ultimoPulso = this.ultimoOido = this.ahora();
     this.pulso = setInterval(() => this.pulsar(), PULSO_MS);
     this.conectar();
   }
@@ -121,7 +148,8 @@ export class ClienteDeSala<T extends TiposDeJuego> {
 
   /** La hora estimada del anfitrión, con la que se comparan los límites del estado. */
   tiempoAnfitrion(): number {
-    return this.ahora() + this.reloj.diferencia();
+    const quietoEn = (this.actual.estado as { quietoEn?: number | null } | null)?.quietoEn;
+    return quietoEn ?? this.ahora() + this.reloj.diferencia();
   }
 
   /** Corrige el apodo o la clave después de un rechazo. */
@@ -192,7 +220,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
         clearTimeout(cortar);
         if (this.corte !== corte || this.actual.situacion === 'terminado') return;
         this.corte = null;
-        if (typeof fallo === 'object' && 'pausadaHace' in fallo) return this.esperarAnfitrion(fallo.pausadaHace);
+        if (typeof fallo === 'object' && 'pausadaHace' in fallo) return this.esperarAnfitrion(fallo);
         if (!reconectando || fallo === 'vetado') return this.terminar({ fallo });
         if (fallo === 'sala_inexistente') return this.terminar({ fin: 'anfitrion_salio' });
         // Puede ser la red de este equipo: se insiste hasta el plazo.
@@ -207,11 +235,65 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     this.espera = setTimeout(() => this.conectar(), espera);
   }
 
-  private esperarAnfitrion(pausadaHace: number): void {
+  private esperarAnfitrion({ pausadaHace, mia, relevo }: SalaEnPausa): void {
     this.plazo = this.ahora() + ESPERA_MS - pausadaHace;
-    this.cambiar({ situacion: 'reconectando', ausenteDesde: Date.now() - pausadaHace });
+    const puede = !this.mirar && !!this.opciones.dirigir;
+    this.cambiar({
+      situacion: 'reconectando',
+      ausenteDesde: Date.now() - pausadaHace,
+      puedeDirigir: puede && !mia && relevo === 'pide',
+    });
+    // Su propia cuenta la retoma al instante; otro sentado, en su turno y solo si el juego lo permite.
+    if (puede && (mia || relevo === 'solo')) {
+      const falta = mia ? 0 : GRACIA_MS + this.puesto() * ENTRE_CANDIDATOS_MS - pausadaHace;
+      if (falta <= 0 && this.puedeIntentar()) return void this.dirigir();
+      if (falta > 0 && falta < ENTRE_INTENTOS_MS) return void (this.espera = setTimeout(() => this.conectar(), falta));
+    }
     if (pausadaHace >= ESPERA_MS) this.terminar({ fin: 'sin_respuesta' });
     else this.reintentar();
+  }
+
+  /** El enlace se abre, pero nadie contesta. */
+  private esperarCongelado(): void {
+    const mudo = this.ahora() - this.ultimoOido;
+    if (this.actual.ausenteDesde === null) this.cambiar({ ausenteDesde: Date.now() - mudo });
+    const relevo = !this.mirar && this.opciones.dirigir ? this.enlace?.relevo : null;
+    if (!relevo || mudo < CONGELADO_MS + this.puesto() * ENTRE_CANDIDATOS_MS) return;
+    if (relevo === 'solo') {
+      if (this.puedeIntentar()) void this.dirigir();
+    } else if (!this.actual.puedeDirigir) this.cambiar({ puedeDirigir: true });
+  }
+
+  /** Cuántos conectados van antes en la lista. */
+  private puesto(): number {
+    const { estado, jugadorId } = this.actual;
+    const sala = estado as { jugadores: JugadorDeSala[]; anfitrionId: string } | null;
+    const candidatos = sala?.jugadores.filter((j) => j.conectado && j.id !== sala.anfitrionId) ?? [];
+    return Math.max(0, candidatos.findIndex((j) => j.id === jugadorId));
+  }
+
+  /** Solo una página a la vista toma el mando: oculta, el sistema la congelaría enseguida. */
+  private puedeIntentar(): boolean {
+    return !this.tomando && !globalThis.document?.hidden && this.ahora() >= this.noAntesDe;
+  }
+
+  /** Toma el mando. Si no se puede, porque otro se adelantó o no tiene asiento, sigue esperando. */
+  async dirigir(): Promise<void> {
+    const { dirigir } = this.opciones;
+    if (!dirigir || this.tomando || this.actual.situacion === 'terminado' || globalThis.document?.hidden) return;
+    this.tomando = true;
+    this.soltar();
+    try {
+      const anfitrion = await dirigir();
+      // Quien se fue mientras tanto no puede quedarse dirigiendo sin pantalla.
+      if ((this.actual.situacion as string) === 'terminado') anfitrion.abandonar();
+      else this.terminar({ anfitrion });
+    } catch {
+      this.noAntesDe = this.ahora() + ENTRE_TOMAS_MS;
+      if ((this.actual.situacion as string) !== 'terminado') this.reintentar();
+    } finally {
+      this.tomando = false;
+    }
   }
 
   private soltar(): void {
@@ -245,13 +327,13 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     const callado = this.enlace ? ahora - this.ultimoRecibido : 0;
     if (callado > SIN_RESPUESTA_MS) return this.reconectar();
     if (situacion !== 'dentro') {
-      if (callado > SIN_SALUDO_MS && this.actual.ausenteDesde === null) this.cambiar({ ausenteDesde: Date.now() - callado });
+      if (callado > SIN_SALUDO_MS) this.esperarCongelado();
       return;
     }
     if (ahora - this.ultimoPing >= (this.rapidos > 0 ? ENTRE_PINGS_MS : PING_MS)) this.ping();
   }
 
-  private terminar(motivo: Pick<Partial<VistaDeCliente<T>>, 'fin' | 'fallo'>): void {
+  private terminar(motivo: Pick<Partial<VistaDeCliente<T>>, 'fin' | 'fallo' | 'anfitrion'>): void {
     if (this.actual.situacion === 'terminado') return;
     clearInterval(this.pulso);
     this.cambiar({ situacion: 'terminado', ...motivo });
@@ -270,12 +352,13 @@ export class ClienteDeSala<T extends TiposDeJuego> {
 
   private saludar(): void {
     this.ultimoRecibido = this.ahora();
+    const foto = fotoValida(this.opciones.foto);
     this.enviar({
       tipo: 'hola',
       v: this.juego.version,
       apodo: this.apodo,
-      secreto: this.secreto,
-      ...(this.clave ? { clave: this.clave } : {}),
+      ...(foto ? { foto } : {}),
+      ...(this.clave ? { clave: huellaDeClave(this.opciones.codigo, this.clave) } : {}),
       ...(this.mirar ? { mirar: true as const } : {}),
     });
   }
@@ -298,7 +381,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
       return;
     }
     const mensaje = leido.output;
-    this.ultimoRecibido = this.ahora();
+    this.ultimoRecibido = this.ultimoOido = this.ahora();
     switch (mensaje.tipo) {
       case 'bienvenida':
         this.seq = mensaje.seq;
@@ -311,6 +394,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
           estado: mensaje.estado,
           rechazo: null,
           ausenteDesde: null,
+          puedeDirigir: false,
         });
         return this.pingSeguidos();
       case 'cambio': {

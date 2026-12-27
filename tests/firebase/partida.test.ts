@@ -126,7 +126,8 @@ it('juega una ronda con reconexión, expulsión y caída del anfitrión', { time
   console.log(`CONSUMO ronda de 4: ${descargado() - antes} B descargados; ${mensajes.length} mensajes a invitados con ${carga} B de carga`);
   const difundido = recibidos.join('\n');
   expect(difundido).not.toContain(CLAVE);
-  for (const cliente of todos) expect(difundido).not.toContain(cliente.secreto);
+  // Las cuentas no viajan.
+  expect(difundido).not.toContain('cuenta-');
   expect(JSON.stringify(await admin(''))).not.toContain(CLAVE);
 
   // Caída del anfitrión: los invitados esperan, vuelven con él y el cierre a propósito los termina.
@@ -146,7 +147,7 @@ it('juega una ronda con reconexión, expulsión y caída del anfitrión', { time
   expect(beto.vista().fin).toBe('anfitrion_salio');
   await dormir(3_500);
   const sala = await admin(`salas/${anfitrion.codigo}`);
-  expect(sala.caida).toBe(sala.creada);
+  expect(sala.cerrada).toBe(true);
   expect(await admin('haciaAnfitrion')).toBeNull();
   expect(await admin('haciaInvitado')).toBeNull();
 });

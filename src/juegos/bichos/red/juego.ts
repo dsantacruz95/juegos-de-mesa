@@ -13,7 +13,7 @@ import {
   type Segundos,
 } from '../motor';
 import { aplicarCambio, diferencia } from './cambios';
-import { Hola, MensajeAnfitrion, MensajeDeAsiento, VERSION, type Cambio, type VistaBichos } from './mensajes';
+import { Guardado, Hola, MensajeAnfitrion, MensajeDeAsiento, VERSION, type Cambio, type VistaBichos } from './mensajes';
 import { vistaPara } from './vista';
 
 /** Cada uno ocupa una de las conexiones gratuitas. */
@@ -35,6 +35,8 @@ export const bichos = (segundos: Segundos): JuegoDeSala<TiposBichos> => ({
   hola: Hola,
   deAsiento: MensajeDeAsiento,
   deAnfitrion: MensajeAnfitrion,
+  guardado: Guardado,
+  relevo: (e) => (e.partida?.fase === 'turno' ? 'solo' : null),
   crear: () => crearEstado(segundos),
   aplicar,
   avanzar,

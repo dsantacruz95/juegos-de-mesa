@@ -14,7 +14,7 @@ function almacen() {
   };
 }
 const nuevos = (): Almacenes => ({ pestana: almacen(), equipo: almacen() });
-const asiento = { apodo: 'Ana', secreto: 'a'.repeat(32) };
+const asiento = { apodo: 'Ana' };
 
 describe('asiento guardado', () => {
   it('queda en la pestaña y en el equipo, y caduca a las 24 h', () => {
@@ -36,7 +36,7 @@ describe('asiento guardado', () => {
   it('mirar desde otra pestaña no pisa ni borra el asiento de quien juega', () => {
     const juega = nuevos();
     const mira: Almacenes = { pestana: almacen(), equipo: juega.equipo };
-    const mirando = { apodo: '', secreto: 'b'.repeat(32) };
+    const mirando = { apodo: '' };
     guardarAsiento('ABCDEF', asiento, juega);
     guardarAsiento('ABCDEF', mirando, mira);
     expect(leerAsiento('ABCDEF', mira)).toEqual({ deEstaPestana: mirando, guardado: asiento });

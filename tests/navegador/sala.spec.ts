@@ -113,7 +113,7 @@ test('expulsar: sale con un mensaje y no puede volver', async ({ persona }) => {
   await expect(beto.getByRole('alert')).toContainText('No puedes entrar a esta sala');
 });
 
-test('recarga, pestaña cerrada y dos pestañas del mismo navegador', async ({ persona }) => {
+test('recarga y dos pestañas de la misma cuenta: hay un solo asiento', async ({ persona }) => {
   const [ana, beto] = [await persona(), await persona()];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');
@@ -125,28 +125,14 @@ test('recarga, pestaña cerrada y dos pestañas del mismo navegador', async ({ p
 
   const otra = await beto.context().newPage();
   await otra.goto(`zas/#sala=${codigo}`);
-  await boton(otra, 'Entrar como otra persona').click();
-  await otra.getByLabel('Tu apodo').fill('Caro');
-  await boton(otra, 'Entrar').click();
-  await enSala(otra);
-  await expect(ana.getByRole('heading', { name: 'Jugadores (3/8)' })).toBeVisible();
-
-  // Cerrar la pestaña libera su asiento en la sala de espera.
-  await otra.close();
-  await expect(ana.getByText('desconectado')).toBeVisible();
-});
-
-test('volver como la misma persona desde otra pestaña', async ({ persona }) => {
-  const [ana, beto] = [await persona(), await persona()];
-  const codigo = await crearSala(ana);
-  await entrarPorEnlace(beto, codigo, 'Beto');
-  await enSala(beto);
-  const otra = await beto.context().newPage();
-  await otra.goto(`zas/#sala=${codigo}`);
   await boton(otra, 'Volver como Beto').click();
   await enSala(otra);
-  await expect(beto.getByRole('alert')).toContainText('otra pestaña');
+  await expect(beto.getByRole('alert')).toContainText('otro equipo o pestaña');
   await expect(ana.getByRole('heading', { name: 'Jugadores (2/8)' })).toBeVisible();
+
+  // Cerrar la pestaña deja su asiento desconectado, a su nombre.
+  await otra.close();
+  await expect(ana.getByText('desconectado')).toBeVisible();
 });
 
 test('si quien creó la sala sale, todos lo saben', async ({ persona }) => {

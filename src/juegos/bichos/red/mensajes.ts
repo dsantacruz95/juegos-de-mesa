@@ -1,4 +1,4 @@
-// Protocolo 101, el de BICHOS. Todo lo que llega por la red se valida aquí antes de usarse.
+// Protocolo 201, el de BICHOS. Todo lo que llega por la red se valida aquí antes de usarse.
 import * as v from 'valibot';
 import type { DatosDeSala, JugadorDeSala } from '../../../sala/nucleo/juego';
 import {
@@ -22,6 +22,7 @@ import {
   TOTAL_CARTAS,
   type Carta,
   type CartaId,
+  type EstadoBichos,
   type Partida,
   type Pila,
   type PuestoPublico,
@@ -29,7 +30,7 @@ import {
   type Suceso,
 } from '../motor';
 
-export const VERSION = 101;
+export const VERSION = 201;
 /** Un órgano por color, contando el multicolor. */
 const MAX_ORGANOS = 5;
 
@@ -166,6 +167,29 @@ const Vista: v.GenericSchema<unknown, VistaBichos> = v.strictObject({
   mano,
   sucesos,
 });
+
+/** El estado entero del motor, para seguirlo desde otro navegador. */
+export const Guardado: v.GenericSchema<unknown, EstadoBichos> = v.strictObject({
+  jugadores,
+  segundos: v.nullable(v.picklist([30, 60, 90])),
+  partida: v.nullable(
+    v.strictObject({
+      fase: v.picklist(['turno', 'finPartida']),
+      puestos: v.array(v.strictObject({ id, cuerpo: v.pipe(v.array(pila), v.maxLength(MAX_ORGANOS)) })),
+      turno: v.nullable(v.strictObject({ id: entero, jugadorId: id, limite: v.nullable(numero) })),
+      ganadores: ids,
+    }),
+  ),
+  sucesos,
+  version: entero,
+  privado: v.strictObject({
+    manos: v.record(id, cartas(CARTAS_EN_MANO)),
+    mazo: cartas(TOTAL_CARTAS),
+    descarte: cartas(TOTAL_CARTAS),
+    siguienteId: entero,
+    revisado: v.nullable(numero),
+  }),
+}) as unknown as v.GenericSchema<unknown, EstadoBichos>;
 
 /** Solo lo que cambió desde el envío anterior al mismo destinatario. */
 const cambio = {

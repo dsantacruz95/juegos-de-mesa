@@ -73,30 +73,31 @@ test('CA21: si el único rival se va, la partida espera y quien dirige puede vol
 });
 
 for (const pestanas of [3, 4]) {
-  test(`${pestanas} pestañas del mismo navegador recargan a la vez y ninguna queda fuera por «vetado»`, async ({ persona }) => {
+  test(`${pestanas} pestañas de una cuenta recargan a la vez: queda una y ninguna sale por «vetado»`, async ({ persona }) => {
     test.setTimeout(200_000);
     const ana = await persona(quieto);
     const codigo = await crearSala(ana);
     const primera = await persona(quieto);
+    await entrarPorEnlace(primera, codigo, 'Beto');
+    await enSala(primera);
     const paginas = [primera];
-    while (paginas.length < pestanas) paginas.push(await primera.context().newPage());
-    for (const [i, p] of paginas.entries()) {
+    while (paginas.length < pestanas) {
+      const p = await primera.context().newPage();
+      paginas.push(p);
       await p.goto(`zas/#sala=${codigo}`);
-      if (i > 0) await boton(p, 'Entrar como otra persona').click();
-      await p.getByLabel('Tu apodo').fill(`P${i}`);
-      await boton(p, 'Entrar').click();
+      await boton(p, 'Volver como Beto').click();
       await enSala(p);
       await p.waitForTimeout(2_300);
     }
     await Promise.all(paginas.map((p) => p.reload()));
     await primera.waitForTimeout(15_000);
-    const fuera: string[] = [];
-    for (const [i, p] of paginas.entries()) {
-      if (!(await p.getByRole('heading', { name: /^Jugadores/ }).isVisible())) {
-        fuera.push(`P${i}: ${(await p.locator('main').innerText()).replace(/\n/g, ' | ')}`);
-      }
+    let dentro = 0;
+    for (const p of paginas) {
+      if (await p.getByRole('heading', { name: /^Jugadores/ }).isVisible()) dentro++;
+      else await expect(p.locator('main')).toContainText('otro equipo o pestaña');
     }
-    expect(fuera).toEqual([]);
+    expect(dentro).toBe(1);
+    await expect(ana.getByRole('heading', { name: 'Jugadores (2/8)' })).toBeVisible();
   });
 }
 

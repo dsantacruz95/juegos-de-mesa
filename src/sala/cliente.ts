@@ -1,4 +1,4 @@
-// El invitado de ¡Zas!: el núcleo de salas con su protocolo v2.
+// El invitado de ¡Zas!: el núcleo de salas con su protocolo v3.
 import type { TiposZas } from './anfitrion';
 import { aplicarCambio } from './cambios';
 import { MensajeAnfitrion, VERSION } from './mensajes';

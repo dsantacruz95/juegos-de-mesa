@@ -36,9 +36,9 @@ const ponerEnlace = (codigo: string | null) =>
   history.replaceState(null, '', location.pathname + location.search + (codigo ? `#sala=${codigo}` : '#salas'));
 
 /** Sin apodo se entra a mirar. */
-function unirse(codigo: string, apodo: string, secreto?: string): Pantalla {
+function unirse(codigo: string, apodo: string): Pantalla {
   ponerEnlace(codigo);
-  const cliente = new Cliente({ transport: transporte, codigo, apodo, secreto, mirar: !apodo });
+  const cliente = new Cliente({ transport: transporte, codigo, apodo, mirar: !apodo });
   return { tipo: 'ajena', codigo, apodo, cliente };
 }
 
@@ -48,7 +48,7 @@ export function pantallaInicial(): Pantalla {
   if (!codigo) return { tipo: 'lobby' };
   // Tras una recarga se vuelve solo al mismo asiento, o a mirar.
   const asiento = leerAsiento(codigo).deEstaPestana;
-  if (asiento) return unirse(codigo, asiento.apodo, asiento.secreto);
+  if (asiento) return unirse(codigo, asiento.apodo);
   const apodo = apodoDelSalto();
   return apodo ? unirse(codigo, apodo) : { tipo: 'entrar', codigo };
 }
@@ -122,8 +122,8 @@ export function Bichos({ inicial }: { inicial: Pantalla }) {
         <Entrar
           key={pantalla.codigo}
           codigo={pantalla.codigo}
-          alEntrar={(codigo, apodo, secreto) => irA(unirse(codigo, apodo, secreto))}
-          alMirar={(codigo, secreto) => irA(unirse(codigo, '', secreto))}
+          alEntrar={(codigo, apodo) => irA(unirse(codigo, apodo))}
+          alMirar={(codigo) => irA(unirse(codigo, ''))}
           alVolver={alLobby}
         />
       );
@@ -150,7 +150,7 @@ export function Bichos({ inicial }: { inicial: Pantalla }) {
       const { cliente } = pantalla;
       return (
         <SalaAjena
-          key={cliente.secreto}
+          key={cliente.id}
           cliente={cliente}
           codigo={pantalla.codigo}
           cupo={BICHOS.cupo}

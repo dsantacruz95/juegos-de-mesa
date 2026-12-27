@@ -28,6 +28,7 @@ export class DirectorioMemoria implements Directorio {
         this.anuncios.delete(codigo);
         this.avisar();
       },
+      abandonar: () => {},
       alCambiar: (f) => {
         aviso = f;
         f(this.servicio === 'activo');
