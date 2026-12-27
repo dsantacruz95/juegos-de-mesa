@@ -604,8 +604,12 @@ test('silencio: en las dos pantallas y se recuerda', async ({ page }) => {
 test('a 320 px el botón de silencio no recorta «¡Tu turno!»', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await abrir(page);
-  expect(await page.getByRole('heading', { level: 1 }).evaluate((h) => h.scrollWidth - h.clientWidth)).toBeLessThanOrEqual(0);
+  const sobra = () => page.getByRole('heading', { level: 1 }).evaluate((h) => h.scrollWidth - h.clientWidth);
+  expect(await sobra()).toBeLessThanOrEqual(0);
   await foto(page, 'celular-320-cabecera');
+  // Verdana es tan ancha como la letra de Linux y de algunos Android.
+  await page.addStyleTag({ content: 'body, button { font-family: Verdana, sans-serif !important }' });
+  expect(await sobra()).toBeLessThanOrEqual(0);
 });
 
 for (const [caso, parametros] of [

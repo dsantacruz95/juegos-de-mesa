@@ -42,7 +42,7 @@
 .miTurno .cabecera h1 {
   color: var(--neon-lima);
   text-shadow: 0 0 12px rgb(182 255 59 / 60%);
-  font-size: 1.35rem;
+  font-size: clamp(1.1rem, 5.8vw, 1.35rem);
 }
 
 .tiempo {
