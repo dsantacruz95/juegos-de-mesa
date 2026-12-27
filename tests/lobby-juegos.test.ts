@@ -57,11 +57,14 @@ describe('anuncio de cada juego', () => {
 });
 
 describe('catálogo y orden', () => {
-  it('tiene los dos juegos con su página y su rango', () => {
+  it('tiene los tres juegos con su página y su rango', () => {
     expect(CATALOGO.map((j) => [j.nombre, j.ruta, j.jugadores])).toEqual([
       ['¡Zas!', './zas/', '2 a 8 jugadores'],
       ['BICHOS', './bichos/', '2 a 6 jugadores'],
+      ['El Impostor', './impostor/', '3 a 20 · un solo celular'],
     ]);
+    // Sin sala ni cupo: el lobby no lo conoce.
+    expect(CATALOGO.filter((j) => 'cupo' in j).map((j) => j.id)).toEqual(['zas', 'bichos']);
   });
 
   it('cada sala está llena según el cupo de su juego', () => {

@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   // Rutas relativas: el sitio funciona bajo cualquier subruta de GitHub Pages.
   base: './',
+  // Dos servidores no comparten caché: cada quien pone la suya para trabajar a la vez.
+  cacheDir: process.env.CACHE_VITE ?? 'node_modules/.vite',
   plugins: [react()],
   build: {
     rolldownOptions: {
@@ -12,6 +14,7 @@ export default defineConfig({
         portada: resolve(import.meta.dirname, 'index.html'),
         zas: resolve(import.meta.dirname, 'zas/index.html'),
         bichos: resolve(import.meta.dirname, 'bichos/index.html'),
+        impostor: resolve(import.meta.dirname, 'impostor/index.html'),
       },
     },
   },

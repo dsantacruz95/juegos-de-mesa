@@ -1,6 +1,6 @@
 // La categoría entra de golpe y cae la cuenta: 3, 2, 1 y "¡ZAS!". Solo pinta: el tiempo llega de fuera.
 import type { CSSProperties, ReactNode } from 'react';
-import { Ajustado } from './Ajustado';
+import { Ajustado } from '../../../ui/Ajustado';
 import estilos from './Cuenta.module.css';
 
 const COLOR_PASO = ['#ffc93b', '#b6ff3b', '#22e6ff', '#ff3bd4'];

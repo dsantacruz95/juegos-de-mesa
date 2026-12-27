@@ -1,0 +1,100 @@
+.naipe,
+.giro,
+.dorso,
+.cara,
+.mazo {
+  position: absolute;
+  inset: 0;
+  border-radius: 6.6cqw;
+}
+
+.naipe {
+  perspective: 1000px;
+}
+
+.giro {
+  transform-style: preserve-3d;
+  transition: transform 260ms;
+}
+
+.naipe[data-vuelta] .giro {
+  transform: rotateY(180deg);
+}
+
+.dorso,
+.cara {
+  backface-visibility: hidden;
+  border: 3px solid #a45cff;
+  box-shadow:
+    0 0 22px rgb(164 92 255 / 50%),
+    inset 0 0 0 6px #160a3a,
+    inset 0 0 0 7px #7a4dff;
+}
+
+.dorso {
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 7px, rgb(190 140 255 / 12%) 7px 8px),
+    radial-gradient(circle at 50% 50%, #43208f, #26115c 55%, #130832);
+}
+
+.cara {
+  transform: rotateY(180deg);
+  background: linear-gradient(#1c1240, #120a2e);
+}
+
+.cara i {
+  position: absolute;
+  top: 73%;
+  left: 50%;
+  width: 22cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid #a45cff;
+  box-shadow: 0 0 0 14px rgb(164 92 255 / 12%);
+}
+
+.naipe[data-revelada] .cara i {
+  display: none;
+}
+
+.mazo {
+  border: 2px solid #7a4dff;
+  background: #1c0f47;
+  transform: rotate(-5deg);
+  transform-origin: 50% 120%;
+}
+
+.otro {
+  transform: rotate(5deg);
+}
+
+.antifaz {
+  position: absolute;
+  left: 13%;
+  width: 74%;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  transition:
+    top 700ms cubic-bezier(0.2, 1.6, 0.4, 1),
+    opacity 100ms;
+}
+
+.antifaz svg {
+  display: block;
+  width: 100%;
+  fill: #a45cff;
+  stroke: #e2c4ff;
+  stroke-width: 1;
+  filter: drop-shadow(0 0 10px #a45cff);
+}
+
+.naipe[data-vuelta] .antifaz {
+  opacity: 0;
+}
+
+.naipe[data-revelada] .antifaz {
+  top: 12%;
+  opacity: 1;
+}

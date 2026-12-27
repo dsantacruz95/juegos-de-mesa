@@ -1,0 +1,460 @@
+.ronda {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden auto;
+  /* Nada se selecciona: iPhone puede tomar el texto vecino al toque largo. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.escena {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.escena canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sinCarta {
+  visibility: hidden;
+}
+
+.tablero {
+  position: relative;
+  max-width: 34rem;
+  height: 100%;
+  padding: 8px 12px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(150px, 1fr) auto auto;
+  grid-template-areas: 'barra' 'titular' 'hueco' 'extra' 'pie';
+  gap: 6px;
+}
+
+[data-tapado] {
+  visibility: hidden;
+}
+
+.barra {
+  grid-area: barra;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.barra button {
+  background: rgb(18 16 42 / 80%);
+}
+
+.cuenta {
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+.titular {
+  grid-area: titular;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+}
+
+.titular .chico {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+  text-shadow: none;
+}
+
+.grande {
+  display: block;
+  font-size: clamp(1.4rem, 7.5vw, 2.1rem);
+}
+
+/* El nombre nunca se corta: se achica lo justo. */
+.nombre {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 2.5rem;
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.nombre span {
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.hueco {
+  grid-area: hueco;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.carta {
+  position: relative;
+  width: min(78cqw, calc(94cqh / 1.4));
+  aspect-ratio: 1 / 1.4;
+  container-type: inline-size;
+}
+
+.naipe,
+.alzada,
+.capa,
+.zona {
+  position: absolute;
+  inset: 0;
+}
+
+.naipe {
+  transition: translate 260ms;
+}
+
+/* La escena lista reemplaza al naipe de CSS, que se va con un fundido. */
+[data-3d] .naipe {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    translate 260ms,
+    opacity 160ms,
+    visibility 0s 160ms;
+}
+
+/* Salvo al soltar: tapa en el acto, sin esperar a la escena. */
+[data-3d] .naipe[data-cubre] {
+  visibility: visible;
+  opacity: 1;
+  transition: none !important;
+}
+
+/* Sin escena, el texto solo sube; con ella, la escena escribe su `transform`. */
+.alzada {
+  pointer-events: none;
+  translate: 0 var(--alza, 0);
+}
+
+[data-3d] .alzada {
+  translate: none;
+}
+
+.capa {
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  text-align: center;
+}
+
+.zona {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 6.6cqw;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.zona:hover:not(:disabled) {
+  box-shadow: none !important;
+}
+
+.ayuda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(0.8rem, 6cqw, 0.95rem);
+  color: #e9ddff;
+  text-shadow:
+    0 0 8px #0a0418,
+    0 0 8px #0a0418;
+}
+
+.secreto {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: 7%;
+  height: 40%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  transition: opacity 120ms;
+}
+
+.rotulo,
+.detalle {
+  margin: 0;
+  font-size: clamp(0.75rem, 6cqw, 0.95rem);
+  line-height: 1.25;
+  color: #cfc8f2;
+}
+
+.palabra,
+.quienes,
+.era {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  line-height: 1.08;
+  font-weight: 800;
+}
+
+.palabra {
+  font-size: 34px;
+  color: #f4f2ff;
+}
+
+.palabra span,
+.quienes span,
+.era span {
+  display: block;
+  width: 100%;
+}
+
+.resultado {
+  position: absolute;
+  inset: 31% 8% 7%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1.3fr) auto minmax(0, 1fr);
+  align-items: center;
+  transition: opacity 400ms 600ms;
+}
+
+.quienes {
+  font-size: 2.3rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.era {
+  font-size: 1.7rem;
+  color: #e2c4ff;
+}
+
+@starting-style {
+  .secreto,
+  .resultado {
+    opacity: 0;
+  }
+}
+
+.extra {
+  grid-area: extra;
+}
+
+.reloj,
+.seAcabo {
+  margin: 0;
+  text-align: center;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.reloj {
+  font-size: 2.3rem;
+  line-height: 1.2;
+}
+
+.seAcabo {
+  color: var(--neon-ambar);
+  font-size: 1.15rem;
+}
+
+.lineas {
+  margin: 4px 0 0;
+  padding-left: 1.3em;
+  font-size: clamp(0.82rem, 3.8vw, 0.95rem);
+  line-height: 1.3;
+  color: #e4dffb;
+}
+
+.pie {
+  grid-area: pie;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: center;
+}
+
+.pie button {
+  width: min(100%, 20rem);
+}
+
+.pie button:global(.principal) {
+  min-height: 50px;
+}
+
+/* El lugar del botón queda reservado: nada salta al aparecer. */
+.accion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+  min-height: 58px;
+}
+
+.listo {
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.nadie {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.aviso {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--neon-ambar);
+}
+
+.pregunta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  font-weight: 700;
+}
+
+.pie .pregunta button {
+  width: auto;
+  min-width: 4.5rem;
+}
+
+/* El botón se llena mientras se sostiene. */
+.revelar {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pie button.revelar[data-cargando] {
+  background: linear-gradient(90deg, #f0dcff calc(var(--parte) * 100%), #7c4fd6 0) !important;
+}
+
+.elegir {
+  grid-row: 3 / 5;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+
+.elegir button {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dialogo {
+  width: min(22rem, calc(100vw - 24px));
+  padding: 16px;
+  color: var(--texto);
+  background: #160f36;
+  border: 1px solid #7a4dff;
+  border-radius: 18px;
+  box-shadow: 0 0 30px rgb(164 92 255 / 45%);
+}
+
+.dialogo[open] {
+  display: grid;
+  gap: 8px;
+}
+
+.dialogo::backdrop {
+  background: rgb(4 2 12 / 75%);
+}
+
+.dialogo h2,
+.dialogo p {
+  margin: 0;
+}
+
+.interruptor {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque);
+}
+
+.interruptor input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  accent-color: #b07bff;
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .tablero {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'barra hueco' 'titular hueco' 'extra hueco' 'pie hueco';
+    column-gap: 12px;
+  }
+
+  .extra {
+    align-self: center;
+  }
+
+  .enFila {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .enFila button {
+    padding: 8px;
+    line-height: 1.15;
+  }
+
+  .enFila .pregunta {
+    gap: 4px;
+  }
+
+  .lineas {
+    font-size: 0.82rem;
+  }
+
+  .elegir {
+    grid-area: hueco;
+    grid-row: 1 / -1;
+  }
+}
+
+/* Con poco alto, las tres líneas de ayuda ceden el sitio. */
+@media (orientation: portrait) and (max-height: 540px), (max-height: 330px) {
+  .lineas {
+    display: none;
+  }
+}

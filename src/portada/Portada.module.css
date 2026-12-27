@@ -179,6 +179,10 @@
   --tono: var(--neon-lima);
 }
 
+.impostor {
+  --tono: #b07bff;
+}
+
 .trazo {
   width: 68px;
   fill: var(--tono);

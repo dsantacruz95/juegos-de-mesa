@@ -1,13 +1,7 @@
+import type { Calidad, EscenaBase, OpcionesEscena } from '../../../escena/tipos';
 import type { Partida, Suceso } from '../motor';
 
-export type Calidad = 'alta' | 'baja';
-
-export interface OpcionesEscena {
-  calidad: Calidad;
-  movimientoReducido: boolean;
-  /** Reloj de las animaciones. */
-  ahora?: () => number;
-}
+export type { OpcionesEscena };
 
 export interface EstadoEscena {
   partida: Pick<Partida, 'letras' | 'orden' | 'vivos'>;
@@ -16,13 +10,9 @@ export interface EstadoEscena {
 }
 
 /** No conoce la red ni el motor: solo pinta lo que le pasan. */
-export interface Escena {
+export interface Escena extends EscenaBase {
   actualizar(estado: EstadoEscena): void;
   animar(suceso: Suceso): void;
-  redimensionar(): void;
-  reducirMovimiento(reducido: boolean): void;
-  /** Con la pestaña oculta no se dibuja. */
-  pausar(pausada: boolean): void;
   /** Un cuadro ahora, aunque esté en pausa. */
   dibujar(): void;
   medidas(): {
@@ -34,5 +24,4 @@ export interface Escena {
     geometrias: number;
     texturas: number;
   };
-  liberar(): void;
 }

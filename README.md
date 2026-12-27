@@ -1,9 +1,10 @@
 # Juegos de mesa
 
-Juegos para jugar en grupo, cada quien en su navegador, sin cuentas ni instalación.
+Juegos para jugar en grupo, juntos o a distancia, sin cuentas ni instalación.
 
 - **¡Zas!** (de 2 a 8): escribe a tiempo una palabra de la categoría y apaga su letra del disco.
 - **BICHOS** (de 2 a 6): junta cuatro órganos sanos de colores distintos mientras sueltas tus bichos a los demás.
+- **El Impostor** (de 3 a 20): un solo celular que pasa de mano en mano. Todos ven la misma palabra, menos uno.
 
 Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby usan Firebase Realtime Database con sesión anónima. El navegador de quien crea la sala lleva las reglas del juego, así que es para grupos de confianza.
 
@@ -14,6 +15,14 @@ Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby
 3. Cada quien ve sus cartas en su celular. Las reglas están en «¿Cómo se juega?».
 
 El **tablero** es una pantalla grande al centro (PC, tablet o TV): muestra el QR, los cuerpos y las jugadas, sin manos. Dirige la sala, así que déjala encendida y a la vista: si se bloquea o sales un momento, la sala espera 10 minutos; si se cierra o se recarga, termina.
+
+## Jugar El Impostor
+
+1. En `/impostor/`, escribe los nombres y elige cuántos impostores hay, el reloj y si se muestra la categoría como pista.
+2. Pasa el celular: cada quien mantiene presionada la carta para ver su palabra y suelta para taparla.
+3. Den pistas, debatan y señalen todos a la vez. **Mantén para revelar** muestra quién era.
+
+No usa salas ni Firebase. Las palabras están en `src/juegos/impostor/palabras/`, un archivo por categoría; `tests/impostor-palabras.test.ts` revisa repetidas, orden, largo y vetadas.
 
 ## Requisitos
 
@@ -47,6 +56,7 @@ $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$($HOME -replace '\\','/')/.
 | `npm test` | Reglas del juego, sala y utilidades (sin red) |
 | `npm run test:firebase` | Reglas de seguridad y adaptadores, con emuladores |
 | `npm run test:mesa` | Modo mesa en Chrome, sin emuladores |
+| `npm run test:impostor` | El Impostor en Chrome, sin emuladores |
 | `npm run test:navegador` | Partidas de ¡Zas! en Chrome, accesibilidad y publicación bajo una subruta |
 | `npm run test:bichos` | BICHOS en Chrome: la pantalla de partida y salas completas, con emuladores |
 | `npm run build` | Sitio final en `dist/` |
@@ -67,7 +77,7 @@ Lo que ninguna prueba cubre y conviene mirar a mano: leer el QR con la cámara, 
 2. **Reglas:** pegar el contenido de `database.rules.json` en Realtime Database → Reglas y publicar. Hazlo **antes** que el sitio, y otra vez cada vez que cambie el archivo. BICHOS lo cambió: sin las reglas nuevas sus salas se crean, pero no salen en la lista. El sitio anterior sigue funcionando con ellas.
 3. **GitHub:** repositorio público, y en Settings → Pages elegir como origen **GitHub Actions**.
 4. Subir a `main`. El flujo `.github/workflows/deploy.yml` publica solo si todas las pruebas y el build pasan.
-5. Comprobar en la dirección publicada la portada, `/zas/`, `/bichos/` y un enlace de sala, y jugar una partida de cada juego desde dos equipos.
+5. Comprobar en la dirección publicada la portada, `/zas/`, `/bichos/`, `/impostor/` y un enlace de sala, y jugar una partida de cada juego (los de sala, desde dos equipos).
 
 Para volver atrás, revierte el commit y vuelve a subir. Freno de emergencia: publicar reglas con todo denegado.
 

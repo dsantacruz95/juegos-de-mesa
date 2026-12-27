@@ -3,18 +3,23 @@ import { MAX_JUGADORES as CUPO_ZAS } from './juegos/zas/motor/constantes';
 import type { IdJuego } from './ui/enlace';
 
 export interface Juego {
-  id: IdJuego;
+  id: IdJuego | 'impostor';
   nombre: string;
   resumen: string;
   /** Relativa a la portada. */
   ruta: string;
   jugadores: string;
-  cupo: number;
   /** Trazo SVG sobre 64 × 64; los huecos van dibujados al revés. */
   emblema: string;
 }
 
-export const CATALOGO: readonly Juego[] = [
+/** El que se juega en salas: el único que ve el lobby. */
+export interface JuegoConSala extends Juego {
+  id: IdJuego;
+  cupo: number;
+}
+
+export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'zas',
     nombre: '¡Zas!',
@@ -40,6 +45,17 @@ export const CATALOGO: readonly Juego[] = [
       'M25 31a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM39 31a4 4 0 1 1 0 8 4 4 0 0 1 0-8z' +
       'M22 47Q32 59 42 47Q32 52 22 47Z',
   },
+  {
+    id: 'impostor',
+    nombre: 'El Impostor',
+    resumen: 'Todos reciben la misma palabra, menos uno. Den pistas, sospechen y descubran al impostor.',
+    ruta: './impostor/',
+    jugadores: '3 a 20 · un solo celular',
+    // Antifaz; luego los ojos.
+    emblema:
+      'M32 27.2C26.2 20.2 14 24.3 3 15.6C1.8 29.5 5.3 45.8 17.5 46.3C25 46.6 27.1 38.8 32 36.8C36.9 38.8 39 46.6 46.5 46.3C58.7 45.8 62.2 29.5 61 15.6C50 24.3 37.8 20.2 32 27.2Z' +
+      'M10 27.2C14.6 26 23.3 28.1 26.5 34.5C21.6 38.8 12.3 37.1 10 27.2ZM54 27.2C51.7 37.1 42.4 38.8 37.5 34.5C40.7 28.1 49.4 26 54 27.2Z',
+  },
 ];
 
-export const juegoDe = (id: IdJuego): Juego => CATALOGO.find((j) => j.id === id)!;
+export const juegoDe = (id: IdJuego): JuegoConSala => CATALOGO.find((j): j is JuegoConSala => j.id === id)!;

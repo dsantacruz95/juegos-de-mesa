@@ -15,6 +15,7 @@
     "test:firebase": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vitest run --config vitest.firebase.config.ts\"",
     "dev:emulador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vite --mode emulador --host 127.0.0.1\"",
     "test:mesa": "playwright test -c tests/mesa/playwright.config.ts",
+    "test:impostor": "playwright test -c tests/impostor/playwright.config.ts",
     "test:bichos": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bichos/playwright.config.ts\"",
     "test:navegador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test\""
   },

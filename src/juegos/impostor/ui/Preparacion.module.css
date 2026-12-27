@@ -1,0 +1,200 @@
+.preparacion {
+  max-width: 34rem;
+  padding: 0 12px;
+}
+
+.preparacion h2 {
+  margin: 12px 0 8px;
+  font-size: 1rem;
+}
+
+.arriba,
+.abajo {
+  position: sticky;
+  z-index: 1;
+  background: #100828;
+  margin: 0 -12px;
+  padding: 8px 12px;
+}
+
+.arriba {
+  top: 0;
+}
+
+.abajo {
+  bottom: 0;
+}
+
+.abajo button {
+  width: 100%;
+  min-height: 50px;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cabecera h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.6rem;
+  color: #f4ecff;
+}
+
+.cabecera a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--toque);
+  padding: 0 4px;
+}
+
+.marca {
+  width: 42px;
+  flex: none;
+  fill: var(--neon-cian);
+  filter: drop-shadow(0 0 8px var(--neon-cian));
+}
+
+.alta {
+  display: flex;
+  gap: 8px;
+}
+
+.alta button {
+  flex: none;
+}
+
+.error {
+  margin: 6px 0 0;
+  color: var(--neon-ambar);
+}
+
+.jugadores {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.jugadores li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border-radius: var(--radio);
+  background: rgb(18 16 42 / 70%);
+}
+
+.jugadores li[data-editando] {
+  outline: 2px solid var(--neon-cian);
+}
+
+.numero {
+  width: 1.6em;
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.jugadores button {
+  flex: none;
+  min-width: var(--toque);
+  padding: 8px;
+  background: none;
+  border-color: transparent;
+}
+
+.jugadores button.nombre {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.opciones {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.opciones legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.opciones button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+}
+
+.opciones button[aria-pressed='true'] {
+  background: #3b2285;
+  border-color: var(--neon-cian);
+  color: var(--texto);
+  font-weight: 800;
+}
+
+.categorias {
+  margin: 16px 0 8px;
+  padding: 0 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: rgb(18 16 42 / 70%);
+}
+
+.categorias summary {
+  display: list-item;
+  align-content: center;
+  min-height: var(--toque);
+  cursor: pointer;
+}
+
+.categorias div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  padding: 4px 0 8px;
+}
+
+.categorias label,
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque);
+}
+
+.interruptor {
+  justify-content: space-between;
+}
+
+.preparacion input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  accent-color: #b07bff;
+}
+
+.preparacion > p {
+  margin-top: 0;
+}
+
+/* Apaisado y bajo: el título se va al desplazar; el campo queda. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .arriba {
+    top: -54px;
+  }
+}

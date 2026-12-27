@@ -28,7 +28,7 @@ export function Portada() {
       </div>
       <header>
         <h1 className={estilos.titulo}>Juegos de mesa</h1>
-        <p className="suave">Para jugar con tu gente, cada quien en su pantalla. Sin cuentas ni instalación.</p>
+        <p className="suave">Para jugar con tu gente, juntos o a distancia. Sin cuentas ni instalar nada.</p>
       </header>
       <ul className={estilos.catalogo}>
         {CATALOGO.map((juego) => (

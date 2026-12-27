@@ -1,0 +1,20 @@
+/* El violeta del juego sobre las variables comunes, sin tocar `base.css`. */
+:global(body) {
+  background: radial-gradient(120% 70% at 50% 45%, #22104e 0%, #100828 48%, #07060f 100%) fixed #07060f;
+}
+
+.juego {
+  --neon-cian: #b07bff;
+  --halo-cian: 0 0 6px #a45cff, 0 0 20px rgb(164 92 255 / 60%);
+  min-height: 100dvh;
+}
+
+.juego button:hover:not(:disabled, [aria-disabled='true']) {
+  box-shadow: 0 0 10px rgb(164 92 255 / 45%);
+}
+
+.juego button:global(.principal):not(:disabled) {
+  border-color: var(--neon-cian);
+  font-weight: 800;
+  box-shadow: 0 0 18px rgb(164 92 255 / 55%);
+}
