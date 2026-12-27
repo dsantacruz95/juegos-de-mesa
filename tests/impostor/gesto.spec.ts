@@ -295,3 +295,20 @@ test('sin mantener presionado: Mostrar y Tapar, y el lector lo anuncia (CI13, CI
   await page.clock.runFor(10_100);
   await expect(secreto(page)).toHaveCount(0);
 });
+
+for (const x of [0.1, 0.5, 0.9]) {
+  test(`al soltar "Revelar" el dedo no pulsa lo que apareció debajo (${x})`, async ({ page }) => {
+    await sembrar(page, unaRonda({ fase: 'debate' }));
+    const donde = await punto(boton(page, 'Mantén para revelar'), x, 0.5);
+    const dedo = await dedos(page);
+    await dedo.tocar(donde);
+    await expect(page.locator('[data-resultado]')).toBeVisible();
+    await dedo.soltar();
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-resultado]')).toBeVisible();
+    // El primer toque de verdad sí cuenta.
+    await dedo.tocar(await punto(boton(page, 'Otra ronda'), 0.5, 0.5));
+    await dedo.soltar();
+    await expect(titular(page)).toContainText('Pásale el celular a Ana');
+  });
+}

@@ -5,6 +5,25 @@ export const REVELAR_MS = 1_500;
 /** Cuánto puede salirse el dedo del botón, en px. */
 const MARGEN = 24;
 
+/**
+ * Al completar, el dedo sigue puesto y debajo ya hay otros botones: el clic de soltarlo no es para
+ * ellos. Vale hasta el siguiente toque; los clics sin puntero (teclado, lector) pasan siempre.
+ */
+function ignorarClicAlSoltar(): void {
+  const clic = (e: globalThis.MouseEvent) => {
+    if (e.detail === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    quitar();
+  };
+  const quitar = () => {
+    window.removeEventListener('click', clic, true);
+    window.removeEventListener('pointerdown', quitar, true);
+  };
+  window.addEventListener('click', clic, true);
+  window.addEventListener('pointerdown', quitar, true);
+}
+
 export function useSostener(alAvanzar: (parte: number) => void, alCompletar: () => void, alPreguntar: () => void) {
   const dedo = useRef<number | null>(null);
   const cuadro = useRef(0);
@@ -37,6 +56,7 @@ export function useSostener(alAvanzar: (parte: number) => void, alCompletar: () 
         if (parte < 1) cuadro.current = requestAnimationFrame(paso);
         else {
           dedo.current = null;
+          ignorarClicAlSoltar();
           alCompletar();
         }
       };
