@@ -65,6 +65,10 @@ async function quieta(page: Page) {
 }
 const en3D = (page: Page) => expect(page.locator('[data-escena="3d"]')).toBeAttached(AMPLIO);
 
+/** Los núcleos los pone la prueba: con 4 o menos, como los de GitHub, un equipo táctil arranca en calidad baja. */
+const potente = (context: BrowserContext) =>
+  context.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }));
+
 /** Un equipo modesto arranca en calidad baja, sin movimiento de reposo. */
 const modesto = (context: BrowserContext) =>
   context.addInitScript(() => {
@@ -95,7 +99,8 @@ const ocultar = (page: Page, oculta: boolean) =>
     document.dispatchEvent(new Event('visibilitychange'));
   }, oculta);
 
-test('en calidad alta se mueve sola; oculta o con movimiento reducido se detiene (CI23)', async ({ page }) => {
+test('en calidad alta se mueve sola; oculta o con movimiento reducido se detiene (CI23)', async ({ page, context }) => {
+  await potente(context);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await sembrar(page, unaRonda());
   await en3D(page);
@@ -110,7 +115,8 @@ test('en calidad alta se mueve sola; oculta o con movimiento reducido se detiene
   await andando(page);
 });
 
-test('si ni la calidad baja alcanza, queda el naipe 2D', async ({ page }) => {
+test('si ni la calidad baja alcanza, queda el naipe 2D', async ({ page, context }) => {
+  await potente(context);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await sembrar(page, unaRonda());
   await en3D(page);
