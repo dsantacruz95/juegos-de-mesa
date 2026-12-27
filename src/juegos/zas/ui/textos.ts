@@ -1,35 +1,11 @@
-// Mensajes para cada motivo: breves, amables y con qué hacer.
+// Mensajes propios de ¡Zas!; los de sala están en `src/ui/textos.ts`.
 import type { MotivoLocal, MotivoNegado, Suceso, Jugador } from '../motor';
-import type { MotivoFin, MotivoRechazo } from '../../../sala/mensajes';
-import type { FalloConexion } from '../../../sala/transporte/tipos';
+import { MAX_JUGADORES } from '../motor/constantes';
+import { apodoDe } from '../../../ui/textos';
 
-export const FALLOS: Record<FalloConexion, string> = {
-  sala_inexistente: 'No encontramos esa sala: ya se cerró o el código no es correcto.',
-  codigo_ocupado: 'No pudimos reservar un código. Inténtalo otra vez.',
-  senalizacion_caida:
-    'No hay conexión con el servicio de salas. Revisa tu internet o prueba con otra red, por ejemplo los datos del celular.',
-  sin_conexion: 'No logramos conectarte con la sala. Prueba con otra red, por ejemplo los datos del celular.',
-  vetado: 'No puedes entrar a esta sala.',
-};
+export { apodoDe };
 
-export const RECHAZOS: Record<MotivoRechazo, string> = {
-  version: 'Hay una versión nueva del juego. Recarga la página y vuelve a entrar.',
-  clave_requerida: 'Esta sala pide una clave.',
-  clave_incorrecta: 'Esa clave no es. Revísala e inténtalo de nuevo.',
-  clave_bloqueada: 'Demasiados intentos con la clave.',
-  entrada_cerrada: 'Quien creó la sala cerró la entrada.',
-  sala_llena: 'La sala está llena (8 de 8).',
-  apodo_invalido: 'Ese apodo no sirve: usa de 1 a 16 caracteres.',
-  apodo_usado: 'Ese apodo ya está en la sala. Elige otro.',
-  muchos_asientos: 'Este navegador ya tiene 4 jugadores en la sala: usa otro celular o computadora.',
-};
-
-export const FINES: Record<MotivoFin | 'sin_respuesta', string> = {
-  anfitrion_salio: 'La sala terminó: quien la creó salió.',
-  abierto_en_otra_pestana: 'Seguiste en otra pestaña con este mismo asiento.',
-  expulsado: 'Quien creó la sala te sacó de ella.',
-  sin_respuesta: 'No pudimos volver a conectar con la sala. Revisa tu internet e inténtalo de nuevo.',
-};
+export const ZAS = { nombre: '¡Zas!', cupo: MAX_JUGADORES };
 
 export const NEGADOS: Record<MotivoNegado | MotivoLocal, string> = {
   no_es_tu_turno: 'Todavía no es tu turno.',
@@ -48,9 +24,6 @@ export const NEGADOS: Record<MotivoNegado | MotivoLocal, string> = {
   en_curso: 'Ya hay una partida en curso.',
   no_existe: 'Eso ya no está disponible.',
 };
-
-export const apodoDe = (jugadores: readonly Jugador[], id: string | null | undefined) =>
-  jugadores.find((j) => j.id === id)?.apodo ?? 'Alguien';
 
 export function contarSuceso(suceso: Suceso, jugadores: readonly Jugador[], palabraDe: (id: number) => string): string | null {
   const quien = (id: string | null) => apodoDe(jugadores, id);

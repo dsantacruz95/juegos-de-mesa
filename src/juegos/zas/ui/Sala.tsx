@@ -1,6 +1,8 @@
-import { Espera } from './Espera';
+import { Espera } from '../../../ui/Espera';
+import { Ayuda } from './Ayuda';
 import type { Mesa } from './mesa';
 import { Partida } from './Partida';
+import { ZAS } from './textos';
 
 export function Sala({ mesa, avisos }: { mesa: Mesa; avisos: string[] }) {
   const alertas = avisos.map((aviso) => (
@@ -8,5 +10,6 @@ export function Sala({ mesa, avisos }: { mesa: Mesa; avisos: string[] }) {
       {aviso}
     </p>
   ));
-  return mesa.estado.partida ? <Partida mesa={mesa} alertas={alertas} /> : <Espera mesa={mesa} alertas={alertas} />;
+  if (mesa.estado.partida) return <Partida mesa={mesa} alertas={alertas} />;
+  return <Espera mesa={mesa} alertas={alertas} juego={ZAS} ayuda={<Ayuda />} />;
 }

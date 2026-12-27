@@ -1,0 +1,312 @@
+/* Se lee de lejos: todo crece con la pantalla y en tablet o PC no hay nada que desplazar. */
+.tablero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2vmin;
+  height: 100dvh;
+  max-width: none;
+  padding: 1.5vmin;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2vw;
+}
+
+.sala {
+  color: var(--texto-suave);
+}
+
+.cabecera h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: clamp(1.5rem, 4.2vmin, 3.4rem);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Selector doble: gana al tamaño que `Tiempo` trae para el celular. */
+.cabecera .reloj > span {
+  font-size: clamp(1.8rem, 5.5vmin, 4.2rem);
+  line-height: 1;
+}
+
+.botones {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.tarde {
+  margin: 0;
+  color: var(--neon-ambar);
+  font-weight: 700;
+  text-align: center;
+}
+
+.puestos,
+.organos ul,
+.jugadas ol,
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.puestos {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(var(--ancha), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 1.2vmin;
+  min-height: 0;
+}
+
+.puesto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.8vmin 1vmin;
+  background: var(--superficie);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  container-type: inline-size;
+}
+
+.enTurno {
+  border: 4px solid var(--neon-lima);
+  box-shadow: 0 0 22px rgb(182 255 59 / 50%);
+}
+
+.gana {
+  border: 4px solid var(--neon-ambar);
+  box-shadow: 0 0 22px rgb(255 201 59 / 55%);
+}
+
+/* Un solo destello lento sobre quien ganó. */
+.celebra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgb(255 201 59 / 55%), transparent 75%);
+  opacity: 0;
+  pointer-events: none;
+  animation: celebrar 1.5s ease-in-out;
+}
+
+@keyframes celebrar {
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.puesto h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: clamp(1.1rem, 6.5cqw, 2.4rem);
+  line-height: 1.2;
+}
+
+.apodo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 800;
+}
+
+.enTurno .apodo {
+  color: var(--neon-lima);
+}
+
+.dato {
+  flex: none;
+  font-size: max(0.8rem, 0.55em);
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+/* El órgano toma lo que mida la celda: en una fila si es apaisada, en dos si no. */
+.organos {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.organos ul {
+  --ancho: min(220px, calc((100cqw - (var(--n) - 1) * 8px) / var(--n)), calc(100cqh / 1.4));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+@container (max-aspect-ratio: 3 / 2) {
+  .organos ul {
+    --ancho: min(220px, calc((100cqw - (var(--m) - 1) * 8px) / var(--m)), calc((100cqh - 8px) / 2.8));
+    width: calc(var(--m) * var(--ancho) + (var(--m) - 1) * 8px);
+  }
+}
+
+.organos li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--ancho);
+  font-size: max(0.65rem, calc(var(--ancho) * 0.15));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.organos li.hueco {
+  height: calc(var(--ancho) * 7 / 6);
+  border: 2px dashed var(--borde);
+  border-radius: 14%;
+}
+
+.mesa {
+  display: flex;
+  align-items: stretch;
+  gap: 2vw;
+}
+
+.monton {
+  --ancho: clamp(64px, 13vmin, 130px);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(0.9rem, 2.2vmin, 1.4rem);
+}
+
+.vacio {
+  width: var(--ancho);
+  aspect-ratio: 100 / 124;
+  border: 2px dashed var(--borde);
+  border-radius: 10px;
+}
+
+.jugadas {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jugadas ol {
+  order: -1;
+  flex: 1;
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: clamp(0.9rem, 2.1vmin, 1.4rem);
+  line-height: 1.35;
+}
+
+.jugadas li:first-child {
+  color: var(--texto);
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.final h1.campeon {
+  margin: 0;
+  color: var(--neon-ambar);
+  font-size: clamp(2.2rem, 8vmin, 5.5rem);
+  text-align: center;
+  text-shadow: 0 0 22px rgb(255 201 59 / 70%);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.acciones p {
+  margin: 0;
+}
+
+@media (orientation: portrait) {
+  .puestos {
+    grid-template-columns: repeat(var(--alta), minmax(0, 1fr));
+  }
+}
+
+/* Celular: una columna y se desplaza. */
+@media (max-width: 599px) {
+  .tablero {
+    height: auto;
+    min-height: 100dvh;
+    padding: 8px;
+  }
+
+  .sala,
+  .cabecera h1 {
+    flex: 0 0 100%;
+  }
+
+  .cabecera h1 {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .puestos {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+
+  .organos {
+    flex: none;
+    container-type: inline-size;
+  }
+
+  .organos ul {
+    --ancho: min(72px, calc((100cqw - 32px) / 5));
+    width: 100%;
+  }
+
+  .mesa {
+    flex-wrap: wrap;
+  }
+
+  .jugadas {
+    flex-basis: 100%;
+  }
+}

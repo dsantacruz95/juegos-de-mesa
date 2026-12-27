@@ -1,10 +1,13 @@
 // Mantiene el anuncio del lobby al día con la sala del anfitrión.
-import type { Anfitrion } from './anfitrion';
 import type { AnuncioSala, Directorio, Publicacion } from './directorio/tipos';
-import type { EstadoPublico } from './mensajes';
+import type { VistaDeSala } from './nucleo/anfitrion';
+import type { DatosDeSala } from './nucleo/juego';
+
+/** Lo que se anuncia de la sala, sea cual sea su juego. */
+type SalaAnunciable = DatosDeSala & { jugadores: readonly unknown[]; partida: { fase: string } | null };
 
 /** Null si la sala no debe verse: oculta por elección o con la entrada cerrada. */
-export function anuncioDe(estado: EstadoPublico): AnuncioSala | null {
+export function anuncioDe(estado: SalaAnunciable, juego?: AnuncioSala['juego']): AnuncioSala | null {
   if (!estado.enLobby || !estado.entradaAbierta) return null;
   const { codigo, titulo, ubicacion, conClave, partida } = estado;
   return {
@@ -14,18 +17,23 @@ export function anuncioDe(estado: EstadoPublico): AnuncioSala | null {
     jugadores: estado.jugadores.length,
     fase: partida && partida.fase !== 'finPartida' ? 'jugando' : 'esperando',
     conClave,
+    ...(juego && { juego }),
   };
 }
 
 /** Devuelve cómo dejar de anunciar. */
-export function anunciar(anfitrion: Pick<Anfitrion, 'observar'>, directorio: Directorio): () => void {
+export function anunciar(
+  anfitrion: { observar(f: (vista: VistaDeSala<SalaAnunciable>) => void): () => unknown },
+  directorio: Directorio,
+  juego?: AnuncioSala['juego'],
+): () => void {
   let publicacion: Publicacion | null = null;
   const retirar = () => {
     publicacion?.retirar();
     publicacion = null;
   };
   const dejar = anfitrion.observar(({ estado, terminada }) => {
-    const anuncio = terminada ? null : anuncioDe(estado);
+    const anuncio = terminada ? null : anuncioDe(estado, juego);
     if (!anuncio) return retirar();
     if (publicacion) publicacion.actualizar(anuncio);
     else publicacion = directorio.publicar(anuncio);

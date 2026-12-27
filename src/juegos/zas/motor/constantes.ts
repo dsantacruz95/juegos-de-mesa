@@ -6,8 +6,7 @@ export const GRACIA_MS = 500;
 export const CUENTA_MS = 3_000;
 export const FIN_RONDA_MS = 5_000;
 export const PAUSA_MS = 15_000;
-/** Un hueco mayor entre revisiones es una suspensión del anfitrión: los límites se corren. */
-export const HUECO_MS = 2_000;
+export { HUECO_MS } from '../../../sala/nucleo/juego';
 
 export const PUNTOS_PARA_GANAR = 3;
 export const MIN_JUGADORES = 2;

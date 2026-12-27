@@ -32,10 +32,10 @@ export function Portada() {
       </header>
       <ul className={estilos.catalogo}>
         {CATALOGO.map((juego) => (
-          <li key={juego.id} className={estilos.tarjeta}>
+          <li key={juego.id} className={`${estilos.tarjeta} ${estilos[juego.id]}`}>
             <div className={estilos.emblema} aria-hidden="true">
-              <svg className={estilos.rayo} viewBox="0 0 64 64">
-                <path d="M36 3 11 36h18l-4 25 28-36H34z" />
+              <svg className={estilos.trazo} viewBox="0 0 64 64">
+                <path d={juego.emblema} />
               </svg>
             </div>
             <h2>{juego.nombre}</h2>

@@ -1,0 +1,20 @@
+/* El tablero en espera: con ancho de sobra, el QR va al lado para que «Empezar partida» quede a la vista. */
+@media (min-width: 60rem) {
+  .tablero > main {
+    position: relative;
+    margin-left: max(16px, calc(50vw - 32rem));
+  }
+
+  .tablero .qr {
+    position: absolute;
+    top: 4.5rem;
+    left: calc(100% + 24px);
+    width: min(28rem, 100vw - 36rem - 72px, 75vh);
+  }
+
+  .tablero ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+}

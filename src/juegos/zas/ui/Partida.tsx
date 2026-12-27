@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Escenario } from '../escena/Escenario';
 import { Ayuda } from './Ayuda';
-import { Confirmar } from './Confirmar';
+import { Confirmar } from '../../../ui/Confirmar';
 import { Final } from './Final';
-import { useDespierto, useLatido, useVistaCompacta } from './ganchos';
+import { useDespierto, useLatido, useVistaCompacta } from '../../../ui/ganchos';
 import { Letras } from './Letras';
 import { Marcador } from './Marcador';
 import type { Mesa } from './mesa';

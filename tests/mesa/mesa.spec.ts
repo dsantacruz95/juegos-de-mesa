@@ -63,6 +63,24 @@ const contador = (p: Page) => p.getByRole('timer');
 const correr = (p: Page, ms: number) => p.clock.runFor(ms);
 const foto = (p: Page, nombre: string) => p.screenshot({ path: `${CAPTURAS}/mesa-${nombre}.png`, animations: 'disabled' });
 
+/** Cada línea de la pregunta de salir queda centrada, quepa en una o se parta en dos. */
+async function preguntaCentrada(p: Page) {
+  const desvios = await p.getByRole('group', { name: '¿Salir de la partida?' }).evaluate((fila) => {
+    const lineas = new Map<number, DOMRect[]>();
+    for (const e of fila.children) {
+      const caja = e.getBoundingClientRect();
+      const centro = Math.round((caja.top + caja.bottom) / 2);
+      lineas.set(centro, [...(lineas.get(centro) ?? []), caja]);
+    }
+    return [...lineas.values()].map((cajas) => {
+      const izquierda = Math.min(...cajas.map((c) => c.left));
+      const derecha = Math.max(...cajas.map((c) => c.right));
+      return Math.abs((izquierda + derecha) / 2 - innerWidth / 2);
+    });
+  });
+  expect(Math.max(...desvios), 'desvío del centro, en px').toBeLessThan(2);
+}
+
 /** Abre el modo mesa con el reloj en manos de la prueba. */
 async function abrir(p: Page, jugadores: number) {
   await p.clock.install({ time: 0 });
@@ -403,8 +421,13 @@ test('pausa, pestaña oculta, salida con confirmación y silencio recordado', as
   expect((await marcas(page)).sonidos).toBe(antes);
 
   await boton(page, 'Salir').tap();
+  await preguntaCentrada(page);
   await boton(page, 'No').tap();
   await fase(page, 'turno');
+  await boton(page, 'Pausa').tap();
+  await page.getByRole('group', { name: 'Pausa' }).getByRole('button', { name: 'Salir' }).tap();
+  await preguntaCentrada(page);
+  await boton(page, 'Seguir').tap();
   await boton(page, 'Salir').tap();
   await boton(page, 'Sí, salir').tap();
   await expect(page.getByRole('heading', { level: 1, name: 'En la mesa' })).toBeVisible();

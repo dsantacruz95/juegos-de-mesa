@@ -1,5 +1,5 @@
 import { PUNTOS_PARA_GANAR } from '../motor';
-import { Confirmar } from './Confirmar';
+import { Confirmar } from '../../../ui/Confirmar';
 import type { Mesa } from './mesa';
 import estilos from './Partida.module.css';
 

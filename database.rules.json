@@ -112,7 +112,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^([A-Z][A-Z]|otro-[a-z]{2,12}|nd)$/)"
         },
         "n": {
-          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 8"
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && ((!newData.parent().child('j').exists() && newData.val() >= 1 && newData.val() <= 8) || (newData.parent().child('j').val() === 'bichos' && newData.val() >= 0 && newData.val() <= 6))"
         },
         "e": {
           ".validate": "newData.val() === 'esperando' || newData.val() === 'jugando'"
@@ -122,6 +122,9 @@
         },
         "ts": {
           ".validate": "newData.val() === now"
+        },
+        "j": {
+          ".validate": "newData.val() === 'bichos'"
         },
         "$otro": {
           ".validate": false

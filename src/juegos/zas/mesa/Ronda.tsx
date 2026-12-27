@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CUENTA_MS, PUNTOS_PARA_GANAR, TURNO_MS } from '../motor/constantes';
 import { LETRAS, type Letra } from '../motor/letras';
-import { Confirmar } from '../ui/Confirmar';
+import { Confirmar } from '../../../ui/Confirmar';
 import { Ajustado } from './Ajustado';
 import { Cuenta } from './Cuenta';
 import estilos from './Mesa.module.css';

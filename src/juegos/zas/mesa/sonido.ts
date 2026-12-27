@@ -1,80 +1,9 @@
-// Sonidos sintetizados con Web Audio: sin archivos. El contexto se crea en el primer toque.
-const CLAVE = 'zas-mesa-silencio';
+// Los sonidos del modo mesa.
+import { crearAudio } from '../../../audio';
 
-function leerSilencio(): boolean {
-  try {
-    return localStorage.getItem(CLAVE) === '1';
-  } catch {
-    return false;
-  }
-}
-
-let contexto: AudioContext | null = null;
-let salida: AudioNode;
-let ruido: AudioBuffer;
-let silencio = leerSilencio();
-
-export const estaEnSilencio = () => silencio;
-
-export function silenciar(valor: boolean): void {
-  silencio = valor;
-  try {
-    localStorage.setItem(CLAVE, valor ? '1' : '0');
-  } catch {
-    // Sin almacenamiento, se recuerda solo mientras dure la página.
-  }
-}
-
-/** Hay que llamarlo desde un toque: los navegadores no dejan sonar antes. */
-export function activar(): void {
-  try {
-    if (!contexto) {
-      contexto = new AudioContext();
-      // El compresor deja sonar fuerte sin recortar cuando se suman voces.
-      salida = contexto.createDynamicsCompressor();
-      salida.connect(contexto.destination);
-      ruido = contexto.createBuffer(1, contexto.sampleRate / 2, contexto.sampleRate);
-      const datos = ruido.getChannelData(0);
-      for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
-    }
-    if (contexto.state !== 'running') void contexto.resume();
-  } catch {
-    contexto = null;
-  }
-}
-
-function envolvente(cuando: number, dura: number, volumen: number): GainNode {
-  const ganancia = contexto!.createGain();
-  ganancia.gain.setValueAtTime(volumen, cuando);
-  ganancia.gain.exponentialRampToValueAtTime(0.001, cuando + dura);
-  ganancia.connect(salida);
-  return ganancia;
-}
-
-function nota(tipo: OscillatorType, de: number, a: number, dura: number, volumen: number, despues = 0): void {
-  if (!contexto || silencio) return;
-  const cuando = contexto.currentTime + despues;
-  const oscilador = contexto.createOscillator();
-  oscilador.type = tipo;
-  oscilador.frequency.setValueAtTime(de, cuando);
-  oscilador.frequency.exponentialRampToValueAtTime(a, cuando + dura);
-  oscilador.connect(envolvente(cuando, dura, volumen));
-  oscilador.start(cuando);
-  oscilador.stop(cuando + dura);
-}
-
-function golpe(dura: number, volumen: number): void {
-  if (!contexto || silencio) return;
-  const fuente = contexto.createBufferSource();
-  fuente.buffer = ruido;
-  fuente.connect(envolvente(contexto.currentTime, dura, volumen));
-  fuente.start();
-  fuente.stop(contexto.currentTime + dura);
-}
-
-const vibrar = (patron: number | number[]) => {
-  if ('vibrate' in navigator) navigator.vibrate(patron);
-};
+const audio = crearAudio('zas-mesa-silencio');
+export const { estaEnSilencio, silenciar, activar } = audio;
+const { nota, golpe, vibrar } = audio;
 
 export const tic = (par: boolean, urgente: boolean) =>
   nota('square', par ? 1500 : 1100, par ? 1400 : 1000, 0.05, urgente ? 0.35 : 0.12);

@@ -1,8 +1,19 @@
 # Juegos de mesa
 
-Juegos para jugar en grupo, cada quien en su navegador, sin cuentas ni instalación. El primero es **¡Zas!**: escribe a tiempo una palabra de la categoría y apaga su letra del disco (de 2 a 8 jugadores).
+Juegos para jugar en grupo, cada quien en su navegador, sin cuentas ni instalación.
+
+- **¡Zas!** (de 2 a 8): escribe a tiempo una palabra de la categoría y apaga su letra del disco.
+- **BICHOS** (de 2 a 6): junta cuatro órganos sanos de colores distintos mientras sueltas tus bichos a los demás.
 
 Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby usan Firebase Realtime Database con sesión anónima. El navegador de quien crea la sala lleva las reglas del juego, así que es para grupos de confianza.
+
+## Jugar BICHOS
+
+1. En `/bichos/`, **Crear sala**: elige si juegas o si esa pantalla es el tablero, y el tiempo por turno (30, 60, 90 s o sin límite).
+2. Los demás entran con el código, el enlace o el QR. También pueden solo mirar (hasta 4) y sentarse después.
+3. Cada quien ve sus cartas en su celular. Las reglas están en «¿Cómo se juega?».
+
+El **tablero** es una pantalla grande al centro (PC, tablet o TV): muestra el QR, los cuerpos y las jugadas, sin manos. Dirige la sala, así que déjala encendida y a la vista: si se cierra, se recarga o se bloquea, la sala termina.
 
 ## Requisitos
 
@@ -36,10 +47,15 @@ $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$($HOME -replace '\\','/')/.
 | `npm test` | Reglas del juego, sala y utilidades (sin red) |
 | `npm run test:firebase` | Reglas de seguridad y adaptadores, con emuladores |
 | `npm run test:mesa` | Modo mesa en Chrome, sin emuladores |
-| `npm run test:navegador` | Partidas en Chrome, accesibilidad y publicación bajo una subruta |
+| `npm run test:navegador` | Partidas de ¡Zas! en Chrome, accesibilidad y publicación bajo una subruta |
+| `npm run test:bichos` | BICHOS en Chrome: la pantalla de partida y salas completas, con emuladores |
 | `npm run build` | Sitio final en `dist/` |
 
 Ninguna prueba toca el proyecto real.
+
+Para afinar una pantalla de BICHOS sin salas está el banco, `tests/bichos/banco.html` con `npm run dev`; sus pruebas corren solas con `npx playwright test -c tests/bichos/playwright.config.ts --project=banco`. Con `FRENO=4` delante, las pruebas de salas van con la CPU frenada, parecido a GitHub.
+
+Lo que ninguna prueba cubre y conviene mirar a mano: leer el QR con la cámara, que la pantalla del tablero no se apague y el sonido.
 
 ## Publicarlo
 
@@ -48,10 +64,10 @@ Ninguna prueba toca el proyecto real.
    - en Authentication, habilitar solo el acceso anónimo;
    - crear la Realtime Database en `us-central1`, en modo bloqueado;
    - registrar una app web y copiar su configuración en `src/sala/firebase/configuracion.ts`. Esa configuración es pública; **nunca** subas una clave de cuenta de servicio.
-2. **Reglas:** pegar el contenido de `database.rules.json` en Realtime Database → Reglas y publicar. Hazlo **antes** que el sitio, y otra vez cada vez que cambie el archivo.
+2. **Reglas:** pegar el contenido de `database.rules.json` en Realtime Database → Reglas y publicar. Hazlo **antes** que el sitio, y otra vez cada vez que cambie el archivo. BICHOS lo cambió: sin las reglas nuevas sus salas se crean, pero no salen en la lista. El sitio anterior sigue funcionando con ellas.
 3. **GitHub:** repositorio público, y en Settings → Pages elegir como origen **GitHub Actions**.
 4. Subir a `main`. El flujo `.github/workflows/deploy.yml` publica solo si todas las pruebas y el build pasan.
-5. Comprobar en la dirección publicada la portada, `/zas/` y un enlace de sala, y jugar una partida desde dos equipos.
+5. Comprobar en la dirección publicada la portada, `/zas/`, `/bichos/` y un enlace de sala, y jugar una partida de cada juego desde dos equipos.
 
 Para volver atrás, revierte el commit y vuelve a subir. Freno de emergencia: publicar reglas con todo denegado.
 

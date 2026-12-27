@@ -319,6 +319,10 @@
   text-align: left;
 }
 
+.final > :global(.fila) {
+  justify-content: center;
+}
+
 .celebracion {
   height: clamp(150px, 34vh, 320px);
 }

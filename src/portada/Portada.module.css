@@ -90,9 +90,19 @@
   gap: 16px;
 }
 
+@media (min-width: 720px) {
+  .catalogo {
+    max-width: 48rem;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* El borde es un degradado que da la vuelta. */
 .tarjeta {
   --giro: 0deg;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: 24px;
   border-radius: 24px;
   border: 3px solid transparent;
@@ -131,6 +141,7 @@
   place-items: center;
   width: 128px;
   height: 128px;
+  flex: none;
   margin: 0 auto 12px;
 }
 
@@ -160,22 +171,32 @@
   }
 }
 
-.rayo {
+.zas {
+  --tono: var(--neon-ambar);
+}
+
+.bichos {
+  --tono: var(--neon-lima);
+}
+
+.trazo {
   width: 68px;
-  fill: var(--neon-ambar);
-  filter: drop-shadow(0 0 10px var(--neon-ambar));
+  fill: var(--tono);
+  filter: drop-shadow(0 0 10px var(--tono));
   animation: respirar 3s ease-in-out infinite;
 }
 
 @keyframes respirar {
   50% {
     transform: scale(1.08);
-    filter: drop-shadow(0 0 20px var(--neon-ambar));
+    filter: drop-shadow(0 0 20px var(--tono));
   }
 }
 
 .jugar {
   display: inline-flex;
+  /* Los botones de las dos tarjetas quedan a la misma altura. */
+  margin-top: auto;
   align-items: center;
   min-height: var(--toque);
   padding: 8px 32px;

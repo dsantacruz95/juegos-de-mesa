@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { Escenario } from '../escena/Escenario';
-import { Confirmar } from './Confirmar';
+import { Confirmar } from '../../../ui/Confirmar';
 import { Marcador } from './Marcador';
 import type { Mesa } from './mesa';
 import estilos from './Partida.module.css';
 import { apodoDe } from './textos';
-import { Titulo } from './Titulo';
+import { Titulo } from '../../../ui/Titulo';
 
 export function Final({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
   const { estado, yo, esAnfitrion } = mesa;

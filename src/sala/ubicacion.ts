@@ -118,12 +118,16 @@ interface SalaOrdenable {
  * Mi país, mi región y el resto; dentro de cada grupo, esperando con cupo, jugando con cupo y llenas.
  * El orden de llegada (las más recientes primero) se conserva en los empates.
  */
-export function ordenarSalas<T extends SalaOrdenable>(salas: readonly T[], mia: Ubicacion, cupo = 8): T[] {
+export function ordenarSalas<T extends SalaOrdenable>(
+  salas: readonly T[],
+  mia: Ubicacion,
+  cupoDe: (sala: T) => number = () => 8,
+): T[] {
   const continente = continenteDe(mia);
   const cercania = (s: T) => {
     if (mia !== 'nd' && s.ubicacion === mia) return 0;
     return continente !== null && continenteDe(s.ubicacion) === continente ? 1 : 2;
   };
-  const estado = (s: T) => (s.jugadores >= cupo ? 2 : s.fase === 'esperando' ? 0 : 1);
+  const estado = (s: T) => (s.jugadores >= cupoDe(s) ? 2 : s.fase === 'esperando' ? 0 : 1);
   return [...salas].sort((a, b) => cercania(a) - cercania(b) || estado(a) - estado(b));
 }

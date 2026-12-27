@@ -1,0 +1,313 @@
+import * as v from 'valibot';
+import { aleatorioHex } from '../codigo';
+import { RelojRemoto } from '../reloj';
+import type { Enlace, FalloConexion, Transport } from '../transporte/tipos';
+import type { JuegoDeSala, TiposDeJuego } from './juego';
+import {
+  leerJson,
+  MAX_HACIA_CLIENTE,
+  type DeAnfitrion,
+  type MotivoFin,
+  type Ping,
+  type Saludo,
+  type Salir,
+} from './mensajes';
+
+export const PING_MS = 10_000;
+export const SIN_RESPUESTA_MS = 25_000;
+/** Al entrar y al volver, tres ping seguidos para estimar pronto el reloj. */
+const PINGS_SEGUIDOS = 3;
+const ENTRE_PINGS_MS = 1_000;
+export const REINTENTO_MS = 20_000;
+export const PLAZO_CONEXION_MS = 20_000;
+/** Un intento colgado no debe gastar todo el plazo de reconexión. */
+export const PLAZO_INTENTO_MS = 8_000;
+const ENTRE_INTENTOS_MS = 2_000;
+const PULSO_MS = 500;
+const MAX_INVALIDOS = 3;
+
+export type JuegoDelCliente<T extends TiposDeJuego> = Pick<
+  JuegoDeSala<T>,
+  'version' | 'deAnfitrion' | 'aplicarCambio'
+>;
+
+export interface OpcionesDeCliente {
+  transport: Transport;
+  codigo: string;
+  apodo: string;
+  /** El guardado de una visita anterior, para volver al mismo asiento. */
+  secreto?: string;
+  clave?: string;
+  /** Entrar sin asiento, solo a mirar. */
+  mirar?: boolean;
+  ahora?: () => number;
+}
+
+export interface VistaDeCliente<T extends TiposDeJuego> {
+  situacion: 'conectando' | 'rechazado' | 'dentro' | 'reconectando' | 'terminado';
+  estado: T['vista'] | null;
+  jugadorId: string | null;
+  rechazo: { motivo: T['rechazo']; esperaMs?: number } | null;
+  /** Con `terminado`: por qué. Si `fin` y `fallo` son null, la persona salió. */
+  fin: MotivoFin | 'sin_respuesta' | null;
+  fallo: FalloConexion | null;
+}
+
+export class ClienteDeSala<T extends TiposDeJuego> {
+  readonly secreto: string;
+  private actual: VistaDeCliente<T> = {
+    situacion: 'conectando',
+    estado: null,
+    jugadorId: null,
+    rechazo: null,
+    fin: null,
+    fallo: null,
+  };
+  private apodo: string;
+  private clave: string | undefined;
+  private mirar: boolean;
+  private enlace: Enlace | null = null;
+  private corte: AbortController | null = null;
+  private espera: ReturnType<typeof setTimeout> | undefined;
+  private readonly pulso: ReturnType<typeof setInterval>;
+  private readonly reloj = new RelojRemoto();
+  private readonly ahora: () => number;
+  private readonly observadores = new Set<(vista: VistaDeCliente<T>) => void>();
+  private readonly avisos = new Set<(accion: T['accion']['tipo'], motivo: T['negado']) => void>();
+  private ultimoRecibido = 0;
+  private ultimoPing = 0;
+  private rapidos = 0;
+  private ultimoPulso: number;
+  private plazo = 0;
+  private seq = 0;
+  private invalidos = 0;
+
+  constructor(
+    private readonly juego: JuegoDelCliente<T>,
+    private readonly opciones: OpcionesDeCliente,
+  ) {
+    this.ahora = opciones.ahora ?? (() => performance.now());
+    this.secreto = opciones.secreto ?? aleatorioHex(16);
+    this.apodo = opciones.apodo;
+    this.clave = opciones.clave;
+    this.mirar = opciones.mirar ?? false;
+    this.ultimoPulso = this.ahora();
+    this.pulso = setInterval(() => this.pulsar(), PULSO_MS);
+    this.conectar();
+  }
+
+  vista(): VistaDeCliente<T> {
+    return this.actual;
+  }
+
+  observar(f: (vista: VistaDeCliente<T>) => void): () => void {
+    this.observadores.add(f);
+    f(this.actual);
+    return () => this.observadores.delete(f);
+  }
+
+  alNegado(f: (accion: T['accion']['tipo'], motivo: T['negado']) => void): () => void {
+    this.avisos.add(f);
+    return () => this.avisos.delete(f);
+  }
+
+  /** La hora estimada del anfitrión, con la que se comparan los límites del estado. */
+  tiempoAnfitrion(): number {
+    return this.ahora() + this.reloj.diferencia();
+  }
+
+  /** Corrige el apodo o la clave después de un rechazo. */
+  reintentarEntrada({ apodo, clave, mirar }: { apodo?: string; clave?: string; mirar?: boolean }): void {
+    if (this.actual.situacion !== 'rechazado') return;
+    this.apodo = apodo ?? this.apodo;
+    this.clave = clave ?? this.clave;
+    this.mirar = mirar ?? this.mirar;
+    this.cambiar({ situacion: 'conectando', rechazo: null });
+    if (this.enlace) this.saludar();
+    else this.conectar();
+  }
+
+  /** Quien está mirando pide un asiento. Llega una bienvenida nueva o un rechazo. */
+  sentarse(apodo: string): void {
+    if (this.actual.situacion !== 'dentro' || this.actual.jugadorId !== null) return;
+    this.apodo = apodo;
+    this.mirar = false;
+    this.saludar();
+  }
+
+  salir(): void {
+    if (this.actual.situacion === 'dentro') this.enviar({ tipo: 'salir' });
+    this.terminar({});
+  }
+
+  /** La pantalla lo llama al volver de segundo plano. */
+  alVolver(): void {
+    this.reloj.limpiar();
+    const { situacion } = this.actual;
+    if (situacion === 'reconectando') this.plazo = this.ahora() + REINTENTO_MS;
+    if (situacion !== 'dentro') return;
+    if (this.ahora() - this.ultimoRecibido > SIN_RESPUESTA_MS) this.reconectar();
+    else this.pingSeguidos();
+  }
+
+  // --- Conexión ---
+
+  private conectar(): void {
+    this.soltar();
+    const corte = new AbortController();
+    this.corte = corte;
+    const reconectando = this.actual.situacion === 'reconectando';
+    const limite = reconectando
+      ? Math.max(0, Math.min(PLAZO_INTENTO_MS, this.plazo - this.ahora()))
+      : PLAZO_CONEXION_MS;
+    const cortar = setTimeout(() => corte.abort(), limite);
+
+    this.opciones.transport.unirse(this.opciones.codigo, corte.signal).then(
+      (enlace) => {
+        clearTimeout(cortar);
+        if (this.corte !== corte || this.actual.situacion === 'terminado') return enlace.cerrar();
+        this.corte = null;
+        this.enlace = enlace;
+        this.seq = 0;
+        this.invalidos = 0;
+        this.ultimoRecibido = this.ahora();
+        enlace.alRecibir((texto) => {
+          if (this.enlace === enlace) this.recibir(texto);
+        });
+        enlace.alCerrar(() => {
+          if (this.enlace !== enlace) return;
+          this.enlace = null;
+          // Tras un rechazo se espera a que la persona corrija; no se reconecta solo.
+          if (this.actual.situacion !== 'rechazado') this.reconectar();
+        });
+        this.saludar();
+      },
+      (fallo: FalloConexion) => {
+        clearTimeout(cortar);
+        if (this.corte !== corte || this.actual.situacion === 'terminado') return;
+        this.corte = null;
+        if (!reconectando) return this.terminar({ fallo });
+        // El anfitrión puede estar recuperando la señalización: se insiste hasta el plazo.
+        this.espera = setTimeout(() => this.conectar(), ENTRE_INTENTOS_MS);
+      },
+    );
+  }
+
+  private soltar(): void {
+    clearTimeout(this.espera);
+    this.corte?.abort();
+    this.corte = null;
+    this.enlace?.cerrar();
+    this.enlace = null;
+  }
+
+  private reconectar(): void {
+    if (this.actual.situacion !== 'reconectando') {
+      this.plazo = this.ahora() + REINTENTO_MS;
+      this.cambiar({ situacion: 'reconectando' });
+      this.conectar();
+    } else {
+      this.soltar();
+      this.espera = setTimeout(() => this.conectar(), ENTRE_INTENTOS_MS);
+    }
+  }
+
+  private pulsar(): void {
+    const ahora = this.ahora();
+    const dormido = ahora - this.ultimoPulso > 2_000;
+    this.ultimoPulso = ahora;
+    const { situacion } = this.actual;
+    if (dormido) return this.alVolver();
+    if (situacion === 'reconectando' && ahora >= this.plazo) return this.terminar({ fin: 'sin_respuesta' });
+    if (situacion === 'rechazado') return;
+    if (this.enlace && ahora - this.ultimoRecibido > SIN_RESPUESTA_MS) return this.reconectar();
+    if (situacion !== 'dentro') return;
+    if (ahora - this.ultimoPing >= (this.rapidos > 0 ? ENTRE_PINGS_MS : PING_MS)) this.ping();
+  }
+
+  private terminar(motivo: Pick<Partial<VistaDeCliente<T>>, 'fin' | 'fallo'>): void {
+    if (this.actual.situacion === 'terminado') return;
+    clearInterval(this.pulso);
+    this.cambiar({ situacion: 'terminado', ...motivo });
+    this.soltar();
+  }
+
+  // --- Mensajes ---
+
+  private enviar(mensaje: (Saludo & { v: number }) | Ping | Salir | T['accion']): void {
+    this.enlace?.enviar(JSON.stringify(mensaje));
+  }
+
+  protected accion(mensaje: T['accion']): void {
+    if (this.actual.situacion === 'dentro') this.enviar(mensaje);
+  }
+
+  private saludar(): void {
+    this.ultimoRecibido = this.ahora();
+    this.enviar({
+      tipo: 'hola',
+      v: this.juego.version,
+      apodo: this.apodo,
+      secreto: this.secreto,
+      ...(this.clave ? { clave: this.clave } : {}),
+      ...(this.mirar ? { mirar: true as const } : {}),
+    });
+  }
+
+  private pingSeguidos(): void {
+    this.rapidos = PINGS_SEGUIDOS;
+    this.ping();
+  }
+
+  private ping(): void {
+    this.rapidos--;
+    this.ultimoPing = this.ahora();
+    this.enviar({ tipo: 'ping', t: this.ultimoPing });
+  }
+
+  private recibir(texto: string): void {
+    const leido = v.safeParse(this.juego.deAnfitrion, leerJson(texto, MAX_HACIA_CLIENTE));
+    if (!leido.success) {
+      if (++this.invalidos >= MAX_INVALIDOS) this.reconectar();
+      return;
+    }
+    const mensaje = leido.output;
+    this.ultimoRecibido = this.ahora();
+    switch (mensaje.tipo) {
+      case 'bienvenida':
+        this.seq = mensaje.seq;
+        this.cambiar({ situacion: 'dentro', jugadorId: mensaje.jugadorId, estado: mensaje.estado, rechazo: null });
+        return this.pingSeguidos();
+      case 'cambio': {
+        const { tipo: _tipo, seq, ...cambio } = mensaje as Extract<DeAnfitrion<T>, { tipo: 'cambio' }>;
+        const { situacion, estado } = this.actual;
+        if (situacion !== 'dentro' || !estado || seq <= this.seq) return;
+        // Con un salto en la secuencia se reconecta, y llega el estado completo.
+        const nuevo = seq === this.seq + 1 ? this.juego.aplicarCambio(estado, cambio as T['cambio']) : null;
+        if (!nuevo) return this.reconectar();
+        this.seq = seq;
+        return this.cambiar({ estado: nuevo });
+      }
+      case 'rechazo':
+        return this.cambiar({
+          situacion: 'rechazado',
+          estado: null,
+          jugadorId: null,
+          rechazo: { motivo: mensaje.motivo, esperaMs: mensaje.esperaMs },
+        });
+      case 'negado':
+        for (const aviso of this.avisos) aviso(mensaje.accion, mensaje.motivo);
+        return;
+      case 'pong':
+        this.reloj.muestra(mensaje.t, mensaje.ahora, this.ahora());
+        return;
+      case 'fin':
+        return this.terminar({ fin: mensaje.motivo });
+    }
+  }
+
+  private cambiar(parcial: Partial<VistaDeCliente<T>>): void {
+    this.actual = { ...this.actual, ...parcial };
+    for (const observador of this.observadores) observador(this.actual);
+  }
+}
