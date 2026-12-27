@@ -15,12 +15,15 @@ import {
   texto,
 } from '../../../sala/nucleo/mensajes';
 import {
+  cartaDe,
   CARTAS_EN_MANO,
   MAX_JUGADORES,
   MAX_SUCESOS,
   TOTAL_CARTAS,
+  type Carta,
   type CartaId,
   type Partida,
+  type Pila,
   type PuestoPublico,
   type Segundos,
   type Suceso,
@@ -55,6 +58,15 @@ const carta = v.custom<CartaId>(
 );
 const cartas = (max: number) => v.pipe(v.array(carta), v.maxLength(max));
 const par = v.strictTuple([carta, carta]);
+const deTipo = (...tipos: Carta['tipo'][]) => v.pipe(carta, v.check((c) => tipos.includes(cartaDe(c).tipo)));
+const organo = deTipo('organo');
+const medicina = deTipo('medicina');
+/** Con otra cosa en un cuerpo, la pantalla de quien la recibe no se puede pintar. */
+const pila: v.GenericSchema<unknown, Pila> = v.union([
+  v.strictTuple([organo]),
+  v.strictTuple([organo, deTipo('bicho', 'medicina')]),
+  v.strictTuple([organo, medicina, medicina]),
+]);
 
 // --- Cliente a anfitrión ---
 
@@ -102,7 +114,7 @@ const partida = v.strictObject({
     v.array(
       v.strictObject({
         id,
-        cuerpo: v.pipe(v.array(v.pipe(cartas(3), v.minLength(1))), v.maxLength(MAX_ORGANOS)),
+        cuerpo: v.pipe(v.array(pila), v.maxLength(MAX_ORGANOS)),
         cartas: entero,
       }),
     ),
@@ -117,22 +129,22 @@ const partida = v.strictObject({
 const de = { id: entero, jugadorId: id };
 const suceso: v.GenericSchema<unknown, Suceso> = v.variant('tipo', [
   v.strictObject({ ...de, tipo: v.literal('empieza') }),
-  v.strictObject({ ...de, tipo: v.literal('organo'), organo: carta }),
+  v.strictObject({ ...de, tipo: v.literal('organo'), organo }),
   v.strictObject({
     ...de,
     tipo: v.literal('bicho'),
     duenoId: id,
-    organo: carta,
+    organo,
     efecto: v.picklist(['infecta', 'quita', 'destruye']),
   }),
-  v.strictObject({ ...de, tipo: v.literal('medicina'), organo: carta, efecto: v.picklist(['vacuna', 'cura', 'inmuniza']) }),
-  v.strictObject({ ...de, tipo: v.literal('ladron'), duenoId: id, organo: carta }),
-  v.strictObject({ ...de, tipo: v.literal('trasplante'), duenos: v.strictTuple([id, id]), organos: par }),
+  v.strictObject({ ...de, tipo: v.literal('medicina'), organo, efecto: v.picklist(['vacuna', 'cura', 'inmuniza']) }),
+  v.strictObject({ ...de, tipo: v.literal('ladron'), duenoId: id, organo }),
+  v.strictObject({ ...de, tipo: v.literal('trasplante'), duenos: v.strictTuple([id, id]), organos: v.strictTuple([organo, organo]) }),
   v.strictObject({ ...de, tipo: v.literal('error'), duenoId: id }),
   v.strictObject({
     ...de,
     tipo: v.literal('contagio'),
-    movidos: v.pipe(v.array(v.strictObject({ duenoId: id, bicho: carta, organo: carta })), v.maxLength(MAX_ORGANOS)),
+    movidos: v.pipe(v.array(v.strictObject({ duenoId: id, bicho: deTipo('bicho'), organo })), v.maxLength(MAX_ORGANOS)),
   }),
   v.strictObject({ ...de, tipo: v.literal('guante') }),
   v.strictObject({ ...de, tipo: v.literal('descarte'), cuantas: entero }),

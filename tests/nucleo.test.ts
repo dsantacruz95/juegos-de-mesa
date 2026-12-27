@@ -339,6 +339,13 @@ describe('mirar', () => {
     anfitrion.cerrarEntrada(true);
     const tarde = await mirar(anfitrion, { clave: 'clave' });
     expect(tarde.vista().rechazo?.motivo).toBe('entrada_cerrada');
+
+    // Un corte no deja fuera a quien ya miraba.
+    mira.equipo.caer();
+    await pasar(26_000);
+    mira.equipo.volver();
+    await pasar(10_000);
+    expect(mira.vista()).toMatchObject({ situacion: 'dentro', jugadorId: null });
   });
 
   it('expulsar saca también a quien mira desde esa identidad, y al cerrar la sala todos se enteran', async () => {

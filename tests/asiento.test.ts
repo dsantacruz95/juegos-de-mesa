@@ -33,6 +33,17 @@ describe('asiento guardado', () => {
     expect(leerAsiento('ABCDEF', a).guardado).toBeNull();
   });
 
+  it('mirar desde otra pestaña no pisa ni borra el asiento de quien juega', () => {
+    const juega = nuevos();
+    const mira: Almacenes = { pestana: almacen(), equipo: juega.equipo };
+    const mirando = { apodo: '', secreto: 'b'.repeat(32) };
+    guardarAsiento('ABCDEF', asiento, juega);
+    guardarAsiento('ABCDEF', mirando, mira);
+    expect(leerAsiento('ABCDEF', mira)).toEqual({ deEstaPestana: mirando, guardado: asiento });
+    olvidarAsiento('ABCDEF', false, mira);
+    expect(leerAsiento('ABCDEF', mira)).toEqual({ deEstaPestana: null, guardado: asiento });
+  });
+
   it('al guardar borra los viejos y tolera datos rotos o un almacenamiento bloqueado', () => {
     const a = nuevos();
     guardarAsiento('VIEJA2', asiento, a, 0);

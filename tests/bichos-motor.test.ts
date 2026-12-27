@@ -274,7 +274,7 @@ describe('carta contra estado', () => {
     expect(cuerpoDe(jugar(e, 'contagio', objetivo), 'A')).toEqual([['Or']]);
   });
 
-  it.each(COLUMNAS)('error médico cambia el cuerpo entero con un órgano %s', (estado) => {
+  it.each(COLUMNAS)('cambiazo cambia el cuerpo entero con un órgano %s', (estado) => {
     const e = montar({ cuerpos: { A: [['Ov', 'Bv']], B: [ESTADOS[estado], ['Oa']] }, manos: { A: ['error'] } });
     const despues = jugar(e, 'error', { jugador: 'B' });
     expect(cuerpoDe(despues, 'A')).toEqual([ESTADOS[estado], ['Oa']]);
@@ -348,7 +348,7 @@ describe('tratamientos', () => {
     sinJugada(e, 'ladron', { organo: organoDe(e, 'B', 'Or') });
   });
 
-  it('error médico: no si los dos cuerpos están vacíos', () => {
+  it('cambiazo: no si los dos cuerpos están vacíos', () => {
     sinJugada(montar({ manos: { A: ['error'] } }), 'error', { jugador: 'B' });
     const e = montar({ cuerpos: { B: [['Or']] }, manos: { A: ['error'] } });
     expect(opciones(e, 'A', 'error')).toEqual({ tipo: 'jugador', jugadores: ['B'] });

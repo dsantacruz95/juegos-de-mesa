@@ -22,7 +22,7 @@ import type { DatosDeSala } from '../../src/sala/nucleo/juego';
 const AHORA = 1_000_000;
 const q = new URLSearchParams(location.search);
 
-const APODOS = ['Diego', 'Ana', 'Beto', 'Caro', 'Dani', 'Eli'];
+const APODOS = ['Fito', 'Ana', 'Beto', 'Caro', 'Dani', 'Eli'];
 const ANCHOS = ['WWWWWWWWWWWWWWWW', 'MMMMMMMMMMMMMMMM', 'Mª José de la W.', 'WMWMWMWMWMWMWMWM', 'OOOOOOOOOOOOOOOO', 'Maximiliano Wong'];
 const CUERPOS = [
   [[0], [5, 25], [15, 37]],

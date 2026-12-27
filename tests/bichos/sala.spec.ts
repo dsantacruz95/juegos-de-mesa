@@ -54,7 +54,8 @@ test('tablero y tres celulares: partida completa y otra más', async ({ persona 
 
   await boton(tablero, 'Jugar otra partida').click();
   for (const p of celulares) await expect(p.locator('[data-carta]')).toHaveCount(3);
-  await expect(tablero.getByText('3 cartas')).toHaveCount(3);
+  // En los cuerpos: el registro también puede decir «3 cartas».
+  await expect(cuerpos(tablero).getByText('3 cartas', { exact: true })).toHaveCount(3);
 });
 
 test('recarga a mitad, llegar tarde, mirar y sentarse', async ({ persona }) => {

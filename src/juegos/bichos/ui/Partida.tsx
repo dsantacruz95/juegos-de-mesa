@@ -12,6 +12,7 @@ import { Registro } from './Registro';
 import { Rivales } from './Rivales';
 import type { MesaBichos } from './Sala';
 import * as sonido from './sonido';
+import { Personas } from './Tablero';
 import { apodoDe } from './textos';
 import { Tiempo } from './Tiempo';
 import { useNarracion } from './useNarracion';
@@ -145,7 +146,7 @@ export function Partida({ mesa, alertas, qr, ayuda }: Props) {
             )}
             <Confirmar
               etiqueta={mesa.esAnfitrion ? 'Cerrar sala' : 'Salir'}
-              pregunta={mesa.esAnfitrion ? '¿Cerrar la sala para todos?' : '¿Salir de la partida?'}
+              pregunta={mesa.esAnfitrion ? '¿Cerrar la sala para todos?' : '¿Salir? Tus cartas van al descarte y no podrás volver a esta partida.'}
               alConfirmar={mesa.salir}
             />
             {mesa.esAnfitrion && qr && (
@@ -155,6 +156,7 @@ export function Partida({ mesa, alertas, qr, ayuda }: Props) {
             )}
           </div>
           {conQr && qr}
+          {mesa.esAnfitrion && <Personas mesa={mesa} />}
           {ayuda}
         </Dialogo>
       )}

@@ -42,6 +42,8 @@ export interface Contexto {
   ahora: number;
   /** Número en [0, 1). */
   azar: () => number;
+  /** El anfitrión se quedó sin red: nadie puede jugar hasta que vuelva. */
+  sinRed?: boolean;
 }
 
 export interface TiposDeJuego {

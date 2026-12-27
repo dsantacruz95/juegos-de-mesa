@@ -53,7 +53,9 @@ export function aplicar(estado: EstadoBichos, accion: Accion, contexto: Contexto
 }
 
 /** Aplica lo vencido hasta `ahora`. Debe llamarse al menos cada `HUECO_MS`. */
-export function avanzar(estado: EstadoBichos, { ahora, azar }: Contexto): EstadoBichos {
+export function avanzar(estado: EstadoBichos, { ahora, azar, sinRed }: Contexto): EstadoBichos {
+  // Sin tocar `revisado`: al volver la red, todo el corte cuenta como un hueco y el límite se corre.
+  if (sinRed) return estado;
   const { revisado } = estado.privado;
   const hueco = revisado === null ? 0 : ahora - revisado;
   const limite = estado.partida?.turno?.limite ?? null;
@@ -353,6 +355,7 @@ function desdeSiguiente({ puestos }: Partida, indice: number): Puesto[] {
 function nuevoTurno(e: EstadoBichos, jugadorId: string, ahora: number): void {
   const limite = e.segundos === null ? null : ahora + e.segundos * 1000;
   e.partida!.turno = { id: e.privado.siguienteId++, jugadorId, limite };
+  e.privado.revisado = ahora;
 }
 
 function hayGanadores(e: EstadoBichos, p: Partida): boolean {

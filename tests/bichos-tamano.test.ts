@@ -12,6 +12,8 @@ import { abrir, elegirJugada, enviarJugada, semilla } from './bichos-apoyo';
 const TOPE = 12_288;
 const id = 'f'.repeat(16);
 const carta = 67 as CartaId;
+/** De dos cifras, como la mayoría. */
+const [organo, bicho, medicina] = [10, 30, 40] as CartaId[] as [CartaId, CartaId, CartaId];
 const entero = 999_999_999;
 const seis = <T>(x: () => T) => Array.from({ length: 6 }, x);
 
@@ -37,10 +39,10 @@ it.each(['😀', '"'])('el peor caso de bienvenida y de cambio cabe (%s)', (cara
     id: entero,
     tipo: 'contagio',
     jugadorId: id,
-    movidos: Array.from({ length: 5 }, () => ({ duenoId: id, bicho: carta, organo: carta })),
+    movidos: Array.from({ length: 5 }, () => ({ duenoId: id, bicho, organo })),
   };
   const otros: Suceso[] = [
-    { id: entero, tipo: 'trasplante', jugadorId: id, duenos: [id, id], organos: [carta, carta] },
+    { id: entero, tipo: 'trasplante', jugadorId: id, duenos: [id, id], organos: [organo, organo] },
     { id: entero, tipo: 'salio', jugadorId: id, apodo },
     { id: entero, tipo: 'gana', ganadores: seis(() => id) },
   ];
@@ -53,7 +55,7 @@ it.each(['😀', '"'])('el peor caso de bienvenida y de cambio cabe (%s)', (cara
     partida: {
       fase: 'finPartida',
       // Imposible con 68 cartas: sobra a propósito.
-      puestos: seis(() => ({ id, cuerpo: Array.from({ length: 5 }, () => [carta, carta, carta]), cartas: 3 })),
+      puestos: seis(() => ({ id, cuerpo: Array.from({ length: 5 }, () => [organo, medicina, medicina]), cartas: 3 })),
       turno: { id: entero, jugadorId: id, limite: 123456789012.34567 },
       mazo: 68,
       descarte: { arriba: carta, total: 68 },

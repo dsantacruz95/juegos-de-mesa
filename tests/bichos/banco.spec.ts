@@ -44,7 +44,7 @@ test('órgano: un resumen, confirmar y queda en mi cuerpo', async ({ page }) => 
   await expect(barra(page)).toContainText('Pones un cerebro: tendrás 2 de 4 sanos.');
   await boton(page, 'Confirmar').tap();
   expect(await cuerpoDe(page, 'j0')).toContainEqual([10]);
-  await expect(page.getByRole('status')).toContainText('Diego puso un cerebro. Turno de Ana.');
+  await expect(page.getByRole('status')).toContainText('Fito puso un cerebro. Turno de Ana.');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Turno de Ana');
 });
 
@@ -426,6 +426,20 @@ test('menú «Sala»: QR, reglas, expulsar con confirmación y cerrar', async ({
   expect(await page.evaluate(() => banco.pedidos)).toEqual(['salir']);
 });
 
+test('quien creó la sala y juega puede expulsar desde su menú, también a quien llegó tarde', async ({ page }) => {
+  await abrir(page, 'jugadores=5');
+  await page.evaluate(() => banco.hacer({ tipo: 'unir', jugadorId: 'tarde', apodo: 'Nico' }));
+  await boton(page, 'Menú').tap();
+  const menu = page.getByRole('dialog', { name: 'Sala ABCDEF' });
+  await expect(menu.getByRole('list', { name: 'Personas en la sala' }).getByRole('listitem')).toHaveCount(5);
+  await tocables(page);
+  await foto(page, 'menu-partida-anfitrion');
+  await boton(page, 'Expulsar a Nico').tap();
+  await page.waitForTimeout(600);
+  await boton(page, 'Sí').tap();
+  await expect(menu).not.toContainText('Nico');
+});
+
 test('quien mira: se sienta con su apodo y juega desde la próxima', async ({ page }) => {
   await mirar(page, 'vista=mira&jugadores=5');
   await expect(boton(page, 'Sala')).toHaveCount(0);
@@ -477,7 +491,7 @@ test('final: otra partida reparte de nuevo; el resto espera al anfitrión', asyn
   await expect(page.getByRole('list', { name: 'Tu mano' }).getByRole('button')).toHaveCount(3);
 
   await mirar(page, 'final=j1&vista=mira&jugadores=4');
-  await expect(page.getByText('Esperando a que Diego empiece otra partida.')).toBeVisible();
+  await expect(page.getByText('Esperando a que Fito empiece otra partida.')).toBeVisible();
   await expect(boton(page, 'Jugar otra partida')).toHaveCount(0);
   await expect(boton(page, 'Sentarme')).toBeVisible();
 });

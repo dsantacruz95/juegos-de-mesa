@@ -52,6 +52,8 @@ export function leerAsiento(codigo: string, almacenes = delNavegador, ahora = Da
 export function guardarAsiento(codigo: string, asiento: Asiento, almacenes = delNavegador, ahora = Date.now()): void {
   const texto = JSON.stringify({ apodo: asiento.apodo, secreto: asiento.secreto, ts: ahora });
   intentar(() => almacenes.pestana.setItem(PREFIJO + codigo, texto), undefined);
+  // Mirar desde otra pestaña no debe pisar el asiento de quien juega en este equipo.
+  if (!asiento.apodo && leer(() => almacenes.equipo, PREFIJO + codigo, ahora)?.apodo) return;
   intentar(() => {
     const equipo = almacenes.equipo;
     // De paso se borran los de más de un día.
@@ -65,6 +67,9 @@ export function guardarAsiento(codigo: string, asiento: Asiento, almacenes = del
 
 /** Con `soloPestana` una recarga ya no vuelve sola, pero aún se puede volver al asiento. */
 export function olvidarAsiento(codigo: string, soloPestana = false, almacenes = delNavegador): void {
+  const { deEstaPestana, guardado } = leerAsiento(codigo, almacenes);
   intentar(() => almacenes.pestana.removeItem(PREFIJO + codigo), undefined);
-  if (!soloPestana) intentar(() => almacenes.equipo.removeItem(PREFIJO + codigo), undefined);
+  // El guardado puede ser el de otra pestaña.
+  if (soloPestana || (deEstaPestana && guardado && deEstaPestana.secreto !== guardado.secreto)) return;
+  intentar(() => almacenes.equipo.removeItem(PREFIJO + codigo), undefined);
 }

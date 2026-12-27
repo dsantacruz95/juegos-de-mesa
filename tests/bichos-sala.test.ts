@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CartaId } from '../src/juegos/bichos/motor';
 import type { Anfitrion, OpcionesAnfitrion } from '../src/juegos/bichos/red/anfitrion';
 import type { OpcionesCliente } from '../src/juegos/bichos/red/cliente';
-import { MensajeDeAsiento } from '../src/juegos/bichos/red/mensajes';
+import { MensajeAnfitrion, MensajeDeAsiento } from '../src/juegos/bichos/red/mensajes';
 import { MAX_HACIA_ANFITRION } from '../src/sala/nucleo/mensajes';
 import { RedMemoria, type OpcionesRed } from '../src/sala/transporte/memoria';
 import {
@@ -254,6 +254,45 @@ describe('turnos por la red', () => {
     alDia(tablero, ...lista);
   });
 
+  it('si el anfitrión se queda sin red, el tiempo se detiene y sigue donde estaba', async () => {
+    const equipo = red.transporte();
+    const tablero = await sala({ segundos: 30, transport: equipo });
+    await sentados(tablero, 'Ana', 'Beto');
+    tablero.iniciar();
+    await pasar(10_000);
+    const { turno } = motorDe(tablero).partida!;
+    red.cambiarSenal(tablero.codigo, false);
+    await pasar(90_000);
+    expect(motorDe(tablero).partida!.turno).toEqual(turno);
+    red.cambiarSenal(tablero.codigo, true);
+    await pasar(1_000);
+    const despues = motorDe(tablero).partida!.turno!;
+    expect(despues.id).toBe(turno!.id);
+    expect(Math.abs(despues.limite! - turno!.limite! - 90_000)).toBeLessThan(600);
+    await pasar(22_000);
+    expect(motorDe(tablero).partida!.turno!.id).not.toBe(turno!.id);
+  });
+
+  it('un turno que empieza sin red no gana el tiempo de antes de empezar', async () => {
+    const tablero = await sala({ segundos: 30, apodo: 'Ana' });
+    await sentados(tablero, 'Beto', 'Caro');
+    tablero.iniciar();
+    await pasar();
+    red.cambiarSenal(tablero.codigo, false);
+    await pasar(20_000);
+    // Salir en su turno lo pasa al siguiente.
+    const { turno } = motorDe(tablero).partida!;
+    const deTurno = turno!.jugadorId;
+    if (deTurno === tablero.anfitrionId) tablero.descartar(turno!.id, [motorDe(tablero).privado.manos[deTurno]![0]! as number as CartaId]);
+    else tablero.expulsar(deTurno);
+    const nuevo = motorDe(tablero).partida!.turno!;
+    expect(nuevo.id).not.toBe(turno!.id);
+    await pasar(10_000);
+    red.cambiarSenal(tablero.codigo, true);
+    await pasar(500);
+    expect(Math.abs(motorDe(tablero).partida!.turno!.limite! - nuevo.limite! - 10_000)).toBeLessThan(600);
+  });
+
   it('un objetivo que ya no vale se niega sin cambiar nada', async () => {
     const tablero = await sala();
     const lista = await sentados(tablero, 'Ana', 'Beto');
@@ -316,6 +355,20 @@ describe('entradas hostiles', () => {
 
   it.each(HOSTILES)('el esquema rechaza: %s', (_, mensaje) => {
     expect(v.safeParse(MensajeDeAsiento, mensaje).success).toBe(false);
+  });
+
+  it('un anfitrión no puede mandar un cuerpo que la pantalla no sepa pintar', async () => {
+    const tablero = await sala();
+    await sentados(tablero, 'Ana', 'Beto');
+    tablero.iniciar();
+    const con = (cuerpo: number[][]) => {
+      const estado = structuredClone(vistaDe(tablero, null));
+      estado.partida!.puestos[0]!.cuerpo = cuerpo as CartaId[][];
+      return v.safeParse(MensajeAnfitrion, { tipo: 'bienvenida', jugadorId: null, seq: 1, estado }).success;
+    };
+    // 0 es un órgano rojo; 21, un bicho; 38 y 39, medicinas; 67, un tratamiento.
+    for (const bueno of [[], [[0]], [[0, 21]], [[0, 38]], [[0, 38, 39]]]) expect(con(bueno)).toBe(true);
+    for (const malo of [[[]], [[67]], [[21]], [[0, 67]], [[0, 5]], [[0, 21, 38]], [[0, 38, 39, 40]]]) expect(con(malo)).toBe(false);
   });
 
   it('los mensajes legítimos más grandes caben en el tope hacia el anfitrión', () => {

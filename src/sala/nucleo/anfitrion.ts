@@ -8,6 +8,7 @@ import type { Anfitrionaje, Enlace, FalloConexion, Transport } from '../transpor
 import {
   HUECO_MS,
   type AccionDeSala,
+  type Contexto,
   type DatosDeSala,
   type Destino,
   type JuegoDeSala,
@@ -34,6 +35,8 @@ export const MAX_SIN_ASIENTO_POR_IDENTIDAD = 2;
 /** Varias pestañas de un navegador comparten identidad, pero una sola no puede llenar la sala. */
 export const MAX_ASIENTOS_POR_IDENTIDAD = 4;
 export const MAX_MIRANDO_POR_IDENTIDAD = 2;
+/** Tope de lo que se recuerda de quienes miraron; al llenarse se empieza de nuevo. */
+const MAX_MIRONES = 100;
 export const RAFAGA = 40;
 export const POR_SEGUNDO = 20;
 export const MAX_INVALIDOS = 3;
@@ -135,6 +138,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private readonly conexiones = new Set<Conexion<T['vista']>>();
   private readonly asientos = new Map<string, Asiento<T['vista']>>();
   private readonly expulsados = new Set<string>();
+  /** Secretos de quienes ya miraron: tras un corte vuelven aunque la entrada esté cerrada. */
+  private readonly mirones = new Set<string>();
   private readonly observadores = new Set<(vista: VistaDeSala<T['vista']>) => void>();
   private readonly ahora: () => number;
   private readonly fecha: () => number;
@@ -264,8 +269,12 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     return this.juego.vista(this.motor, sala, para);
   }
 
+  private contexto(): Contexto {
+    return { ahora: this.ahora(), azar: this.azar, sinRed: !this.senalActiva };
+  }
+
   private actuar(accion: AccionDeSala | (T['accion'] & { jugadorId: string })) {
-    const resultado = this.juego.aplicar(this.motor, accion, { ahora: this.ahora(), azar: this.azar });
+    const resultado = this.juego.aplicar(this.motor, accion, this.contexto());
     this.motor = resultado.estado;
     return resultado.negado;
   }
@@ -430,8 +439,10 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     if (conocido) return this.volverASentar(conexion, ...conocido);
     if (this.expulsados.has(secreto)) return this.rechazar(conexion, 'entrada_cerrada', true);
     if (this.opciones.clave !== null && !this.comprobarClave(conexion, clave)) return;
-    if (!this.entradaAbierta) return this.rechazar(conexion, 'entrada_cerrada', true);
-    if (mirar) return this.ponerAMirar(conexion);
+    if (!this.entradaAbierta && !(mirar && this.mirones.has(secreto))) {
+      return this.rechazar(conexion, 'entrada_cerrada', true);
+    }
+    if (mirar) return this.ponerAMirar(conexion, secreto);
     if (this.motor.jugadores.length >= this.juego.maxJugadores) return this.rechazar(conexion, 'sala_llena', true);
     const suyos = [...this.asientos.values()].filter((a) => a.identidad === conexion.enlace.identidad);
     if (suyos.length >= MAX_ASIENTOS_POR_IDENTIDAD) return this.rechazar(conexion, 'muchos_asientos', true);
@@ -451,12 +462,14 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     this.darBienvenida(conexion);
   }
 
-  private ponerAMirar(conexion: Conexion<T['vista']>): void {
+  private ponerAMirar(conexion: Conexion<T['vista']>, secreto: string): void {
     const mirando = [...this.conexiones].filter((c) => c.mira);
     const propias = mirando.filter((c) => c.enlace.identidad === conexion.enlace.identidad).length;
     if (mirando.length >= this.juego.maxMirando || propias >= MAX_MIRANDO_POR_IDENTIDAD) {
       return this.rechazar(conexion, 'sin_lugar_para_mirar', true);
     }
+    if (this.mirones.size >= MAX_MIRONES) this.mirones.clear();
+    this.mirones.add(secreto);
     conexion.mira = true;
     conexion.vista = this.ahora();
     this.darBienvenida(conexion);
@@ -548,7 +561,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       this.cambios++;
     }
 
-    this.motor = this.juego.avanzar(this.motor, { ahora, azar: this.azar });
+    this.motor = this.juego.avanzar(this.motor, this.contexto());
     this.publicar();
   }
 

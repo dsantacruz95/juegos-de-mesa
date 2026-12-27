@@ -83,9 +83,30 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
   );
 }
 
+/** Con quien llegó tarde incluido: quien creó la sala puede expulsar a cualquiera. */
+export function Personas({ mesa }: { mesa: MesaBichos }) {
+  return (
+    <ul className={estilos.lista} aria-label="Personas en la sala">
+      {mesa.estado.jugadores
+        .filter((j) => j.id !== mesa.yo)
+        .map((j) => (
+          <li key={j.id}>
+            <span className={estilos.apodo}>{j.apodo}</span>
+            <Confirmar
+              etiqueta="Expulsar"
+              nombre={`Expulsar a ${j.apodo}`}
+              pregunta={`¿Sacar a ${j.apodo}?`}
+              alConfirmar={() => mesa.expulsar(j.id)}
+            />
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 /** Todo lo de quien creó la sala sin sentarse, o para expulsar y cerrar al terminar. */
 export function MenuSala({ mesa, qr, ayuda }: { mesa: MesaBichos; qr?: ReactNode; ayuda?: ReactNode }) {
-  const { estado, yo } = mesa;
+  const { estado } = mesa;
   const [abierto, abrir] = useState(false);
   return (
     <>
@@ -95,21 +116,7 @@ export function MenuSala({ mesa, qr, ayuda }: { mesa: MesaBichos; qr?: ReactNode
       {abierto && (
         <Dialogo titulo={`Sala ${estado.codigo}`} alCerrar={() => abrir(false)}>
           {qr}
-          <ul className={estilos.lista} aria-label="Personas en la sala">
-            {estado.jugadores
-              .filter((j) => j.id !== yo)
-              .map((j) => (
-                <li key={j.id}>
-                  <span className={estilos.apodo}>{j.apodo}</span>
-                  <Confirmar
-                    etiqueta="Expulsar"
-                    nombre={`Expulsar a ${j.apodo}`}
-                    pregunta={`¿Sacar a ${j.apodo}?`}
-                    alConfirmar={() => mesa.expulsar(j.id)}
-                  />
-                </li>
-              ))}
-          </ul>
+          <Personas mesa={mesa} />
           <div className="fila">
             <button type="button" onClick={() => mesa.cerrarEntrada(estado.entradaAbierta)}>
               {estado.entradaAbierta ? 'Cerrar entrada' : 'Abrir entrada'}
