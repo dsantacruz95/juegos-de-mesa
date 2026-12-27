@@ -8,6 +8,7 @@ import type { Ubicacion } from '../../../sala/ubicacion';
 import { Crear } from '../../../ui/Crear';
 import { Entrar } from '../../../ui/Entrar';
 import { Lobby } from '../../../ui/Lobby';
+import type { Avisos } from '../../../ui/mesa';
 import { SalaAjena } from '../../../ui/SalaAjena';
 import { SalaPropia } from '../../../ui/SalaPropia';
 import { apodoDelSalto, saltoA } from '../../../ui/salto';
@@ -60,7 +61,7 @@ export function pantallaInicial(): Pantalla {
 }
 
 // En ¡Zas! todos juegan: `yo` nunca es null.
-const pintar = (mesa: Omit<MesaZas, 'yo'> & { yo: string | null }, avisos: string[]) => (
+const pintar = (mesa: Omit<MesaZas, 'yo'> & { yo: string | null }, avisos: Avisos) => (
   <Sala mesa={{ ...mesa, yo: mesa.yo! }} avisos={avisos} />
 );
 
@@ -155,6 +156,7 @@ export function Zas({ inicial }: { inicial: Pantalla }) {
             jugar: (turnoId: number, palabra: string) => avisar(anfitrion.jugar(turnoId, palabra)),
             impugnar: (jugadaId: number) => avisar(anfitrion.impugnar(jugadaId)),
             votar: (votoId: number, vale: boolean) => avisar(anfitrion.votar(votoId, vale)),
+            detener: () => avisar(anfitrion.detener()),
           })}
           negados={NEGADOS}
           pintar={pintar}

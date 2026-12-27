@@ -145,6 +145,11 @@ function ejecutar(e: EstadoJuego, accion: Accion, ahora: number, azar: () => num
       nuevaRonda(e, 1, conectados, primero, ahora);
       return null;
     }
+    case 'detener': {
+      if (!e.partida || e.partida.pausaDesde === null) return 'en_curso';
+      detenerPartida(e);
+      return null;
+    }
     case 'jugar':
       return jugar(e, accion.jugadorId, accion.turnoId, accion.palabra, ahora);
     case 'impugnar':
@@ -265,8 +270,7 @@ function vencer(e: EstadoJuego, ahora: number): boolean {
 
   if (p.pausaDesde !== null) {
     if (ahora < p.pausaDesde + PAUSA_MS) return false;
-    anotar(e, { tipo: 'partida_detenida' });
-    e.partida = null;
+    detenerPartida(e);
     return true;
   }
   if (p.fase === 'finPartida') return false;
@@ -302,6 +306,11 @@ function vencer(e: EstadoJuego, ahora: number): boolean {
 }
 
 // --- Turnos y rondas ---
+
+function detenerPartida(e: EstadoJuego): void {
+  anotar(e, { tipo: 'partida_detenida' });
+  e.partida = null;
+}
 
 function eliminar(e: EstadoJuego, p: Partida, jugadorId: string, motivo: 'tiempo' | 'rechazos' | 'expulsado'): void {
   p.vivos = p.vivos.filter((id) => id !== jugadorId);

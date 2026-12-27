@@ -155,6 +155,8 @@ it(`${PARTIDAS} partidas aleatorias cumplen las invariantes y terminan`, { timeo
       t += 1_000;
       e = avanzar(e, t);
       comprobar(e, `partida ${n}, final`);
+      // Una pausa solo vence aquí: dura más que cualquier salto del recorrido.
+      for (const s of e.sucesos) vistos.add(s.tipo);
     }
     expect(e.partida === null || e.partida.fase === 'finPartida', `partida ${n} no termina`).toBe(true);
   }

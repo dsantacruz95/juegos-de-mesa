@@ -2,11 +2,13 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { validarNombre } from '../sala/nucleo/anfitrion';
 import { guardarAsiento, olvidarAsiento } from '../sala/asiento';
+import { ESPERA_MS } from '../sala/nucleo/juego';
 import type { MotivoRechazo } from '../sala/nucleo/mensajes';
 import type { ClienteDeSala, VistaDeCliente } from '../sala/nucleo/cliente';
+import { Salio } from './Ausencia';
 import { Aviso } from './Aviso';
 import estilos from './Formulario.module.css';
-import type { MesaDeSala, TiposDeSala } from './mesa';
+import type { Avisos, MesaDeSala, TiposDeSala } from './mesa';
 import { FALLOS, FINES, rechazos } from './textos';
 import { Titulo } from './Titulo';
 
@@ -18,7 +20,7 @@ interface Props<T extends TiposDeSala, J> {
   admiteMirar?: boolean;
   /** Lo que la mesa suma para jugar. */
   jugadas: () => J;
-  pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: string[]) => ReactNode;
+  pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: Avisos) => ReactNode;
   /** El anfitrión habla otro protocolo: la sala puede ser de otro juego. Sin esto se avisa de la versión. */
   alOtroJuego?: () => void;
   alSalir: () => void;
@@ -52,7 +54,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
     };
   }, [cliente]);
 
-  const { situacion, estado, jugadorId, fin, fallo } = vista;
+  const { situacion, estado, jugadorId, fin, fallo, ausenteDesde } = vista;
   const apodo = estado?.jugadores.find((j) => j.id === jugadorId)?.apodo;
   const salta = !!alOtroJuego && vista.rechazo?.motivo === 'version';
   useEffect(() => {
@@ -71,7 +73,11 @@ export function SalaAjena<T extends TiposDeSala, J>({
   const acciones = useMemo(
     () => ({
       ...jugadas(),
-      tiempo: () => cliente.tiempoAnfitrion(),
+      // Sin quien dirija, el juego está detenido: los relojes se quedan donde iban.
+      tiempo: () => {
+        const { ausenteDesde } = cliente.vista();
+        return cliente.tiempoAnfitrion() - (ausenteDesde === null ? 0 : Date.now() - ausenteDesde);
+      },
       alNegado: (f: (motivo: T['negado']) => void) => {
         const dejar = cliente.alNegado((_accion, motivo) => f(motivo));
         return () => void dejar();
@@ -86,31 +92,54 @@ export function SalaAjena<T extends TiposDeSala, J>({
   const salir = () => {
     // En plena partida el asiento se conserva: se puede volver con los puntos.
     const enPartida = !!estado?.partida && estado.partida.fase !== 'finPartida';
-    // Cancelar antes de entrar tampoco pierde el asiento de una visita anterior.
-    olvidarAsiento(codigo, !estado || enPartida);
+    // Cancelar antes de entrar tampoco pierde el asiento de una visita anterior. Sin conexión no se pudo
+    // avisar la salida: el asiento sigue ocupado y hay que poder volver a él.
+    olvidarAsiento(codigo, !estado || enPartida || situacion === 'reconectando');
     cliente.salir();
     alSalir();
   };
 
   if ((situacion === 'dentro' || situacion === 'reconectando') && estado) {
     const mesa: MesaDeSala<T['vista'], T['negado']> & J = { ...acciones, estado, yo: jugadorId, esAnfitrion: false, salir };
-    return pintar(mesa, situacion === 'reconectando' ? ['Se cortó la conexión. Reconectando…'] : []);
+    const corte =
+      ausenteDesde === null ? (
+        'Se cortó la conexión. Reconectando…'
+      ) : (
+        <Salio
+          key="salio"
+          // Sin asiento, quien dirige es un tablero.
+          nombre={estado.jugadores.find((j) => j.id === estado.anfitrionId)?.apodo ?? 'El tablero'}
+          hasta={ausenteDesde + ESPERA_MS}
+          alSalir={salir}
+        />
+      );
+    return pintar(mesa, situacion === 'reconectando' ? [corte] : []);
   }
   if (situacion === 'rechazado' && !salta)
     return (
       <Corregir cliente={cliente} rechazo={vista.rechazo!} cupo={cupo} admiteMirar={admiteMirar} alSalir={salir} />
     );
   if (situacion === 'terminado') {
+    // Se dejó de esperar a quien dirige, que aún puede volver.
+    const sinVolver = fin === 'sin_respuesta' && ausenteDesde !== null;
+    const quien = estado?.jugadores.find((j) => j.id === estado.anfitrionId)?.apodo;
+    const texto = sinVolver
+      ? `${quien ?? (estado ? 'El tablero' : 'Quien creó la sala')} aún no vuelve. Si vuelve, la sala sigue.`
+      : fin
+        ? FINES[fin]
+        : fallo && FALLOS[fallo];
     return (
-      <Aviso titulo="No estás en la sala" texto={fin ? FINES[fin] : fallo ? FALLOS[fallo] : undefined}>
+      <Aviso titulo="No estás en la sala" texto={texto ?? undefined}>
         {(fallo || fin === 'abierto_en_otra_pestana' || fin === 'sin_respuesta') && (
           <button type="button" className="principal" onClick={() => alReintentar(fallo === 'sala_inexistente' ? null : codigo)}>
             Volver a intentar
           </button>
         )}
-        <button type="button" onClick={alCrear}>
-          Crear sala
-        </button>
+        {!sinVolver && (
+          <button type="button" onClick={alCrear}>
+            Crear sala
+          </button>
+        )}
         <button type="button" onClick={alSalir}>
           Ir al lobby
         </button>
@@ -118,7 +147,10 @@ export function SalaAjena<T extends TiposDeSala, J>({
     );
   }
   return (
-    <Aviso titulo={`Entrando a la sala ${codigo}…`}>
+    <Aviso
+      titulo={`Entrando a la sala ${codigo}…`}
+      texto={ausenteDesde === null ? undefined : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.'}
+    >
       <button type="button" onClick={salir}>
         Cancelar
       </button>

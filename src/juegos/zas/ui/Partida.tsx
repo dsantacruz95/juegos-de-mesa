@@ -39,7 +39,8 @@ function EnJuego({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
 
   const turno = p.turno;
   const miTurno = turno?.jugadorId === yo && !p.votacion && p.pausaDesde === null;
-  const quedan = restante(p, mesa.tiempo());
+  // En pausa, la cuenta va en la franja, en minutos.
+  const quedan = p.pausaDesde !== null ? null : restante(p, mesa.tiempo());
   const apurado = quedan !== null && quedan <= 3 && p.fase === 'turno' && !p.votacion;
 
   useEffect(() => titulo.current?.focus(), []);

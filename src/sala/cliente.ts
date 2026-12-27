@@ -4,7 +4,7 @@ import { aplicarCambio } from './cambios';
 import { MensajeAnfitrion, VERSION } from './mensajes';
 import { ClienteDeSala, type OpcionesDeCliente, type VistaDeCliente } from './nucleo/cliente';
 
-export { PING_MS, PLAZO_CONEXION_MS, PLAZO_INTENTO_MS, REINTENTO_MS, SIN_RESPUESTA_MS } from './nucleo/cliente';
+export { PING_MS, PLAZO_CONEXION_MS, PLAZO_INTENTO_MS, SIN_RESPUESTA_MS } from './nucleo/cliente';
 
 /** ¡Zas! no admite mirar. */
 export type OpcionesCliente = Omit<OpcionesDeCliente, 'mirar'>;

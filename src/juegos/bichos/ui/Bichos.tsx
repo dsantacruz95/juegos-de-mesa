@@ -6,6 +6,7 @@ import type { Ubicacion } from '../../../sala/ubicacion';
 import { Crear } from '../../../ui/Crear';
 import { Entrar } from '../../../ui/Entrar';
 import { Lobby } from '../../../ui/Lobby';
+import type { Avisos } from '../../../ui/mesa';
 import { SalaAjena } from '../../../ui/SalaAjena';
 import { SalaPropia } from '../../../ui/SalaPropia';
 import { apodoDelSalto, saltoA } from '../../../ui/salto';
@@ -52,7 +53,7 @@ export function pantallaInicial(): Pantalla {
   return apodo ? unirse(codigo, apodo) : { tipo: 'entrar', codigo };
 }
 
-const pintar = (mesa: MesaBichos, avisos: string[]) => (
+const pintar = (mesa: MesaBichos, avisos: Avisos) => (
   <Sala mesa={mesa} avisos={avisos} qr={<Qr codigo={mesa.estado.codigo} />} ayuda={<Ayuda />} />
 );
 

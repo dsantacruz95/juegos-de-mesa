@@ -92,8 +92,7 @@ export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
             {conectados < 2 ? 'Faltan jugadores: se necesitan al menos 2.' : `Listos: ${conectados} conectados.`}
           </p>
           <p className="suave">
-            Tu pestaña dirige la partida: déjala abierta y a la vista, mejor desde una computadora. Si la recargas, la sala
-            se cierra.
+            Tu pestaña dirige la partida. Si sales un momento, te esperamos 10 minutos. No la recargues.
           </p>
         </>
       ) : (

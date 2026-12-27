@@ -8,4 +8,6 @@ export interface Mesa extends MesaDeSala<EstadoPublico, MotivoNegado | MotivoLoc
   jugar(turnoId: number, palabra: string): void;
   impugnar(jugadaId: number): void;
   votar(votoId: number, vale: boolean): void;
+  /** Solo el anfitrión, con la partida en pausa. */
+  detener?(): void;
 }

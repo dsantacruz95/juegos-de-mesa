@@ -5,6 +5,10 @@ import type { DeAnfitrion, Ping, Saludo, Salir } from './mensajes';
 
 /** Un hueco mayor entre revisiones es una suspensión del anfitrión: los límites se corren. */
 export const HUECO_MS = 2_000;
+/** Lo que se espera a quien se fue: el anfitrión, o un asiento en la sala de espera. */
+export const ESPERA_MS = 600_000;
+/** Pasada la espera, lo que la sala sigue guardada desde que el anfitrión se fue. */
+export const GUARDAR_MS = 3_600_000;
 
 export interface DatosDeSala {
   codigo: string;

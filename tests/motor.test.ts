@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avanzar, LETRAS, letraInicial, proximoVencimiento } from '../src/juegos/zas/motor';
 import { CATEGORIAS } from '../src/juegos/zas/categorias';
+import { ESPERA_MS } from '../src/sala/nucleo/juego';
 import { Mesa } from './apoyo';
 
 describe('letras y categorías', () => {
@@ -473,10 +474,22 @@ describe('expulsión y desconexiones', () => {
     expect(mesa.p.jugadas[0]!.ventanaHasta - mesa.t).toBe(4_000);
   });
 
-  it('a los 15 s de pausa vuelve a la sala de espera', () => {
+  it('a los 10 min de pausa vuelve a la sala de espera', () => {
     const mesa = new Mesa(2);
     mesa.conectar('B', false);
-    mesa.pasar(15_000);
+    mesa.pasar(ESPERA_MS - 1_000);
+    expect(mesa.estado.partida).not.toBeNull();
+    mesa.pasar(1_000);
+    expect(mesa.estado.partida).toBeNull();
+    expect(mesa.estado.sucesos.at(-1)).toMatchObject({ tipo: 'partida_detenida' });
+    expect(mesa.estado.jugadores).toHaveLength(2);
+  });
+
+  it('una partida en pausa se puede terminar sin esperar; una en juego, no', () => {
+    const mesa = new Mesa(2);
+    expect(mesa.probar({ tipo: 'detener' })).toBe('en_curso');
+    mesa.conectar('B', false);
+    mesa.hacer({ tipo: 'detener' });
     expect(mesa.estado.partida).toBeNull();
     expect(mesa.estado.sucesos.at(-1)).toMatchObject({ tipo: 'partida_detenida' });
     expect(mesa.estado.jugadores).toHaveLength(2);

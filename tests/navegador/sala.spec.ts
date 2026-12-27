@@ -161,7 +161,7 @@ test('si quien creó la sala sale, todos lo saben', async ({ persona }) => {
   await expect(beto.getByText('Todavía no hay salas')).toBeVisible();
 });
 
-test('si la pestaña del anfitrión desaparece, la sala termina y sale del lobby', async ({ persona }) => {
+test('si la pestaña del anfitrión desaparece, la sala queda en pausa y sale del lobby', async ({ persona }) => {
   const [ana, beto, caro] = [await persona(), await persona(), await persona()];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');
@@ -169,10 +169,8 @@ test('si la pestaña del anfitrión desaparece, la sala termina y sale del lobby
   await irAlLobby(caro);
   await expect(caro.getByText('Los viernes')).toBeVisible();
   await ana.close();
-  await expect(beto.getByRole('alert').first()).toContainText(/Reconectando|La sala terminó/);
-  // Sin respuesta no se sabe si la sala sigue: se ofrece volver a intentar.
-  await expect(beto.getByRole('alert')).toContainText('No pudimos volver a conectar', { timeout: 40_000 });
-  await expect(boton(beto, 'Volver a intentar')).toBeVisible();
+  await expect(beto.getByText('Ana salió un momento. La sala espera:')).toBeVisible({ timeout: 40_000 });
+  await expect(boton(beto, 'Salir')).toBeVisible();
   await expect(caro.getByText('Los viernes')).toHaveCount(0);
 });
 

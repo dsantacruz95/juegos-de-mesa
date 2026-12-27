@@ -13,7 +13,7 @@ Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby
 2. Los demás entran con el código, el enlace o el QR. También pueden solo mirar (hasta 4) y sentarse después.
 3. Cada quien ve sus cartas en su celular. Las reglas están en «¿Cómo se juega?».
 
-El **tablero** es una pantalla grande al centro (PC, tablet o TV): muestra el QR, los cuerpos y las jugadas, sin manos. Dirige la sala, así que déjala encendida y a la vista: si se cierra, se recarga o se bloquea, la sala termina.
+El **tablero** es una pantalla grande al centro (PC, tablet o TV): muestra el QR, los cuerpos y las jugadas, sin manos. Dirige la sala, así que déjala encendida y a la vista: si se bloquea o sales un momento, la sala espera 10 minutos; si se cierra o se recarga, termina.
 
 ## Requisitos
 

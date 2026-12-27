@@ -24,7 +24,7 @@ function montar(inicial: Partial<EstadoPublico> = {}) {
   directorio.observar((lista) => (salas = lista));
   let avisar!: (vista: VistaAnfitrion) => void;
   const cambiar = (parcial: Partial<EstadoPublico>, terminada: VistaAnfitrion['terminada'] = null) =>
-    avisar({ estado: { ...estado, ...parcial }, senalActiva: true, claveBloqueadaHasta: null, terminada });
+    avisar({ estado: { ...estado, ...parcial }, senalActiva: true, claveBloqueadaHasta: null, terminada, faltan: [] });
   const dejar = anunciar(
     {
       observar: (f) => {

@@ -69,7 +69,7 @@ export function Ayuda() {
 
       <p className="suave">
         El equipo que crea la sala lleva las cuentas y quien lo maneje podría llegar a ver todas las cartas: juega con gente
-        de confianza. Si ese equipo cierra o bloquea la pantalla, la sala termina.
+        de confianza. Si ese equipo sale un momento, la sala espera 10 minutos; si cierra o recarga la página, termina.
       </p>
     </details>
   );

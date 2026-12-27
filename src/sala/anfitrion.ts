@@ -37,7 +37,6 @@ export {
   SALUDO_MS,
   SILENCIO_MS,
   SIN_ASIENTO_MS,
-  SUSPENSION_MS,
   validarNombre,
   type FalloSala,
 } from './nucleo/anfitrion';
@@ -49,7 +48,9 @@ export type TiposZas = {
   accion:
     | { tipo: 'jugar'; turnoId: number; palabra: string }
     | { tipo: 'impugnar'; jugadaId: number }
-    | { tipo: 'votar'; votoId: number; vale: boolean };
+    | { tipo: 'votar'; votoId: number; vale: boolean }
+    /** Solo local: no está en `MensajeDeAsiento`, nadie puede pedirla por la red. */
+    | { tipo: 'detener' };
   negado: MotivoNegado | MotivoLocal;
   rechazo: MotivoRechazo;
 };
@@ -63,7 +64,8 @@ const zas = (categorias: readonly string[]): JuegoDeSala<TiposZas> => ({
   deAnfitrion: MensajeAnfitrion,
   crear: () => crearEstado(categorias),
   aplicar: (e, a, c) => aplicar(e, a as Accion, c),
-  avanzar: (e, { ahora }) => avanzar(e, ahora),
+  // Sin tocar `revisado`: al seguir, toda la espera cuenta como un hueco y los plazos se corren.
+  avanzar: (e, { ahora, sinRed }) => (sinRed ? e : avanzar(e, ahora)),
   // En ¡Zas! no hay nada oculto: todos reciben lo mismo.
   vista: (e, sala) => ({ ...sala, jugadores: e.jugadores, partida: e.partida, sucesos: e.sucesos }),
   diferencia,
@@ -89,6 +91,11 @@ export class Anfitrion extends AnfitrionDeSala<TiposZas> {
 
   votar(votoId: number, vale: boolean) {
     return this.jugarLocal({ tipo: 'votar', votoId, vale });
+  }
+
+  /** Deja de esperar a la gente que falta y vuelve a la sala de espera. */
+  detener() {
+    return this.jugarLocal({ tipo: 'detener' });
   }
 }
 

@@ -59,16 +59,16 @@ test('CA5 y 8 jugadores: sala llena, fila del lobby deshabilitada y partida que 
   }
 });
 
-test('CA21: si el único rival se va, la partida vuelve a la sala de espera a los 15 s', async ({ persona }) => {
+test('CA21: si el único rival se va, la partida espera y quien dirige puede volver a la sala de espera', async ({ persona }) => {
   const { paginas } = await mesa(persona, ['Ana', 'Beto']);
   const [ana, beto] = paginas as [Page, Page];
   await boton(ana, 'Empezar partida').click();
   await deQuienEsElTurno(paginas);
-  const desde = Date.now();
   await beto.close();
   await expect(ana.getByText('Falta gente', { exact: false })).toBeVisible();
-  await expect(ana.getByText('La partida se detuvo porque faltaban jugadores.')).toBeVisible({ timeout: 30_000 });
-  console.log('vuelta a la espera tras ms', Date.now() - desde);
+  await boton(ana, 'Terminar partida').click();
+  await boton(ana, 'Sí').click();
+  await expect(ana.getByText('La partida se detuvo porque faltaban jugadores.')).toBeVisible();
   await expect(boton(ana, 'Empezar partida')).toBeDisabled();
 });
 
@@ -254,7 +254,7 @@ test('enviar en el último instante: con 1 s en pantalla la palabra entra', asyn
 });
 
 test('la calidad 3D baja sola con cuadros lentos y no vuelve a subir', async ({ persona }) => {
-  // Beto se queda: a solas, la partida se cierra a los 15 s y con ella la escena.
+  // Beto se queda: a solas, la partida quedaría en pausa.
   const [ana, beto] = [await persona({ disco3d: true }), await persona({ disco3d: false })];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');

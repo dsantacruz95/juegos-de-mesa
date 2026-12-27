@@ -31,7 +31,7 @@ export function RolYTiempo({ rol, alCambiarRol, segundos, alCambiarSegundos }: P
           </label>
         ))}
         {rol === 'tablero' && (
-          <p className="suave">El tablero no juega. Déjalo encendido y a la vista: si se bloquea o se cierra, la sala termina.</p>
+          <p className="suave">El tablero no juega. Déjalo encendido y a la vista. Si sale un momento, la sala espera 10 minutos; si se cierra o se recarga, termina.</p>
         )}
       </fieldset>
       <fieldset className={`${propios.grupo} ${propios.tiempos}`}>

@@ -1,8 +1,8 @@
 import * as v from 'valibot';
 import { aleatorioHex } from '../codigo';
 import { RelojRemoto } from '../reloj';
-import type { Enlace, FalloConexion, Transport } from '../transporte/tipos';
-import type { JuegoDeSala, TiposDeJuego } from './juego';
+import type { Enlace, FalloConexion, SalaEnPausa, Transport } from '../transporte/tipos';
+import { ESPERA_MS, type JuegoDeSala, type TiposDeJuego } from './juego';
 import {
   leerJson,
   MAX_HACIA_CLIENTE,
@@ -18,11 +18,15 @@ export const SIN_RESPUESTA_MS = 25_000;
 /** Al entrar y al volver, tres ping seguidos para estimar pronto el reloj. */
 const PINGS_SEGUIDOS = 3;
 const ENTRE_PINGS_MS = 1_000;
-export const REINTENTO_MS = 20_000;
 export const PLAZO_CONEXION_MS = 20_000;
 /** Un intento colgado no debe gastar todo el plazo de reconexión. */
 export const PLAZO_INTENTO_MS = 8_000;
 const ENTRE_INTENTOS_MS = 2_000;
+/** Después de los primeros se insiste con más calma. */
+const INTENTOS_SEGUIDOS = 10;
+const ENTRE_INTENTOS_LENTOS_MS = 5_000;
+/** Con la conexión hecha, el anfitrión responde enseguida; si no, es que salió. */
+const SIN_SALUDO_MS = 3_000;
 const PULSO_MS = 500;
 const MAX_INVALIDOS = 3;
 
@@ -51,6 +55,8 @@ export interface VistaDeCliente<T extends TiposDeJuego> {
   /** Con `terminado`: por qué. Si `fin` y `fallo` son null, la persona salió. */
   fin: MotivoFin | 'sin_respuesta' | null;
   fallo: FalloConexion | null;
+  /** Desde cuándo (`Date.now`) la sala está sin quien la dirija, si se sabe. Sigue puesto al dejar de esperar. */
+  ausenteDesde: number | null;
 }
 
 export class ClienteDeSala<T extends TiposDeJuego> {
@@ -62,6 +68,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     rechazo: null,
     fin: null,
     fallo: null,
+    ausenteDesde: null,
   };
   private apodo: string;
   private clave: string | undefined;
@@ -81,6 +88,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   private plazo = 0;
   private seq = 0;
   private invalidos = 0;
+  private intentos = 0;
 
   constructor(
     private readonly juego: JuegoDelCliente<T>,
@@ -144,7 +152,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   alVolver(): void {
     this.reloj.limpiar();
     const { situacion } = this.actual;
-    if (situacion === 'reconectando') this.plazo = this.ahora() + REINTENTO_MS;
+    if (situacion === 'reconectando') this.plazo = this.ahora() + ESPERA_MS;
     if (situacion !== 'dentro') return;
     if (this.ahora() - this.ultimoRecibido > SIN_RESPUESTA_MS) this.reconectar();
     else this.pingSeguidos();
@@ -157,9 +165,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     const corte = new AbortController();
     this.corte = corte;
     const reconectando = this.actual.situacion === 'reconectando';
-    const limite = reconectando
-      ? Math.max(0, Math.min(PLAZO_INTENTO_MS, this.plazo - this.ahora()))
-      : PLAZO_CONEXION_MS;
+    const limite = reconectando ? PLAZO_INTENTO_MS : PLAZO_CONEXION_MS;
     const cortar = setTimeout(() => corte.abort(), limite);
 
     this.opciones.transport.unirse(this.opciones.codigo, corte.signal).then(
@@ -182,15 +188,30 @@ export class ClienteDeSala<T extends TiposDeJuego> {
         });
         this.saludar();
       },
-      (fallo: FalloConexion) => {
+      (fallo: FalloConexion | SalaEnPausa) => {
         clearTimeout(cortar);
         if (this.corte !== corte || this.actual.situacion === 'terminado') return;
         this.corte = null;
-        if (!reconectando) return this.terminar({ fallo });
-        // El anfitrión puede estar recuperando la señalización: se insiste hasta el plazo.
-        this.espera = setTimeout(() => this.conectar(), ENTRE_INTENTOS_MS);
+        if (typeof fallo === 'object' && 'pausadaHace' in fallo) return this.esperarAnfitrion(fallo.pausadaHace);
+        if (!reconectando || fallo === 'vetado') return this.terminar({ fallo });
+        if (fallo === 'sala_inexistente') return this.terminar({ fin: 'anfitrion_salio' });
+        // Puede ser la red de este equipo: se insiste hasta el plazo.
+        this.cambiar({ ausenteDesde: null });
+        this.reintentar();
       },
     );
+  }
+
+  private reintentar(): void {
+    const espera = ++this.intentos > INTENTOS_SEGUIDOS ? ENTRE_INTENTOS_LENTOS_MS : ENTRE_INTENTOS_MS;
+    this.espera = setTimeout(() => this.conectar(), espera);
+  }
+
+  private esperarAnfitrion(pausadaHace: number): void {
+    this.plazo = this.ahora() + ESPERA_MS - pausadaHace;
+    this.cambiar({ situacion: 'reconectando', ausenteDesde: Date.now() - pausadaHace });
+    if (pausadaHace >= ESPERA_MS) this.terminar({ fin: 'sin_respuesta' });
+    else this.reintentar();
   }
 
   private soltar(): void {
@@ -203,12 +224,12 @@ export class ClienteDeSala<T extends TiposDeJuego> {
 
   private reconectar(): void {
     if (this.actual.situacion !== 'reconectando') {
-      this.plazo = this.ahora() + REINTENTO_MS;
+      this.plazo = this.ahora() + ESPERA_MS;
       this.cambiar({ situacion: 'reconectando' });
       this.conectar();
     } else {
       this.soltar();
-      this.espera = setTimeout(() => this.conectar(), ENTRE_INTENTOS_MS);
+      this.reintentar();
     }
   }
 
@@ -218,10 +239,15 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     this.ultimoPulso = ahora;
     const { situacion } = this.actual;
     if (dormido) return this.alVolver();
-    if (situacion === 'reconectando' && ahora >= this.plazo) return this.terminar({ fin: 'sin_respuesta' });
+    // El margen da tiempo al último intento: el anfitrión pudo volver justo al final.
+    if (situacion === 'reconectando' && ahora >= this.plazo + ENTRE_INTENTOS_LENTOS_MS) return this.terminar({ fin: 'sin_respuesta' });
     if (situacion === 'rechazado') return;
-    if (this.enlace && ahora - this.ultimoRecibido > SIN_RESPUESTA_MS) return this.reconectar();
-    if (situacion !== 'dentro') return;
+    const callado = this.enlace ? ahora - this.ultimoRecibido : 0;
+    if (callado > SIN_RESPUESTA_MS) return this.reconectar();
+    if (situacion !== 'dentro') {
+      if (callado > SIN_SALUDO_MS && this.actual.ausenteDesde === null) this.cambiar({ ausenteDesde: Date.now() - callado });
+      return;
+    }
     if (ahora - this.ultimoPing >= (this.rapidos > 0 ? ENTRE_PINGS_MS : PING_MS)) this.ping();
   }
 
@@ -276,7 +302,16 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     switch (mensaje.tipo) {
       case 'bienvenida':
         this.seq = mensaje.seq;
-        this.cambiar({ situacion: 'dentro', jugadorId: mensaje.jugadorId, estado: mensaje.estado, rechazo: null });
+        this.intentos = 0;
+        // El reloj del anfitrión pudo detenerse mientras no estaba.
+        this.reloj.limpiar();
+        this.cambiar({
+          situacion: 'dentro',
+          jugadorId: mensaje.jugadorId,
+          estado: mensaje.estado,
+          rechazo: null,
+          ausenteDesde: null,
+        });
         return this.pingSeguidos();
       case 'cambio': {
         const { tipo: _tipo, seq, ...cambio } = mensaje as Extract<DeAnfitrion<T>, { tipo: 'cambio' }>;
@@ -293,6 +328,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
           situacion: 'rechazado',
           estado: null,
           jugadorId: null,
+          ausenteDesde: null,
           rechazo: { motivo: mensaje.motivo, esperaMs: mensaje.esperaMs },
         });
       case 'negado':

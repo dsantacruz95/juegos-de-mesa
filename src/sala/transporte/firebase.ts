@@ -2,7 +2,8 @@
 import { get, onDisconnect, onValue, ref, remove, serverTimestamp, set, update, type Database } from 'firebase/database';
 import { aleatorioHex } from '../codigo';
 import { desfaseDelServidor, type Sesion } from '../firebase/sesion';
-import type { Anfitrionaje, Enlace, FalloConexion, Transport } from './tipos';
+import { GUARDAR_MS } from '../nucleo/juego';
+import type { Anfitrionaje, Enlace, FalloConexion, SalaEnPausa, Transport } from './tipos';
 
 /** Ranuras por dirección: nadie puede acumular más mensajes sin leer. */
 export const RANURAS = 32;
@@ -369,10 +370,13 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
       for (const canal of canales.values()) canal.cerrar();
       remove(ref(db, `lobby/${codigo}`)).catch(ignorar);
       remove(ref(db, `vetados/${codigo}`)).catch(ignorar);
-      set(ref(db, `salas/${codigo}/caida`), serverTimestamp()).catch(ignorar);
+      // Las dos horas iguales dicen que se cerró a propósito. Antes se quita la marca automática, que las separaría.
+      onDisconnect(ref(db, `salas/${codigo}/caida`)).cancel().catch(ignorar);
+      const cerrada = { [`salas/${codigo}/creada`]: serverTimestamp(), [`salas/${codigo}/caida`]: serverTimestamp() };
+      update(ref(db), cerrada).catch(ignorar);
       setTimeout(() => {
         update(ref(db), bandejas()).catch(ignorar);
-        for (const ruta of [`salas/${codigo}/caida`, ...deLaSala()]) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
+        for (const ruta of deLaSala()) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
       }, VACIADO_MS);
     },
   };
@@ -380,14 +384,29 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
 
 // --- Invitado ---
 
+interface Sala {
+  anfitrion: string;
+  creada: number;
+  caida?: number;
+}
+
+/** Por qué no se puede entrar a una sala caída: se cerró, venció o su anfitrión salió un momento. */
+function sinAnfitrion(db: Database, { creada, caida }: Sala): FalloConexion | SalaEnPausa {
+  const desfase = desfaseDelServidor(db);
+  const pausadaHace = Math.max(0, Date.now() + desfase.leer() - caida!);
+  desfase.soltar();
+  return caida === creada || pausadaHace >= GUARDAR_MS ? 'sala_inexistente' : { pausadaHace };
+}
+
 async function unirse({ db, uid }: Sesion, codigo: string, corte: AbortSignal): Promise<Canal> {
   const enlace = aleatorioHex(8);
   const { subida, bajada } = rutas(codigo, uid, enlace);
   const limpiar = [subida, bajada];
 
   for (let intento = 1; ; intento++) {
-    const sala = (await get(ref(db, `salas/${codigo}`))).val() as { anfitrion: string; caida?: number } | null;
-    if (!sala || sala.caida !== undefined) throw 'sala_inexistente' satisfies FalloConexion;
+    const sala = (await get(ref(db, `salas/${codigo}`))).val() as Sala | null;
+    if (!sala) throw 'sala_inexistente' satisfies FalloConexion;
+    if (sala.caida !== undefined) throw sinAnfitrion(db, sala);
     if (corte.aborted) throw 'sin_conexion' satisfies FalloConexion;
     await Promise.all(limpiar.map((ruta) => onDisconnect(ref(db, ruta)).remove()));
     const ceder = await turnoDeEnlace(uid, corte);

@@ -6,6 +6,11 @@ export type FalloConexion =
   /** La sala existe pero rechaza a esta identidad. */
   | 'vetado';
 
+/** La sala existe, pero quien la dirige se fue sin cerrarla. */
+export interface SalaEnPausa {
+  pausadaHace: number;
+}
+
 export interface Enlace {
   /** En el anfitrión, la identidad verificada de quien está al otro lado. */
   readonly identidad: string;
@@ -29,6 +34,6 @@ export interface Anfitrionaje {
 export interface Transport {
   /** Rechaza con un `FalloConexion`. */
   abrir(codigo: string): Promise<Anfitrionaje>;
-  /** Rechaza con un `FalloConexion`. */
+  /** Rechaza con un `FalloConexion` o una `SalaEnPausa`. */
   unirse(codigo: string, corte: AbortSignal): Promise<Enlace>;
 }

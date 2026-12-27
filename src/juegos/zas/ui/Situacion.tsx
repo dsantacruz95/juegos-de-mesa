@@ -1,6 +1,8 @@
 // La franja que cambia según el momento: de quién es el turno, impugnar, votar o el resultado.
 import { useEffect, useState } from 'react';
-import { siguienteVivo, type Jugada, type Partida } from '../motor';
+import { Cuenta } from '../../../ui/Ausencia';
+import { Confirmar } from '../../../ui/Confirmar';
+import { PAUSA_MS, siguienteVivo, type Jugada, type Partida } from '../motor';
 import type { Mesa } from './mesa';
 import estilos from './Partida.module.css';
 import { instante, segundos } from './reloj';
@@ -41,7 +43,12 @@ export function Situacion({ mesa, partida: p }: { mesa: Mesa; partida: Partida }
   if (p.pausaDesde !== null) {
     return (
       <div className={estilos.situacion}>
-        <strong>Falta gente: esperamos a que alguien vuelva.</strong>
+        <strong>
+          <Cuenta frase="Falta gente. La esperamos" quedan={() => p.pausaDesde! + PAUSA_MS - mesa.tiempo()} />
+        </strong>
+        {mesa.esAnfitrion && (
+          <Confirmar etiqueta="Terminar partida" pregunta="¿Terminar la partida?" alConfirmar={() => mesa.detener!()} />
+        )}
       </div>
     );
   }

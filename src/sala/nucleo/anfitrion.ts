@@ -6,6 +6,8 @@ import { pulsoPorDefecto, type Pulso } from '../pulso';
 import type { Ubicacion } from '../ubicacion';
 import type { Anfitrionaje, Enlace, FalloConexion, Transport } from '../transporte/tipos';
 import {
+  ESPERA_MS,
+  GUARDAR_MS,
   HUECO_MS,
   type AccionDeSala,
   type Contexto,
@@ -28,8 +30,10 @@ export const PULSO_MS = 250;
 export const SILENCIO_MS = 25_000;
 export const SALUDO_MS = 5_000;
 export const SIN_ASIENTO_MS = 60_000;
+/** Desde aquí, el asiento de quien se fue de la sala de espera se cede si alguien lo necesita. */
 export const LIBERAR_ASIENTO_MS = 30_000;
-export const SUSPENSION_MS = 20_000;
+/** Al volver el anfitrión, lo que el juego espera quieto a los demás. */
+export const REGRESO_MS = 15_000;
 export const MAX_SIN_ASIENTO = 6;
 export const MAX_SIN_ASIENTO_POR_IDENTIDAD = 2;
 /** Varias pestañas de un navegador comparten identidad, pero una sola no puede llenar la sala. */
@@ -72,6 +76,8 @@ export interface VistaDeSala<E> {
   /** Instante (reloj del anfitrión) hasta el que la clave está bloqueada por intentos. */
   claveBloqueadaHasta: number | null;
   terminada: 'cerrada' | 'suspendida' | null;
+  /** Quienes estaban cuando el anfitrión se fue y aún no vuelven: el tiempo no corre hasta que lleguen. */
+  faltan: readonly string[];
 }
 
 interface Conexion<V> {
@@ -157,6 +163,9 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private difundido = '';
   private publica: T['vista'];
   private seq = 0;
+  private readonly faltan = new Set<string>();
+  private faltanHasta = 0;
+  private sinSenalDesde = 0;
 
   constructor(
     private readonly juego: JuegoDeSala<T>,
@@ -175,6 +184,11 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     anfitrionaje.alConectar((enlace) => this.conectar(enlace));
     anfitrionaje.alCambiarSenal((activa) => {
       this.senalActiva = activa;
+      if (activa) this.esperarRegreso(this.fecha() - this.sinSenalDesde);
+      else {
+        this.sinSenalDesde = this.fecha();
+        this.anotarFaltan();
+      }
       this.cambios++;
       this.publicar();
     });
@@ -200,7 +214,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     const suyos = [...this.asientos].filter(([, otro]) => otro.identidad === asiento.identidad);
     for (const [id, suyo] of suyos) {
       this.expulsados.add(suyo.secreto);
-      this.asientos.delete(id);
+      this.quitarAsiento(id);
       const conexion = suyo.conexion;
       if (conexion) {
         conexion.jugadorId = null;
@@ -223,6 +237,13 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     this.publicar();
   }
 
+  /** Reanuda el juego sin esperar a los que faltan. */
+  seguir(): void {
+    this.faltan.clear();
+    this.cambios++;
+    this.publicar();
+  }
+
   cerrar(): void {
     this.terminar('cerrada');
   }
@@ -240,6 +261,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       senalActiva: this.senalActiva,
       claveBloqueadaHasta: this.bloqueoHasta > this.ahora() ? this.bloqueoHasta : null,
       terminada: this.terminada,
+      faltan: this.senalActiva ? [...this.faltan] : [],
     };
   }
 
@@ -270,7 +292,24 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   }
 
   private contexto(): Contexto {
-    return { ahora: this.ahora(), azar: this.azar, sinRed: !this.senalActiva };
+    return { ahora: this.ahora(), azar: this.azar, sinRed: !this.senalActiva || this.faltan.size > 0 };
+  }
+
+  // --- Regreso del anfitrión ---
+
+  private anotarFaltan(): void {
+    // Un plazo de una ausencia anterior no vale para esta.
+    if (!this.faltan.size) this.faltanHasta = 0;
+    for (const [id, asiento] of this.asientos) if (asiento.conexion) this.faltan.add(id);
+  }
+
+  /** Si los demás ya dejaron de esperar, el juego no sigue hasta que vuelvan o el anfitrión lo pida. */
+  private esperarRegreso(ausencia: number): void {
+    this.faltanHasta = Math.max(this.faltanHasta, this.ahora() + (ausencia < ESPERA_MS ? REGRESO_MS : Infinity));
+  }
+
+  private llego(jugadorId: string): void {
+    if (this.faltan.delete(jugadorId)) this.cambios++;
   }
 
   private actuar(accion: AccionDeSala | (T['accion'] & { jugadorId: string })) {
@@ -395,6 +434,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     const mensaje = leido.output;
     const { jugadorId } = conexion;
     conexion.vista = this.ahora();
+    if (jugadorId !== null) this.llego(jugadorId);
     switch (mensaje.tipo) {
       case 'hola':
         if (jugadorId !== null) return;
@@ -408,7 +448,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
         this.cerrarConexion(conexion);
         if (jugadorId === null) return;
         this.actuar({ tipo: 'salir', jugadorId });
-        if (!this.motor.jugadores.some((j) => j.id === jugadorId)) this.asientos.delete(jugadorId);
+        if (!this.motor.jugadores.some((j) => j.id === jugadorId)) this.quitarAsiento(jugadorId);
         return;
       }
       default: {
@@ -443,6 +483,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       return this.rechazar(conexion, 'entrada_cerrada', true);
     }
     if (mirar) return this.ponerAMirar(conexion, secreto);
+    if (this.motor.jugadores.length >= this.juego.maxJugadores) this.liberarAsiento(LIBERAR_ASIENTO_MS);
     if (this.motor.jugadores.length >= this.juego.maxJugadores) return this.rechazar(conexion, 'sala_llena', true);
     const suyos = [...this.asientos.values()].filter((a) => a.identidad === conexion.enlace.identidad);
     if (suyos.length >= MAX_ASIENTOS_POR_IDENTIDAD) return this.rechazar(conexion, 'muchos_asientos', true);
@@ -479,6 +520,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     conexion.jugadorId = jugadorId;
     conexion.mira = false;
     conexion.vista = this.ahora();
+    this.llego(jugadorId);
   }
 
   /** Tres fallos bloquean la identidad; diez por minuto, toda la sala. */
@@ -546,8 +588,14 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private revisarReloj(): void {
     if (this.terminada) return;
     const fecha = this.fecha();
-    if (fecha - this.ultimaFecha > SUSPENSION_MS) return this.terminar('suspendida');
+    const ausencia = fecha - this.ultimaFecha;
+    if (ausencia > GUARDAR_MS) return this.terminar('suspendida');
     this.ultimaFecha = fecha;
+    if (ausencia > SILENCIO_MS) {
+      this.anotarFaltan();
+      this.esperarRegreso(ausencia);
+      this.cambios++;
+    }
 
     const ahora = this.ahora();
     const hueco = ahora - this.ultimoPulso;
@@ -561,6 +609,10 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       this.cambios++;
     }
 
+    if (this.faltan.size && this.senalActiva && ahora >= this.faltanHasta) {
+      this.faltan.clear();
+      this.cambios++;
+    }
     this.motor = this.juego.avanzar(this.motor, this.contexto());
     this.publicar();
   }
@@ -578,15 +630,27 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       if (vencida) this.cerrarConexion(conexion);
     }
 
-    const partida = this.motor.partida;
-    if (!partida || partida.fase === 'finPartida') {
-      for (const [jugadorId, asiento] of this.asientos) {
-        if (asiento.desconectadoDesde === null || ahora - asiento.desconectadoDesde < LIBERAR_ASIENTO_MS) continue;
-        this.asientos.delete(jugadorId);
-        this.actuar({ tipo: 'salir', jugadorId });
-      }
-    }
+    while (this.liberarAsiento(ESPERA_MS));
     this.publicar();
+  }
+
+  /** Quita, fuera de una partida, a quien más tiempo lleva desconectado si pasa de `ms`. */
+  private liberarAsiento(ms: number): boolean {
+    const partida = this.motor.partida;
+    if (partida && partida.fase !== 'finPartida') return false;
+    const limite = this.ahora() - ms;
+    const [mas] = [...this.asientos]
+      .filter(([, a]) => a.desconectadoDesde !== null && a.desconectadoDesde <= limite)
+      .sort(([, a], [, b]) => a.desconectadoDesde! - b.desconectadoDesde!);
+    if (!mas) return false;
+    this.quitarAsiento(mas[0]);
+    this.actuar({ tipo: 'salir', jugadorId: mas[0] });
+    return true;
+  }
+
+  private quitarAsiento(jugadorId: string): void {
+    this.asientos.delete(jugadorId);
+    this.llego(jugadorId);
   }
 
   private correrPlazos(ms: number): void {

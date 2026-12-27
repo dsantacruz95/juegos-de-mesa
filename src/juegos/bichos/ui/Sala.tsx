@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Espera } from '../../../ui/Espera';
 import { useDespierto } from '../../../ui/ganchos';
-import type { MesaDeSala } from '../../../ui/mesa';
+import type { Avisos, MesaDeSala } from '../../../ui/mesa';
 import { Definiciones } from '../arte/Definiciones';
 import type { CartaId, MotivoLocal, MotivoNegado, Objetivo } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
@@ -23,7 +23,7 @@ export interface MesaBichos extends MesaDeSala<VistaBichos, MotivoNegado | Motiv
 
 interface Props {
   mesa: MesaBichos;
-  avisos: string[];
+  avisos: Avisos;
   /** El QR de la sala; se pinta en los menús de quien la creó. */
   qr?: ReactNode;
   /** Las reglas; se pintan dentro de los menús. */
@@ -44,11 +44,15 @@ export function Sala(props: Props) {
 }
 
 function Pantalla({ mesa, avisos, qr, ayuda }: Props) {
-  const alertas = avisos.map((aviso) => (
-    <p key={aviso} className="alerta" role="alert">
-      {aviso}
-    </p>
-  ));
+  const alertas = avisos.map((aviso) =>
+    typeof aviso === 'string' ? (
+      <p key={aviso} className="alerta" role="alert">
+        {aviso}
+      </p>
+    ) : (
+      aviso
+    ),
+  );
   const { partida, mano } = mesa.estado;
   const comunes = { mesa, alertas, qr, ayuda };
   if (!partida) return <EnEspera {...comunes} />;
@@ -58,7 +62,7 @@ function Pantalla({ mesa, avisos, qr, ayuda }: Props) {
 }
 
 function EnEspera({ mesa, alertas, qr, ayuda }: Omit<Props, 'avisos'> & { alertas: ReactNode }) {
-  // Si la pantalla que dirige la sala se apaga, la sala termina.
+  // Si la pantalla que dirige la sala se apaga, la sala queda en pausa.
   useDespierto(mesa.esAnfitrion);
   const tablero = mesa.esAnfitrion && mesa.yo === null;
   return (

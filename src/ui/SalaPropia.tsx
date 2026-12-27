@@ -1,8 +1,9 @@
 // La pantalla de quien creó la sala: su pestaña es la que manda.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import type { AnfitrionDeSala } from '../sala/nucleo/anfitrion';
+import { Faltan } from './Ausencia';
 import { Aviso } from './Aviso';
-import type { MesaDeSala, TiposDeSala } from './mesa';
+import type { Avisos, MesaDeSala, TiposDeSala } from './mesa';
 
 interface Props<T extends TiposDeSala, J> {
   anfitrion: AnfitrionDeSala<T>;
@@ -11,7 +12,7 @@ interface Props<T extends TiposDeSala, J> {
   /** Lo que la mesa suma para jugar; `avisar` lleva el motivo de una jugada negada a `alNegado`. */
   jugadas: (avisar: (motivo: T['negado'] | null) => void) => J;
   negados: Record<T['negado'], string>;
-  pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: string[]) => ReactNode;
+  pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: Avisos) => ReactNode;
   alSalir: () => void;
 }
 
@@ -22,7 +23,10 @@ export function SalaPropia<T extends TiposDeSala, J>({ anfitrion, anunciar, juga
   useEffect(() => {
     const dejar = anfitrion.observar(ponerVista);
     const dejarDeAnunciar = anunciar();
-    const alIrse = () => anfitrion.cerrar();
+    // Si la página queda guardada para volver atrás, la sala sigue.
+    const alIrse = (e: PageTransitionEvent) => {
+      if (!e.persisted) anfitrion.cerrar();
+    };
     // Recargar o cerrar esta pestaña termina la sala: el navegador pide confirmar.
     const alIntentarIrse = (e: BeforeUnloadEvent) => {
       if (!anfitrion.vista().terminada) e.preventDefault();
@@ -64,7 +68,7 @@ export function SalaPropia<T extends TiposDeSala, J>({ anfitrion, anunciar, juga
         titulo="La sala terminó"
         texto={
           vista.terminada === 'suspendida'
-            ? 'Este equipo estuvo suspendido demasiado tiempo y la sala se cerró. Puedes crear otra.'
+            ? 'La sala venció: este equipo estuvo fuera más de una hora. Puedes crear otra.'
             : 'Cerraste la sala.'
         }
       >
@@ -86,10 +90,14 @@ export function SalaPropia<T extends TiposDeSala, J>({ anfitrion, anunciar, juga
       alSalir();
     },
   };
+  const { partida, jugadores } = vista.estado;
+  const faltan =
+    partida && partida.fase !== 'finPartida' ? jugadores.filter((j) => vista.faltan.includes(j.id)) : [];
   const avisos = [
+    faltan.length > 0 && <Faltan key="faltan" jugadores={faltan} alSeguir={() => anfitrion.seguir()} />,
     !vista.senalActiva && 'Sin conexión con el servicio de salas. Reintentando; mientras tanto nadie puede entrar.',
     vista.claveBloqueadaHasta !== null && 'Hubo muchos intentos con una clave equivocada: las entradas con clave se pausan un minuto.',
     problema,
-  ].filter((a): a is string => !!a);
+  ].filter((a): a is string | ReactElement => !!a);
   return pintar(mesa, avisos);
 }

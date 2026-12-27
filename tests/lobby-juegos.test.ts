@@ -35,7 +35,7 @@ describe('anuncio de cada juego', () => {
     anunciar(
       {
         observar: (f) => {
-          f({ estado, senalActiva: true, claveBloqueadaHasta: null, terminada: null });
+          f({ estado, senalActiva: true, claveBloqueadaHasta: null, terminada: null, faltan: [] });
           return () => true;
         },
       },

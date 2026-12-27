@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORIAS } from '../src/juegos/zas/categorias';
 import { LETRAS } from '../src/juegos/zas/motor';
 import { crearAnfitrion, type Anfitrion, type OpcionesAnfitrion } from '../src/sala/anfitrion';
+import { ESPERA_MS, GUARDAR_MS } from '../src/sala/nucleo/juego';
 import { Cliente, type OpcionesCliente } from '../src/sala/cliente';
 import { normalizarCodigo } from '../src/sala/codigo';
 import { RelojRemoto } from '../src/sala/reloj';
@@ -217,7 +218,7 @@ describe('salas', () => {
     expect(cliente.vista()).toMatchObject({ situacion: 'terminado', fin: 'anfitrion_salio' });
   });
 
-  it('si el anfitrión se cae, el cliente reintenta 20 s y da la sala por terminada', async () => {
+  it('si el anfitrión se cae, el cliente reintenta 10 min y deja de esperar', async () => {
     const equipo = red.transporte();
     const anfitrion = await sala({ transport: equipo });
     const cliente = await dentro(anfitrion, 'Beto');
@@ -226,14 +227,16 @@ describe('salas', () => {
     expect(cliente.vista().situacion).toBe('dentro');
     await pasar(7_000);
     expect(cliente.vista().situacion).toBe('reconectando');
-    await pasar(21_000);
+    await pasar(ESPERA_MS - 30_000);
+    expect(cliente.vista().situacion).toBe('reconectando');
+    await pasar(60_000);
     expect(cliente.vista()).toMatchObject({ situacion: 'terminado', fin: 'sin_respuesta' });
   });
 
   it('una suspensión larga del anfitrión termina la sala y lo explica', async () => {
     const anfitrion = await sala();
     const cliente = await dentro(anfitrion, 'Beto');
-    vi.setSystemTime(Date.now() + 25_000);
+    vi.setSystemTime(Date.now() + GUARDAR_MS + 5_000);
     await pasar(1_000);
     expect(anfitrion.vista().terminada).toBe('suspendida');
     expect(cliente.vista().situacion).toBe('terminado');
@@ -268,18 +271,21 @@ describe('reconexión', () => {
     expect(apodos(anfitrion)).toEqual(['Ana', 'Beto']);
   });
 
-  it('en la sala de espera el asiento se libera a los 30 s; en partida se conserva', async () => {
+  it('en la sala de espera el asiento dura 10 min; en partida se conserva', async () => {
     const anfitrion = await sala();
     const beto = await dentro(anfitrion, 'Beto');
     await dentro(anfitrion, 'Caro');
     beto.equipo.caer();
+    await pasar(ESPERA_MS);
+    expect(apodos(anfitrion)).toEqual(['Ana', 'Beto', 'Caro']);
     await pasar(60_000);
-    expect(apodos(anfitrion)).toEqual(['Ana', 'Caro', 'Beto'].slice(0, 2));
+    expect(apodos(anfitrion)).toEqual(['Ana', 'Caro']);
 
     const dani = await dentro(anfitrion, 'Dani');
     anfitrion.iniciar();
     dani.equipo.caer();
-    await pasar(20_000);
+    await pasar(60_000);
+    expect(anfitrion.estado().partida).not.toBeNull();
     expect(apodos(anfitrion)).toContain('Dani');
   });
 

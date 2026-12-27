@@ -5,8 +5,7 @@ export const MINIMO_REINTENTO_MS = 3_000;
 export const GRACIA_MS = 500;
 export const CUENTA_MS = 3_000;
 export const FIN_RONDA_MS = 5_000;
-export const PAUSA_MS = 15_000;
-export { HUECO_MS } from '../../../sala/nucleo/juego';
+export { ESPERA_MS as PAUSA_MS, HUECO_MS } from '../../../sala/nucleo/juego';
 
 export const PUNTOS_PARA_GANAR = 3;
 export const MIN_JUGADORES = 2;

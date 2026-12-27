@@ -1,5 +1,6 @@
 // Red en memoria para pruebas: entrega en orden, con retraso, duplicados y caídas.
-import type { Anfitrionaje, Enlace, FalloConexion, Transport } from './tipos';
+import { GUARDAR_MS } from '../nucleo/juego';
+import type { Anfitrionaje, Enlace, FalloConexion, SalaEnPausa, Transport } from './tipos';
 
 export interface OpcionesRed {
   retraso?: () => number;
@@ -25,6 +26,8 @@ interface Sala {
   alConectar: ((e: Enlace) => void) | null;
   alSenal: ((activa: boolean) => void) | null;
   vetados: Set<string>;
+  /** Desde cuándo el servicio sabe que su anfitrión no está. */
+  caida: number | null;
 }
 
 class Extremo implements Enlace {
@@ -69,6 +72,15 @@ class Extremo implements Enlace {
     });
   }
 
+  /** Se cierra para los dos lados sin que nadie lo pida. */
+  cortar(): void {
+    for (const lado of [this as Extremo, this.otro]) {
+      if (lado.cerrado) continue;
+      lado.cerrado = true;
+      lado.cierre?.();
+    }
+  }
+
   private programar(entrega: () => void): void {
     const ahora = Date.now();
     this.ultimaEntrega = Math.max(this.ultimaEntrega, ahora + (this.opciones.retraso?.() ?? 0));
@@ -84,6 +96,14 @@ export class RedMemoria {
 
   cambiarSenal(codigo: string, activa: boolean): void {
     this.salas.get(codigo)?.alSenal?.(activa);
+  }
+
+  /** El servicio nota que el anfitrión se fue, o que volvió. */
+  ausentar(codigo: string, ausente: boolean): void {
+    const sala = this.salas.get(codigo)!;
+    sala.caida = ausente ? Date.now() : null;
+    this.cambiarSenal(codigo, !ausente);
+    if (ausente) for (const extremo of sala.equipo.enlaces) extremo.cortar();
   }
 
   /** Un equipo por llamada; con la misma identidad simulan pestañas de un navegador. */
@@ -105,7 +125,7 @@ export class RedMemoria {
 
   private async abrir(equipo: Equipo, codigo: string): Promise<Anfitrionaje> {
     if (this.salas.has(codigo)) throw 'codigo_ocupado' satisfies FalloConexion;
-    const sala: Sala = { equipo, alConectar: null, alSenal: null, vetados: new Set() };
+    const sala: Sala = { equipo, alConectar: null, alSenal: null, vetados: new Set(), caida: null };
     this.salas.set(codigo, sala);
     return {
       alConectar: (f) => (sala.alConectar = f),
@@ -125,13 +145,17 @@ export class RedMemoria {
 
   private unirse(equipo: Equipo, codigo: string, corte: AbortSignal): Promise<Enlace> {
     return new Promise((resolver, rechazar) => {
-      const fallar = (fallo: FalloConexion) => rechazar(fallo);
+      const fallar = (fallo: FalloConexion | SalaEnPausa) => rechazar(fallo);
       if (corte.aborted) return fallar('sin_conexion');
       corte.addEventListener('abort', () => fallar('sin_conexion'));
       setTimeout(() => {
         const sala = this.salas.get(codigo);
         if (corte.aborted || equipo.caido || sala?.equipo.caido) return; // queda esperando el corte
         if (!sala) return fallar('sala_inexistente');
+        if (sala.caida !== null) {
+          const pausadaHace = Date.now() - sala.caida;
+          return fallar(pausadaHace >= GUARDAR_MS ? 'sala_inexistente' : { pausadaHace });
+        }
         if (sala.vetados.has(equipo.identidad)) return fallar('vetado');
         // `identidad` es la del otro lado: el anfitrión ve la del invitado.
         const propio = new Extremo(this.opciones, sala.equipo.identidad);

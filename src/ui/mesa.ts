@@ -1,4 +1,5 @@
 // Lo que las pantallas de sala piden a un juego, igual para quien creó la sala y para quien entró.
+import type { ReactElement } from 'react';
 import type { DatosDeSala, JugadorDeSala, TiposDeJuego } from '../sala/nucleo/juego';
 
 export type VistaDeJuego = DatosDeSala & {
@@ -8,6 +9,9 @@ export type VistaDeJuego = DatosDeSala & {
 };
 
 export type TiposDeSala = TiposDeJuego & { vista: VistaDeJuego };
+
+/** Los de texto se pintan como alerta; los demás ya vienen armados, con su `key`. */
+export type Avisos = (string | ReactElement)[];
 
 export interface JuegoEnPantalla {
   nombre: string;

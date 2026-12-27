@@ -129,15 +129,24 @@ it('juega una ronda con reconexión, expulsión y caída del anfitrión', { time
   for (const cliente of todos) expect(difundido).not.toContain(cliente.secreto);
   expect(JSON.stringify(await admin(''))).not.toContain(CLAVE);
 
-  // Caída del anfitrión: los invitados reintentan 20 s y la sala termina.
+  // Caída del anfitrión: los invitados esperan, vuelven con él y el cierre a propósito los termina.
+  const idDani = dani.vista().jugadorId;
   goOffline(deAna.db);
-  await hasta(() => beto.vista().situacion === 'reconectando', 'lo notan');
-  await hasta(() => beto.vista().situacion === 'terminado' && dani.vista().situacion === 'terminado', 'se rinden');
-  expect(beto.vista().fin).toBe('sin_respuesta');
+  await hasta(() => beto.vista().ausenteDesde !== null && dani.vista().ausenteDesde !== null, 'lo notan');
+  expect(beto.vista().situacion).toBe('reconectando');
   expect((await admin(`salas/${anfitrion.codigo}`)).caida).toEqual(expect.any(Number));
   expect(await admin('haciaAnfitrion')).toBeNull();
   expect(await admin('haciaInvitado')).toBeNull();
-  anfitrion.cerrar();
   goOnline(deAna.db);
+  await hasta(() => beto.vista().situacion === 'dentro' && dani.vista().situacion === 'dentro', 'vuelven');
+  expect(beto.vista().jugadorId).toBe(idBeto);
+  expect(dani.vista().jugadorId).toBe(idDani);
+  anfitrion.cerrar();
+  await hasta(() => beto.vista().situacion === 'terminado' && dani.vista().situacion === 'terminado', 'reciben el fin');
+  expect(beto.vista().fin).toBe('anfitrion_salio');
   await dormir(3_500);
+  const sala = await admin(`salas/${anfitrion.codigo}`);
+  expect(sala.caida).toBe(sala.creada);
+  expect(await admin('haciaAnfitrion')).toBeNull();
+  expect(await admin('haciaInvitado')).toBeNull();
 });

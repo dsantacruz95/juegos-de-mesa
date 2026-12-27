@@ -118,6 +118,8 @@ export type Accion =
   | { tipo: 'salir'; jugadorId: string }
   | { tipo: 'expulsar'; jugadorId: string }
   | { tipo: 'iniciar' }
+  /** Terminar la partida que está en pausa. */
+  | { tipo: 'detener' }
   | { tipo: 'jugar'; jugadorId: string; turnoId: number; palabra: string }
   | { tipo: 'impugnar'; jugadorId: string; jugadaId: number }
   | { tipo: 'votar'; jugadorId: string; votoId: number; vale: boolean };
