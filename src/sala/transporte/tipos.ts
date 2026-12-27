@@ -28,6 +28,11 @@ export interface Anfitrionaje {
   alCambiarSenal(f: (activa: boolean) => void): void;
   /** Esa identidad no puede volver a escribir en la sala. */
   vetar(identidad: string): void;
+  /**
+   * Deja dicho que la sala se cierra a propósito. Va antes que las despedidas: al recargar o cerrar la página
+   * puede que no salga nada más.
+   */
+  marcarCierre(): void;
   cerrar(): void;
 }
 

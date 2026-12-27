@@ -128,6 +128,8 @@ export interface Contexto {
   ahora: number;
   /** Número en [0, 1). */
   azar: () => number;
+  /** El juego está detenido: nada vence y los plazos se corren. */
+  sinRed?: boolean;
 }
 
 export interface Resultado {

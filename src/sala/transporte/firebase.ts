@@ -335,6 +335,9 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
     }
   };
 
+  /** Las dos horas iguales dicen que se cerró a propósito. */
+  const cierre = () => ({ creada: serverTimestamp(), caida: serverTimestamp() });
+
   dejar.push(
     onValue(ref(db, `haciaAnfitrion/${codigo}`), (s) => atender(s.val() as Arbol), ignorar),
     onValue(ref(db, '.info/connected'), (s) => {
@@ -351,7 +354,10 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
     }),
     // El servidor puede notar un corte viejo cuando ya se ha vuelto.
     onValue(ref(db, `salas/${codigo}/caida`), (s) => {
-      if (s.exists() && activa) void volver();
+      if (!s.exists() || !activa) return;
+      // Antes de soltar los enlaces: así el juego sabe a quién tiene que esperar.
+      senal(false);
+      void volver();
     }, ignorar),
   );
 
@@ -362,6 +368,11 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
       vetadas.add(identidad);
       set(ref(db, `vetados/${codigo}/${identidad}`), true).catch(ignorar);
     },
+    marcarCierre: () => {
+      if (cerrado) return;
+      // Un solo mensaje, que el servidor cumple aunque de la página no salga nada más.
+      onDisconnect(ref(db, `salas/${codigo}`)).update(cierre()).catch(ignorar);
+    },
     cerrar: () => {
       if (cerrado) return;
       cerrado = true;
@@ -370,13 +381,20 @@ async function abrir(sesion: Sesion, codigo: string): Promise<Anfitrionaje> {
       for (const canal of canales.values()) canal.cerrar();
       remove(ref(db, `lobby/${codigo}`)).catch(ignorar);
       remove(ref(db, `vetados/${codigo}`)).catch(ignorar);
-      // Las dos horas iguales dicen que se cerró a propósito. Antes se quita la marca automática, que las separaría.
-      onDisconnect(ref(db, `salas/${codigo}/caida`)).cancel().catch(ignorar);
-      const cerrada = { [`salas/${codigo}/creada`]: serverTimestamp(), [`salas/${codigo}/caida`]: serverTimestamp() };
-      update(ref(db), cerrada).catch(ignorar);
+      const sala = ref(db, `salas/${codigo}`);
+      update(sala, cierre()).catch(ignorar);
+      // Un corte viejo que el servidor note ahora separaría las horas: mientras la página viva, se rehacen.
+      // Las dos llegan de a una: se miran cuando ya se asentaron.
+      let repaso: ReturnType<typeof setTimeout> | undefined;
+      onValue(sala, (s) => {
+        const actual = s.val() as Sala | null;
+        clearTimeout(repaso);
+        if (actual?.anfitrion !== uid || actual.caida === actual.creada) return;
+        repaso = setTimeout(() => update(sala, cierre()).catch(ignorar), VACIADO_MS / 10);
+      }, ignorar);
       setTimeout(() => {
         update(ref(db), bandejas()).catch(ignorar);
-        for (const ruta of deLaSala()) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
+        for (const ruta of [`salas/${codigo}`, ...deLaSala()]) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
       }, VACIADO_MS);
     },
   };

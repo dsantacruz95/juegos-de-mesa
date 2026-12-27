@@ -54,11 +54,17 @@ export function aplicar(estado: EstadoBichos, accion: Accion, contexto: Contexto
 
 /** Aplica lo vencido hasta `ahora`. Debe llamarse al menos cada `HUECO_MS`. */
 export function avanzar(estado: EstadoBichos, { ahora, azar, sinRed }: Contexto): EstadoBichos {
-  // Sin tocar `revisado`: al volver la red, todo el corte cuenta como un hueco y el límite se corre.
-  if (sinRed) return estado;
   const { revisado } = estado.privado;
   const hueco = revisado === null ? 0 : ahora - revisado;
   const limite = estado.partida?.turno?.limite ?? null;
+  if (sinRed) {
+    // Detenido: el límite se corre por todo el hueco y nada vence.
+    if (limite === null || hueco === 0) return { ...estado, privado: { ...estado.privado, revisado: ahora } };
+    const e = structuredClone(estado);
+    e.privado.revisado = ahora;
+    e.partida!.turno!.limite! += hueco;
+    return e;
+  }
   const dormido = hueco > HUECO_MS && limite !== null;
   // Sin nada que mover no hace falta copiar el estado: nadie lo modifica en sitio.
   if (!dormido && (limite === null || ahora < limite + GRACIA_MS)) {

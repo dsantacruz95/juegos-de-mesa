@@ -162,13 +162,15 @@ test('si quien creó la sala sale, todos lo saben', async ({ persona }) => {
 });
 
 test('si la pestaña del anfitrión desaparece, la sala queda en pausa y sale del lobby', async ({ persona }) => {
-  const [ana, beto, caro] = [await persona(), await persona(), await persona()];
+  const [ana, beto, caro] = [await persona({ sinInterceptar: true }), await persona(), await persona()];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');
   await enSala(beto);
   await irAlLobby(caro);
   await expect(caro.getByText('Los viernes')).toBeVisible();
-  await ana.close();
+  // Como cuando el sistema mata la pestaña: no le da tiempo a despedirse.
+  const cdp = await ana.context().newCDPSession(ana);
+  void cdp.send('Page.crash').catch(() => {});
   await expect(beto.getByText('Ana salió un momento. La sala espera:')).toBeVisible({ timeout: 40_000 });
   await expect(boton(beto, 'Salir')).toBeVisible();
   await expect(caro.getByText('Los viernes')).toHaveCount(0);

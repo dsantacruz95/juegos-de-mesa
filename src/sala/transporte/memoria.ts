@@ -128,6 +128,7 @@ export class RedMemoria {
     const sala: Sala = { equipo, alConectar: null, alSenal: null, vetados: new Set(), caida: null };
     this.salas.set(codigo, sala);
     return {
+      marcarCierre: () => {},
       alConectar: (f) => (sala.alConectar = f),
       alCambiarSenal: (f) => (sala.alSenal = f),
       vetar: (identidad) => {

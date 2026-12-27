@@ -5,8 +5,11 @@ const LOCALES = new Set(['127.0.0.1', 'localhost']);
 const BASE = 'http://127.0.0.1:9000';
 const NS = 'demo-zas-default-rtdb';
 
-/** `disco3d` obliga a usar la escena 3D también en GitHub. */
-type Persona = (opciones?: BrowserContextOptions & { disco3d?: boolean }) => Promise<Page>;
+/**
+ * `disco3d` obliga a usar la escena 3D también en GitHub. Con `sinInterceptar`, sus WebSocket son los del navegador:
+ * interceptados, lo que envía una página al irse se pierde.
+ */
+type Persona = (opciones?: BrowserContextOptions & { disco3d?: boolean; sinInterceptar?: boolean }) => Promise<Page>;
 
 /** Sin tarjeta gráfica, varias personas en 3D agotan el procesador y los turnos se pasan antes de jugar. */
 const LIGERO = !!process.env.GITHUB_ACTIONS;
@@ -26,7 +29,7 @@ export const test = base.extend<{ persona: Persona }>({
     const contextos: BrowserContext[] = [];
     const fuera: string[] = [];
     const errores: string[] = [];
-    await usar(async ({ disco3d = !LIGERO, ...opciones } = {}) => {
+    await usar(async ({ disco3d = !LIGERO, sinInterceptar, ...opciones } = {}) => {
       const contexto = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, ...opciones });
       contextos.push(contexto);
       if (!disco3d) await contexto.addInitScript(quitarWebgl);
@@ -38,13 +41,16 @@ export const test = base.extend<{ persona: Persona }>({
           return ruta.abort();
         },
       );
-      await contexto.routeWebSocket(
-        (url) => !LOCALES.has(url.hostname),
-        (ws) => {
-          fuera.push(ws.url());
-          void ws.close();
-        },
-      );
+      // Sin esta, queda la barrera del propio Chrome, que no resuelve nombres de fuera.
+      if (!sinInterceptar) {
+        await contexto.routeWebSocket(
+          (url) => !LOCALES.has(url.hostname),
+          (ws) => {
+            fuera.push(ws.url());
+            void ws.close();
+          },
+        );
+      }
       contexto.on('page', (p) => p.on('pageerror', (e) => errores.push(e.message)));
       return contexto.newPage();
     });

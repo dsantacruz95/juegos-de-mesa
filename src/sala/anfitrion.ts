@@ -64,8 +64,7 @@ const zas = (categorias: readonly string[]): JuegoDeSala<TiposZas> => ({
   deAnfitrion: MensajeAnfitrion,
   crear: () => crearEstado(categorias),
   aplicar: (e, a, c) => aplicar(e, a as Accion, c),
-  // Sin tocar `revisado`: al seguir, toda la espera cuenta como un hueco y los plazos se corren.
-  avanzar: (e, { ahora, sinRed }) => (sinRed ? e : avanzar(e, ahora)),
+  avanzar: (e, { ahora, sinRed }) => avanzar(e, ahora, sinRed),
   // En ¡Zas! no hay nada oculto: todos reciben lo mismo.
   vista: (e, sala) => ({ ...sala, jugadores: e.jugadores, partida: e.partida, sucesos: e.sucesos }),
   diferencia,

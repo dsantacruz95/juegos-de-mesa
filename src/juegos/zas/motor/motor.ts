@@ -50,19 +50,29 @@ export function crearEstado(categorias: readonly string[]): EstadoJuego {
   };
 }
 
-export function aplicar(estado: EstadoJuego, accion: Accion, { ahora, azar }: Contexto): Resultado {
-  const nuevo = avanzar(estado, ahora);
+export function aplicar(estado: EstadoJuego, accion: Accion, { ahora, azar, sinRed = false }: Contexto): Resultado {
+  const nuevo = avanzar(estado, ahora, sinRed);
   const e = structuredClone(nuevo);
-  const negado = ejecutar(e, accion, ahora, azar);
+  const negado = ejecutar(e, accion, ahora, azar, sinRed);
   if (negado) return { estado: nuevo, negado };
   e.version++;
   return { estado: e, negado: null };
 }
 
 /** Aplica todo lo que venció hasta `ahora`. Debe llamarse al menos cada `HUECO_MS`. */
-export function avanzar(estado: EstadoJuego, ahora: number): EstadoJuego {
+export function avanzar(estado: EstadoJuego, ahora: number, sinRed = false): EstadoJuego {
   const hueco = estado.privado.revisado === null ? 0 : ahora - estado.privado.revisado;
-  const dormido = hueco > HUECO_MS && estado.partida !== null && estado.partida.fase !== 'finPartida';
+  const enJuego = estado.partida !== null && estado.partida.fase !== 'finPartida';
+  if (sinRed) {
+    // Detenido: los plazos se corren por todo el hueco, por corto que sea, y nada vence.
+    if (!enJuego || hueco === 0) return { ...estado, privado: { ...estado.privado, revisado: ahora } };
+    const e = structuredClone(estado);
+    e.privado.revisado = ahora;
+    // Sin subir la versión: la sala decide cada cuánto repartirlo.
+    correr(e.partida!, hueco);
+    return e;
+  }
+  const dormido = hueco > HUECO_MS && enJuego;
   const proximo = proximoVencimiento(estado);
   // Sin nada que mover no hace falta copiar el estado: nadie lo modifica en sitio.
   if (!dormido && (proximo === null || ahora < proximo)) {
@@ -105,20 +115,26 @@ export function siguienteVivo(orden: readonly string[], vivos: readonly string[]
 
 // --- Acciones ---
 
-function ejecutar(e: EstadoJuego, accion: Accion, ahora: number, azar: () => number): Resultado['negado'] {
+function ejecutar(
+  e: EstadoJuego,
+  accion: Accion,
+  ahora: number,
+  azar: () => number,
+  sinRed: boolean,
+): Resultado['negado'] {
   switch (accion.tipo) {
     case 'unir': {
       if (e.jugadores.length >= MAX_JUGADORES) return 'sala_llena';
       if (buscar(e, accion.jugadorId)) return 'no_existe';
       e.jugadores.push({ id: accion.jugadorId, apodo: accion.apodo, puntos: 0, conectado: true });
-      revisarConexiones(e, ahora);
+      revisarConexiones(e, ahora, sinRed);
       return null;
     }
     case 'conexion': {
       const jugador = buscar(e, accion.jugadorId);
       if (!jugador) return 'no_existe';
       jugador.conectado = accion.conectado;
-      revisarConexiones(e, ahora);
+      revisarConexiones(e, ahora, sinRed);
       return null;
     }
     case 'salir': {
@@ -130,11 +146,11 @@ function ejecutar(e: EstadoJuego, accion: Accion, ahora: number, azar: () => num
       } else {
         jugador.conectado = false;
       }
-      revisarConexiones(e, ahora);
+      revisarConexiones(e, ahora, sinRed);
       return null;
     }
     case 'expulsar':
-      return expulsar(e, accion.jugadorId, ahora);
+      return expulsar(e, accion.jugadorId, ahora, sinRed);
     case 'iniciar': {
       if (e.partida && e.partida.fase !== 'finPartida') return 'en_curso';
       const conectados = e.jugadores.filter((j) => j.conectado).map((j) => j.id);
@@ -164,7 +180,7 @@ function ejecutar(e: EstadoJuego, accion: Accion, ahora: number, azar: () => num
       if (p.votacion.votaron.includes(accion.jugadorId)) return 'ya_votaste';
       p.votacion.votaron.push(accion.jugadorId);
       e.privado.votos.push({ jugadorId: accion.jugadorId, vale: accion.vale });
-      revisarVotacion(e, ahora);
+      revisarVotacion(e, ahora, sinRed);
       return null;
     }
   }
@@ -223,7 +239,7 @@ function impugnar(e: EstadoJuego, jugadorId: string, jugadaId: number, ahora: nu
   return null;
 }
 
-function expulsar(e: EstadoJuego, jugadorId: string, ahora: number): Resultado['negado'] {
+function expulsar(e: EstadoJuego, jugadorId: string, ahora: number, sinRed: boolean): Resultado['negado'] {
   const jugador = buscar(e, jugadorId);
   if (!jugador) return 'no_existe';
   e.jugadores.splice(e.jugadores.indexOf(jugador), 1);
@@ -243,7 +259,7 @@ function expulsar(e: EstadoJuego, jugadorId: string, ahora: number): Resultado['
       continuar(e, ahora);
     }
   }
-  revisarConexiones(e, ahora);
+  revisarConexiones(e, ahora, sinRed);
   return null;
 }
 
@@ -449,9 +465,10 @@ function nuevaRonda(e: EstadoJuego, ronda: number, orden: string[], primero: str
 
 // --- Votación ---
 
-function revisarVotacion(e: EstadoJuego, ahora: number): void {
+function revisarVotacion(e: EstadoJuego, ahora: number, sinRed: boolean): void {
   const p = e.partida;
-  if (!p?.votacion || p.pausaDesde !== null) return;
+  // Detenido, los que aún no vuelven parecen ausentes: su voto se espera.
+  if (!p?.votacion || p.pausaDesde !== null || sinRed) return;
   const autor = p.jugadas.find((j) => j.id === p.votacion!.jugadaId)!.autorId;
   const esperados = e.jugadores.filter((j) => j.conectado && j.id !== autor && p.orden.includes(j.id));
   // Sin votantes conectados la votación espera a su límite.
@@ -524,7 +541,7 @@ function resolverVotacion(e: EstadoJuego, ahora: number): void {
 // --- Conexiones ---
 
 /** Con menos de dos conectados se congela todo; al volver alguien, se reanuda. */
-function revisarConexiones(e: EstadoJuego, ahora: number): void {
+function revisarConexiones(e: EstadoJuego, ahora: number, sinRed: boolean): void {
   const p = e.partida;
   if (!p || p.fase === 'finPartida') return;
   const conectados = e.jugadores.filter((j) => j.conectado).length;
@@ -537,7 +554,7 @@ function revisarConexiones(e: EstadoJuego, ahora: number): void {
     correr(p, detenido);
     p.pausaDesde = null;
   }
-  revisarVotacion(e, ahora);
+  revisarVotacion(e, ahora, sinRed);
 }
 
 // --- Utilidades ---

@@ -23,7 +23,7 @@ const leer = (dato: object) =>
 
 describe('anuncio de cada juego', () => {
   it('el de ¡Zas! no lleva juego y el de BICHOS viaja como j', () => {
-    expect(aValor(anuncioDe({ ...estado, jugadores: [1] })!)).toEqual({ t: 'Los viernes', u: 'PE', n: 1, e: 'esperando', k: false });
+    expect(aValor(anuncioDe({ ...estado, jugadores: [{ conectado: true }] })!)).toEqual({ t: 'Los viernes', u: 'PE', n: 1, e: 'esperando', k: false });
     expect(anuncioDe(estado)).not.toHaveProperty('juego');
     expect(aValor(anuncioDe(estado, 'bichos')!)).toMatchObject({ n: 0, j: 'bichos' });
   });

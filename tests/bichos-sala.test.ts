@@ -261,9 +261,12 @@ describe('turnos por la red', () => {
     tablero.iniciar();
     await pasar(10_000);
     const { turno } = motorDe(tablero).partida!;
+    const quedaba = turno!.limite! - Date.now();
     red.cambiarSenal(tablero.codigo, false);
     await pasar(90_000);
-    expect(motorDe(tablero).partida!.turno).toEqual(turno);
+    // El límite avanza con el reloj: lo que queda no cambia.
+    expect(motorDe(tablero).partida!.turno!.id).toBe(turno!.id);
+    expect(Math.abs(motorDe(tablero).partida!.turno!.limite! - Date.now() - quedaba)).toBeLessThan(600);
     red.cambiarSenal(tablero.codigo, true);
     await pasar(1_000);
     const despues = motorDe(tablero).partida!.turno!;

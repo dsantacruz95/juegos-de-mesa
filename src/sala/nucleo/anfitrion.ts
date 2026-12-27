@@ -34,6 +34,8 @@ export const SIN_ASIENTO_MS = 60_000;
 export const LIBERAR_ASIENTO_MS = 30_000;
 /** Al volver el anfitrión, lo que el juego espera quieto a los demás. */
 export const REGRESO_MS = 15_000;
+/** Mientras espera, cada cuánto corre y reparte los límites: basta para que los relojes se vean quietos. */
+export const CADA_ESPERA_MS = 500;
 export const MAX_SIN_ASIENTO = 6;
 export const MAX_SIN_ASIENTO_POR_IDENTIDAD = 2;
 /** Varias pestañas de un navegador comparten identidad, pero una sola no puede llenar la sala. */
@@ -166,6 +168,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private readonly faltan = new Set<string>();
   private faltanHasta = 0;
   private sinSenalDesde = 0;
+  /** Hasta dónde están corridos los límites de un juego detenido. */
+  private quietoEn = 0;
 
   constructor(
     private readonly juego: JuegoDeSala<T>,
@@ -184,8 +188,12 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     anfitrionaje.alConectar((enlace) => this.conectar(enlace));
     anfitrionaje.alCambiarSenal((activa) => {
       this.senalActiva = activa;
-      if (activa) this.esperarRegreso(this.fecha() - this.sinSenalDesde);
-      else {
+      if (activa) {
+        const ausencia = this.fecha() - this.sinSenalDesde;
+        if (ausencia > GUARDAR_MS) return this.terminar('suspendida');
+        this.descontarAusencia(ausencia);
+        this.esperarRegreso(ausencia);
+      } else {
         this.sinSenalDesde = this.fecha();
         this.anotarFaltan();
       }
@@ -198,6 +206,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   // --- Acciones locales: no existen como mensajes, nadie puede pedirlas por la red ---
 
   iniciar() {
+    // Empezar es no esperar a nadie de la partida anterior.
+    this.faltan.clear();
     return this.ejecutarLocal({ tipo: 'iniciar' });
   }
 
@@ -239,6 +249,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
   /** Reanuda el juego sin esperar a los que faltan. */
   seguir(): void {
+    this.correrEspera();
     this.faltan.clear();
     this.cambios++;
     this.publicar();
@@ -265,9 +276,9 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     };
   }
 
-  /** La hora con la que se comparan los límites del estado. */
+  /** La hora con la que se comparan los límites del estado. Con gente por volver, se queda quieta. */
   tiempoAnfitrion(): number {
-    return this.ahora();
+    return this.faltan.size ? this.quietoEn : this.ahora();
   }
 
   observar(f: (vista: VistaDeSala<T['vista']>) => void): () => void {
@@ -299,7 +310,10 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
   private anotarFaltan(): void {
     // Un plazo de una ausencia anterior no vale para esta.
-    if (!this.faltan.size) this.faltanHasta = 0;
+    if (!this.faltan.size) {
+      this.faltanHasta = 0;
+      this.quietoEn = this.ahora();
+    }
     for (const [id, asiento] of this.asientos) if (asiento.conexion) this.faltan.add(id);
   }
 
@@ -309,7 +323,28 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   }
 
   private llego(jugadorId: string): void {
-    if (this.faltan.delete(jugadorId)) this.cambios++;
+    if (!this.faltan.has(jugadorId)) return;
+    // Con el último se sigue: los límites se corren hasta este instante.
+    if (this.faltan.size === 1) this.correrEspera();
+    this.faltan.delete(jugadorId);
+    this.cambios++;
+  }
+
+  /** Con el juego detenido, los límites avanzan junto con el reloj. */
+  private correrEspera(): void {
+    const antes = this.motor.partida;
+    this.motor = this.juego.avanzar(this.motor, { ...this.contexto(), sinRed: true });
+    this.quietoEn = this.ahora();
+    if (this.motor.partida !== antes) this.cambios++;
+  }
+
+  /** La ausencia del anfitrión no cuenta como ausencia de quienes ocupan un asiento. */
+  private descontarAusencia(ms: number): void {
+    const ahora = this.ahora();
+    for (const [id, asiento] of this.asientos) {
+      if (asiento.desconectadoDesde === null) continue;
+      asiento.desconectadoDesde = this.faltan.has(id) ? ahora : Math.min(ahora, asiento.desconectadoDesde + ms);
+    }
   }
 
   private actuar(accion: AccionDeSala | (T['accion'] & { jugadorId: string })) {
@@ -589,7 +624,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     if (this.terminada) return;
     const fecha = this.fecha();
     const ausencia = fecha - this.ultimaFecha;
-    if (ausencia > GUARDAR_MS) return this.terminar('suspendida');
+    const sinSenal = this.senalActiva ? 0 : fecha - this.sinSenalDesde;
+    if (ausencia > GUARDAR_MS || sinSenal > GUARDAR_MS) return this.terminar('suspendida');
     this.ultimaFecha = fecha;
     if (ausencia > SILENCIO_MS) {
       this.anotarFaltan();
@@ -610,10 +646,12 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     }
 
     if (this.faltan.size && this.senalActiva && ahora >= this.faltanHasta) {
+      this.correrEspera();
       this.faltan.clear();
       this.cambios++;
     }
-    this.motor = this.juego.avanzar(this.motor, this.contexto());
+    if (this.senalActiva && !this.faltan.size) this.motor = this.juego.avanzar(this.motor, this.contexto());
+    else if (ahora - this.quietoEn >= CADA_ESPERA_MS) this.correrEspera();
     this.publicar();
   }
 
@@ -630,7 +668,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       if (vencida) this.cerrarConexion(conexion);
     }
 
-    while (this.liberarAsiento(ESPERA_MS));
+    // Sin señal no se sabe quién sigue ahí.
+    if (this.senalActiva) while (this.liberarAsiento(ESPERA_MS));
     this.publicar();
   }
 
@@ -667,6 +706,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     if (this.terminada) return;
     this.terminada = motivo;
     this.detenerPulso();
+    this.anfitrionaje.marcarCierre();
     for (const conexion of this.conexiones) {
       conexion.cerrada = true;
       if (admitida(conexion)) this.enviar(conexion, { tipo: 'fin', motivo: 'anfitrion_salio' });

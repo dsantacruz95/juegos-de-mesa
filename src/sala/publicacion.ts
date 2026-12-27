@@ -4,18 +4,23 @@ import type { VistaDeSala } from './nucleo/anfitrion';
 import type { DatosDeSala } from './nucleo/juego';
 
 /** Lo que se anuncia de la sala, sea cual sea su juego. */
-type SalaAnunciable = DatosDeSala & { jugadores: readonly unknown[]; partida: { fase: string } | null };
+type SalaAnunciable = DatosDeSala & {
+  jugadores: readonly { conectado: boolean }[];
+  partida: { fase: string } | null;
+};
 
 /** Null si la sala no debe verse: oculta por elección o con la entrada cerrada. */
 export function anuncioDe(estado: SalaAnunciable, juego?: AnuncioSala['juego']): AnuncioSala | null {
   if (!estado.enLobby || !estado.entradaAbierta) return null;
   const { codigo, titulo, ubicacion, conClave, partida } = estado;
+  const jugando = !!partida && partida.fase !== 'finPartida';
   return {
     codigo,
     titulo,
     ubicacion,
-    jugadores: estado.jugadores.length,
-    fase: partida && partida.fase !== 'finPartida' ? 'jugando' : 'esperando',
+    // Fuera de una partida, el asiento de quien se fue se cede a quien llegue: no llena la sala.
+    jugadores: estado.jugadores.filter((j) => jugando || j.conectado).length,
+    fase: jugando ? 'jugando' : 'esperando',
     conClave,
     ...(juego && { juego }),
   };

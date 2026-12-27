@@ -9,6 +9,7 @@ import { Salio } from './Ausencia';
 import { Aviso } from './Aviso';
 import estilos from './Formulario.module.css';
 import type { Avisos, MesaDeSala, TiposDeSala } from './mesa';
+import { recuperarConexion, soltarConexion } from './servicios';
 import { FALLOS, FINES, rechazos } from './textos';
 import { Titulo } from './Titulo';
 
@@ -69,6 +70,13 @@ export function SalaAjena<T extends TiposDeSala, J>({
   useEffect(() => {
     if (fin === 'expulsado' || fin === 'anfitrion_salio') olvidarAsiento(codigo);
   }, [fin, codigo]);
+  // Ya no se reintenta solo: la conexión se suelta hasta que la persona salga de este aviso.
+  const rendido = fin === 'sin_respuesta';
+  useEffect(() => {
+    if (!rendido) return;
+    soltarConexion();
+    return recuperarConexion;
+  }, [rendido]);
 
   const acciones = useMemo(
     () => ({

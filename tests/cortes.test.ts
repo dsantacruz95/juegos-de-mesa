@@ -78,6 +78,13 @@ it('si la base no contesta sin llegar a cortarse, se insiste', async () => {
   expect(senal).toEqual([false, true]);
 });
 
+it('si el servidor nota tarde un corte viejo, la señal baja antes de recuperar la sala', async () => {
+  const senal = await sala();
+  base.oyentes.get('salas/AAAAAA/caida')!({ val: () => 1, exists: () => true });
+  await vi.advanceTimersByTimeAsync(100);
+  expect(senal).toEqual([false, true]);
+});
+
 it('crear la sala no se queda esperando para siempre', async () => {
   base.colgada = true;
   const resultado = abrir().then(
