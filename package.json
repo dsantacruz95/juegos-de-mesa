@@ -16,7 +16,10 @@
     "dev:emulador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vite --mode emulador --host 127.0.0.1\"",
     "test:mesa": "playwright test -c tests/mesa/playwright.config.ts",
     "test:impostor": "playwright test -c tests/impostor/playwright.config.ts",
-    "test:bingo": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bingo/playwright.config.ts && playwright test -c tests/bingo/banco.config.ts && playwright test -c tests/bingo/salas.config.ts\"",
+    "test:bingo": "npm run test:bingo-escena && npm run test:bingo-banco && npm run test:bingo-salas",
+    "test:bingo-escena": "playwright test -c tests/bingo/playwright.config.ts",
+    "test:bingo-banco": "playwright test -c tests/bingo/banco.config.ts",
+    "test:bingo-salas": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bingo/salas.config.ts\"",
     "test:bichos": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bichos/playwright.config.ts\"",
     "test:navegador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test\""
   },

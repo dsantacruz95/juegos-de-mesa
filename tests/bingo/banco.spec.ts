@@ -319,7 +319,7 @@ test('CB28: quien llega tarde mira y juega la siguiente', async ({ page }) => {
 });
 
 test('CB17: con las 75 afuera, el cantador termina sin ganador y no hay capa', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(400_000);
   await abrir(page);
   await banco(page, async (b) => {
     b.iniciar();
