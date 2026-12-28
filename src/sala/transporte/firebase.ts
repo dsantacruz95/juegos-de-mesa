@@ -282,7 +282,7 @@ async function guardada({ db, uid }: Sesion): Promise<SalaGuardada | null> {
   const sala = await leerSala(db, codigo);
   if (sala?.anfitrion !== uid) return null;
   if (terminada(db, sala)) {
-    await remove(ref(db, `guardadas/${codigo}`)).catch(ignorar);
+    await Promise.all([`guardadas/${codigo}`, `lobby/${codigo}`].map((ruta) => remove(ref(db, ruta)).catch(ignorar)));
     return null;
   }
   // Sin copia de esta sala no hay nada que retomar, y las reglas tampoco dejan leerla.
@@ -363,7 +363,14 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
   };
 
   const preparar = async () => {
+    const anterior = get(ref(db, `limites/${uid}/sala/c`));
     await crearSala(sesion, codigo, mando);
+    // La sala que esta cuenta dejó sin cerrar no sigue en el lobby junto a la nueva.
+    anterior
+      .then(async (c) => {
+        if (c.exists() && c.val() !== codigo) await remove(ref(db, `lobby/${c.val()}`));
+      })
+      .catch(ignorar);
     creada = (await get(ref(db, `salas/${codigo}/creada`))).val() as number;
     // Restos de una sala anterior con el mismo código.
     const restos = { [`lobby/${codigo}`]: null, [`vetados/${codigo}`]: null, [`guardadas/${codigo}`]: null };

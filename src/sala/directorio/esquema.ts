@@ -29,8 +29,15 @@ export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego }: 
   return { t: titulo, u: ubicacion, n: jugadores, e: fase, k: conClave, ...(juego && { j: juego }) };
 }
 
-/** Lo que se puede pintar, con la más reciente primero; lo inválido o sin renovar se descarta. */
-export function leerAnuncios(valor: unknown, ahora: number): AnuncioSala[] {
+/** De `salas`, si está sin quien la dirija o si terminó. */
+export type EstadoDeSala = 'activa' | 'pausa' | 'cerrada';
+
+/** Lo que se puede pintar, con la más reciente primero; lo inválido, sin renovar o cerrado se descarta. */
+export function leerAnuncios(
+  valor: unknown,
+  ahora: number,
+  estadoDe: (codigo: string) => EstadoDeSala = () => 'activa',
+): AnuncioSala[] {
   if (typeof valor !== 'object' || valor === null) return [];
   return Object.entries(valor)
     .slice(-MAX_ANUNCIOS)
@@ -41,8 +48,11 @@ export function leerAnuncios(valor: unknown, ahora: number): AnuncioSala[] {
       const { t, u, n, e, k, ts } = leido.output;
       const titulo = limpiarTexto(t);
       if (!titulo || largo(titulo) > 30 || ahora - ts > CADUCA_MS) return [];
+      const estado = estadoDe(codigo);
+      if (estado === 'cerrada') return [];
       const juego = 'j' in leido.output ? leido.output.j : undefined;
-      return [{ ts, sala: { codigo, titulo, ubicacion: u, jugadores: n, fase: e, conClave: k, ...(juego && { juego }) } }];
+      const extra = { ...(juego && { juego }), ...(estado === 'pausa' && { enPausa: true as const }) };
+      return [{ ts, sala: { codigo, titulo, ubicacion: u, jugadores: n, fase: e, conClave: k, ...extra } }];
     })
     .sort((a, b) => b.ts - a.ts)
     .map(({ sala }) => sala);

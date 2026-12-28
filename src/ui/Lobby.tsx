@@ -122,9 +122,10 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
           {mostradas.map((sala) => {
             const { nombre, cupo } = juegoDe(sala.juego ?? 'zas');
             const llena = sala.jugadores >= cupo;
-            const estado = llena ? 'Llena' : sala.fase === 'esperando' ? 'Esperando' : 'Jugando';
+            const estado = llena ? 'Llena' : sala.enPausa ? 'En pausa' : sala.fase === 'esperando' ? 'Esperando' : 'Jugando';
+            const aspecto = llena ? estilos.llena : sala.enPausa ? estilos.pausa : estilos[sala.fase];
             return (
-              <li key={sala.codigo} data-juego={sala.juego} className={`${estilos.fila} ${llena ? estilos.llena : estilos[sala.fase]}`}>
+              <li key={sala.codigo} data-juego={sala.juego} className={`${estilos.fila} ${aspecto}`}>
                 <button type="button" className={estilos.sala} disabled={llena} onClick={() => entrar(sala)}>
                   <span className={estilos.nombre}>{sala.titulo}</span>
                   <span className={estilos.datos}>
