@@ -23,6 +23,22 @@ const estado = {
 const leer = (dato: object) =>
   leerAnuncios({ ABCDEF: { t: 'Sala', u: 'PE', e: 'esperando', k: false, ts: 1, ...dato } }, 1);
 
+describe('sala sin quien la dirija', () => {
+  const dato = { ABCDEF: { t: 'Sala', u: 'PE', n: 2, e: 'esperando', k: false, ts: 1 } };
+
+  it('en pausa sigue en la lista y lo dice; cerrada, no sale', () => {
+    expect(leerAnuncios(dato, 1)[0]).not.toHaveProperty('enPausa');
+    expect(leerAnuncios(dato, 1, () => 'pausa')).toEqual([expect.objectContaining({ codigo: 'ABCDEF', enPausa: true })]);
+    expect(leerAnuncios(dato, 1, () => 'cerrada')).toEqual([]);
+  });
+
+  it('va detrás de las que esperan con alguien al mando', () => {
+    const sala = { ubicacion: 'PE' as const, jugadores: 2, fase: 'esperando' as const };
+    const orden = ordenarSalas([{ ...sala, id: 'pausa', enPausa: true }, { ...sala, id: 'activa' }], 'PE');
+    expect(orden.map((s) => s.id)).toEqual(['activa', 'pausa']);
+  });
+});
+
 describe('anuncio de cada juego', () => {
   it('el de ¡Zas! no lleva juego y el de BICHOS viaja como j', () => {
     expect(aValor(anuncioDe({ ...estado, jugadores: [{ conectado: true }] })!)).toEqual({ t: 'Los viernes', u: 'PE', n: 1, e: 'esperando', k: false });

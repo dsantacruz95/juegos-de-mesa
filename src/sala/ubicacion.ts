@@ -112,6 +112,7 @@ interface SalaOrdenable {
   ubicacion: Ubicacion;
   jugadores: number;
   fase: 'esperando' | 'jugando';
+  enPausa?: boolean;
 }
 
 /**
@@ -128,6 +129,6 @@ export function ordenarSalas<T extends SalaOrdenable>(
     if (mia !== 'nd' && s.ubicacion === mia) return 0;
     return continente !== null && continenteDe(s.ubicacion) === continente ? 1 : 2;
   };
-  const estado = (s: T) => (s.jugadores >= cupoDe(s) ? 2 : s.fase === 'esperando' ? 0 : 1);
+  const estado = (s: T) => (s.jugadores >= cupoDe(s) ? 2 : s.fase === 'esperando' && !s.enPausa ? 0 : 1);
   return [...salas].sort((a, b) => cercania(a) - cercania(b) || estado(a) - estado(b));
 }

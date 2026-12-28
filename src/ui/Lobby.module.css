@@ -98,6 +98,15 @@
   border-style: dashed;
 }
 
+.fila.pausa {
+  border-color: var(--neon-ambar);
+  box-shadow: none;
+}
+
+.pausa .estado {
+  color: var(--neon-ambar);
+}
+
 .fila button {
   border: 0;
   background: transparent;

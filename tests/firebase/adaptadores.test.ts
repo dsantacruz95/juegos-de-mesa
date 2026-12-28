@@ -232,15 +232,67 @@ it('el lobby publica, frena los cambios seguidos, retira y oculta lo no confiabl
   sala.anfitrionaje.cerrar();
 });
 
-it('el anuncio desaparece si el anfitrión cae y vuelve al recuperarse', async () => {
+it('si el anfitrión cae, la sala sigue en el lobby en pausa hasta que vuelve', async () => {
+  const sala = await abrirSala('AAAAAA');
+  const visita = await nuevaSesion();
+  let salas: AnuncioSala[] = [];
+  const dejar = crearDirectorioFirebase(async () => visita).observar((s) => (salas = s));
+  const publicacion = crearDirectorioFirebase(async () => sala.sesion).publicar(anuncio);
+  await hasta(() => salas.length === 1, 'publicado');
+  goOffline(sala.sesion.db);
+  await hasta(() => salas[0]?.enPausa === true, 'en pausa');
+  expect(salas).toEqual([{ ...anuncio, enPausa: true }]);
+  goOnline(sala.sesion.db);
+  await hasta(() => salas.length === 1 && !salas[0]!.enPausa, 'vuelve');
+  publicacion.retirar();
+  sala.anfitrionaje.cerrar();
+  await hasta(() => salas.length === 0, 'se cierra');
+  dejar();
+});
+
+it('en pausa caduca como cualquiera, y si venció la repone quien vuelve', async () => {
+  const sala = await abrirSala('AAAAAA');
+  const visita = await nuevaSesion();
+  let salas: AnuncioSala[] = [];
+  const dejar = crearDirectorioFirebase(async () => visita).observar((s) => (salas = s));
+  const publicacion = crearDirectorioFirebase(async () => sala.sesion).publicar(anuncio);
+  await hasta(() => salas.length === 1, 'publicado');
+  goOffline(sala.sesion.db);
+  await hasta(() => salas[0]?.enPausa === true, 'en pausa');
+  await admin('lobby/AAAAAA/ts', 'PUT', Date.now() - 301_000);
+  await hasta(() => salas.length === 0, 'caduca');
+  goOnline(sala.sesion.db);
+  await hasta(() => salas.length === 1 && !salas[0]!.enPausa, 'vuelve', 10_000);
+  publicacion.retirar();
+  sala.anfitrionaje.cerrar();
+  dejar();
+});
+
+it('una sala terminada sin conexión no queda en pausa: desaparece', async () => {
+  const sala = await abrirSala('AAAAAA');
+  const visita = await nuevaSesion();
+  let salas: AnuncioSala[] = [];
+  const dejar = crearDirectorioFirebase(async () => visita).observar((s) => (salas = s));
+  const publicacion = crearDirectorioFirebase(async () => sala.sesion).publicar(anuncio);
+  await hasta(() => salas.length === 1, 'publicado');
+  publicacion.abandonar();
+  sala.anfitrionaje.marcarCierre();
+  await dormir(300);
+  goOffline(sala.sesion.db);
+  await hasta(() => salas.length === 0, 'desaparece');
+  dejar();
+});
+
+it('crear otra sala quita del lobby la que se dejó sin cerrar', async () => {
   const sala = await abrirSala('AAAAAA');
   const publicacion = crearDirectorioFirebase(async () => sala.sesion).publicar(anuncio);
   await hasta(async () => (await admin('lobby/AAAAAA')) !== null, 'publicado');
-  goOffline(sala.sesion.db);
-  await hasta(async () => (await admin('lobby/AAAAAA')) === null, 'se borra solo');
-  goOnline(sala.sesion.db);
-  await hasta(async () => (await admin('lobby/AAAAAA')) !== null, 'vuelve');
-  publicacion.retirar();
+  // La página se fue sin despedirse, y pasado el límite entre salas la misma cuenta abre otra.
+  publicacion.abandonar();
+  await admin(`limites/${sala.sesion.uid}/sala/t`, 'PUT', Date.now() - 60_000);
+  const nueva = await transporte(sala.sesion).abrir('BBBBBB');
+  await hasta(async () => (await admin('lobby/AAAAAA')) === null, 'se retira la anterior');
+  nueva.cerrar();
   sala.anfitrionaje.cerrar();
 });
 
@@ -298,11 +350,11 @@ it('el lobby reintenta si al principio no hay sesión', async () => {
   dejar();
 });
 
-it('el anuncio vuelve si el servidor nota tarde un corte y lo borra', async () => {
+it('el anuncio se repone al levantarse la sala, aunque alguien lo haya borrado', async () => {
   const sala = await abrirSala('AAAAAA');
   const publicacion = crearDirectorioFirebase(async () => sala.sesion).publicar(anuncio);
   await hasta(async () => (await admin('lobby/AAAAAA')) !== null, 'publicado');
-  // Lo mismo que hacen las limpiezas del enlace viejo, con la sala ya reconectada.
+  // El servidor nota tarde un corte viejo, con la sala ya reconectada.
   await admin('', 'PATCH', { 'salas/AAAAAA/caida': Date.now(), 'lobby/AAAAAA': null });
   await hasta(async () => (await admin('salas/AAAAAA/caida')) === null, 'la sala se recupera');
   await hasta(async () => (await admin('lobby/AAAAAA')) !== null, 'vuelve el anuncio', 10_000);

@@ -147,7 +147,7 @@ test('si quien creó la sala sale, todos lo saben', async ({ persona }) => {
   await expect(beto.getByText('Todavía no hay salas')).toBeVisible();
 });
 
-test('si la pestaña del anfitrión desaparece, la sala queda en pausa y sale del lobby', async ({ persona }) => {
+test('si la pestaña del anfitrión desaparece, la sala sigue en el lobby, en pausa', async ({ persona }) => {
   const [ana, beto, caro] = [await persona({ sinInterceptar: true }), await persona(), await persona()];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');
@@ -159,7 +159,12 @@ test('si la pestaña del anfitrión desaparece, la sala queda en pausa y sale de
   void cdp.send('Page.crash').catch(() => {});
   await expect(beto.getByText('Ana salió un momento. La sala espera:')).toBeVisible({ timeout: 40_000 });
   await expect(boton(beto, 'Salir')).toBeVisible();
-  await expect(caro.getByText('Los viernes')).toHaveCount(0);
+  const fila = caro.getByRole('button', { name: /^Los viernes/ });
+  await expect(fila).toContainText('En pausa');
+  await fila.click();
+  await caro.getByLabel('Tu apodo').fill('Caro');
+  await boton(caro, 'Entrar').click();
+  await expect(caro.getByRole('alert')).toContainText('Entrarás en cuanto vuelva');
 });
 
 test('con el servicio caído se avisa y nada se queda cargando', async ({ persona }) => {
