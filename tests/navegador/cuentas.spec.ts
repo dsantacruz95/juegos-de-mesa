@@ -16,6 +16,12 @@ async function matar(p: Page) {
   void cdp.send('Page.crash').catch(() => {});
 }
 
+/** Hasta que el servidor nota que se fue, la sala figura abierta: con una máquina lenta tarda. */
+const notarQueSeFue = (codigo: string) =>
+  expect
+    .poll(async () => (await fetch(`http://127.0.0.1:9000/salas/${codigo}/caida.json?ns=demo-zas-default-rtdb`, { headers: { Authorization: 'Bearer owner' } })).json())
+    .not.toBeNull();
+
 const ver = (p: Page, estado: 'hidden' | 'visible') =>
   p.evaluate((e) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => e });
@@ -218,9 +224,7 @@ test('cerrar el navegador a media partida y retomar 40 minutos después, desde o
   await beto.close();
   await expect(ana.getByText('Falta gente. La esperamos', { exact: false })).toBeVisible();
   await matar(ana);
-  await expect
-    .poll(async () => (await fetch(`http://127.0.0.1:9000/salas/${codigo}/caida.json?ns=demo-zas-default-rtdb`, { headers: { Authorization: 'Bearer owner' } })).json())
-    .not.toBeNull();
+  await notarQueSeFue(codigo);
   await fueraDesdeHace(codigo, 40 * 60_000);
 
   const tablet = await persona({ ...quieto, cuenta: ANA });
@@ -328,8 +332,8 @@ test('la sesión cerrada en otra pestaña pide volver a entrar, avisando antes q
 test('borrar la cuenta con la entrada vieja no toca la sala hasta poder borrarla', async ({ persona }) => {
   const ana = await persona({ ...quieto, cuenta: ANA });
   const codigo = await crearSala(ana, { apodo: 'Ana' });
-  const cdp = await ana.context().newCDPSession(ana);
-  void cdp.send('Page.crash').catch(() => {});
+  await matar(ana);
+  await notarQueSeFue(codigo);
 
   const otra = await persona({ ...quieto, cuenta: ANA });
   await irAlLobby(otra);
