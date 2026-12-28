@@ -195,7 +195,9 @@ export function vaAPasar(estado: VistaBichos, yo: string, carta: CartaId, objeti
     return `Pasas ${lista(frases)}.`;
   }
   const rivales = puestos.filter((p) => p.id !== yo).map((p) => quien(p.id));
-  return `${lista(rivales)} ${rivales.length === 1 ? 'pierde' : 'pierden'} sus cartas y el turno. Vuelves a jugar tú.`;
+  // Todos los nombres no caben, y ya se sabe quiénes son.
+  const quienes = rivales.length > 2 ? 'Los demás' : lista(rivales);
+  return `${quienes} ${rivales.length === 1 ? 'pierde' : 'pierden'} sus cartas y el turno. Vuelves a jugar tú.`;
 }
 
 export const nombreDeTiempo = (segundos: Segundos) => (segundos === null ? 'Sin límite' : `${segundos} segundos`);

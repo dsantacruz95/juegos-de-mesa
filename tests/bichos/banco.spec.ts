@@ -132,7 +132,7 @@ test('Estornudo: viene propuesto y se puede cambiar antes de confirmar', async (
 test('¡Suelten todo!: dice a quién afecta, vuelve a ser mi turno y un doble toque no repite', async ({ page }) => {
   await abrir(page, 'mano=66,10,29');
   await carta(page, '¡Suelten todo!').tap();
-  await expect(barra(page)).toContainText('Ana, Beto, Caro, Dani y Eli pierden sus cartas y el turno. Vuelves a jugar tú.');
+  await expect(barra(page)).toContainText('Los demás pierden sus cartas y el turno. Vuelves a jugar tú.');
   await captura(page, '06-suelten-todo');
   await boton(page, 'Confirmar').dblclick();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('¡Tu turno!');
