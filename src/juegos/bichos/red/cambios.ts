@@ -5,8 +5,8 @@ import type { Cambio, VistaBichos } from './mensajes';
 const igual = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 function separar(vista: VistaBichos) {
-  // `segundos` no cambia mientras vive la sala.
-  const { jugadores, partida, mano, sucesos, segundos: _segundos, ...sala } = vista;
+  // `segundos` y `mazoCon` no cambian mientras vive la sala.
+  const { jugadores, partida, mano, sucesos, segundos: _segundos, mazoCon: _mazoCon, ...sala } = vista;
   return { sala, jugadores, partida, mano, sucesos };
 }
 

@@ -9,6 +9,8 @@ export interface AnuncioSala {
   conClave: boolean;
   /** Ausente es ¡Zas!, para que su anuncio no cambie. */
   juego?: 'bichos' | 'bingo';
+  /** Solo BICHOS. En el anuncio viaja como `j: 'bichosx'`. */
+  expansion?: true;
   /** Quien la dirige salió un momento. No viaja en el anuncio: se sabe por la sala. */
   enPausa?: true;
 }

@@ -1,16 +1,17 @@
 import type { CSSProperties } from 'react';
 import { cartaDe, type Carta, type CartaId, type Color } from '../motor/cartas';
 import estilos from './arte.module.css';
-import { CARAS } from './Carta';
+import { CARAS, dibujoDe, esFuerte } from './Carta';
 import { FORMAS } from './otros';
-import { NEON, TINTA } from './pincel';
+import { NEON, TINTA, type ColorArte } from './pincel';
 
 export type EstadoOrgano = 'libre' | 'infectado' | 'vacunado' | 'inmunizado';
 
 export function estadoDe(pila: readonly CartaId[]): EstadoOrgano {
   if (pila.length === 1) return 'libre';
   if (cartaDe(pila[1]!).tipo === 'bicho') return 'infectado';
-  return pila.length === 2 ? 'vacunado' : 'inmunizado';
+  // Una sola megamedicina ya inmuniza.
+  return pila.length === 2 && !esFuerte(cartaDe(pila[1]!)) ? 'vacunado' : 'inmunizado';
 }
 
 type DeColor = Extract<Carta, { color: Color }>;
@@ -47,14 +48,14 @@ export function Organo({ pila, mini, nombre, className }: Props) {
 }
 
 interface Vista {
-  color: Color;
+  color: ColorArte;
   estado: EstadoOrgano;
   encima: DeColor[];
 }
 
-const relleno = (color: Color) => (color === 'multi' ? 'url(#bx-iris)' : NEON[color]);
+const relleno = (color: ColorArte) => (color === 'multi' ? 'url(#bx-iris)' : NEON[color]);
 
-function Marca({ color, x, y, lado, tinta }: { color: Color; x: number; y: number; lado: number; tinta?: boolean }) {
+function Marca({ color, x, y, lado, tinta }: { color: ColorArte; x: number; y: number; lado: number; tinta?: boolean }) {
   return (
     <svg x={x} y={y} width={lado} height={lado} viewBox="-8 -8 116 116">
       <path d={FORMAS[color]} fill={tinta ? TINTA : relleno(color)} stroke={TINTA} strokeWidth={tinta ? 0 : 14} paintOrder="stroke" strokeLinejoin="round" />
@@ -104,7 +105,7 @@ function Grande({ color, estado, encima }: Vista) {
         {estado === 'vacunado' && (
           <>
             <circle cx={43} cy={53} r={15} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
-            <use href={`#bx-medicina-${arriba!.color}`} x={27} y={37} width={32} height={32} />
+            <use href={`#${dibujoDe(arriba!)}`} x={27} y={37} width={32} height={32} />
           </>
         )}
         {estado === 'inmunizado' && (
@@ -112,7 +113,7 @@ function Grande({ color, estado, encima }: Vista) {
             {/* Las dos medicinas juntas en una esquina, para que se vea el órgano sonriendo. */}
             <rect x={33} y={50} width={25} height={18} rx={9} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
             {encima.map((m, i) => (
-              <use key={i} href={`#bx-medicina-${m.color}`} x={i ? 41 : 33} y={50} width={17} height={17} />
+              <use key={i} href={`#${dibujoDe(m)}`} x={encima.length === 1 ? 36 : i ? 41 : 33} y={encima.length === 1 ? 49 : 50} width={encima.length === 1 ? 19 : 17} height={encima.length === 1 ? 19 : 17} />
             ))}
             <circle cx={50} cy={11} r={9} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.8} />
             <Candado x={50} y={10} escala={0.62} />
@@ -123,7 +124,7 @@ function Grande({ color, estado, encima }: Vista) {
         <span className={`${estilos.capa} ${estilos.salta}`} data-capa="bicho">
           <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
             <circle cx={43} cy={53} r={15} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
-            <use href={`#bx-bicho-${arriba!.color}`} x={27} y={37} width={32} height={32} />
+            <use href={`#${dibujoDe(arriba!)}`} x={27} y={37} width={32} height={32} />
           </svg>
         </span>
       )}
@@ -132,12 +133,13 @@ function Grande({ color, estado, encima }: Vista) {
 }
 
 /** Siluetas macizas: a 24 px el neón fino se pierde. */
-const SILUETAS: Record<Color, string> = {
+const SILUETAS: Record<ColorArte, string> = {
   rojo: 'M12 6C15 1 23 2 23 9c0 6-7 11-11 14C8 20 1 15 1 9C1 2 9 1 12 6Z',
   verde: 'M8 1h6v4c6-2 10 3 9 9c-1 6-6 9-12 9c-5 0-9-2-8-6s6 0 7-3S6 7 8 5Z',
   azul: 'M12 3c3-3 8-1 8 2c3 0 5 4 3 6c2 3 0 8-3 8c-1 3-5 4-8 2c-3 2-7 1-8-2c-3 0-5-5-3-8c-2-2 0-6 3-6c0-3 5-5 8-2Z',
   amarillo: 'M6 7.5H18C18 2 25.5 3 23.5 9.5L22 12l1.5 2.5C25.5 21 18 22 18 16.5H6C6 22-1.5 21 .5 14.5L2 12L.5 9.5C-1.5 3 6 2 6 7.5Z',
   multi: 'M12 1c5 0 5 4 7 5s5 1 4 6s-3 3-4 6s-2 6-7 5s-5-2-7-5s-4-1-4-6s2-4 4-6s2-5 7-5Z',
+  gris: 'M10 1c8 0 13 4 13 8c0 2-5 1-5 3.500s6 2 5 5.500c-1 4-7 6-13 5C4 22 1 17 1 12C1 6 4 1 10 1Z',
 };
 
 const INSIGNIAS = {
@@ -145,6 +147,9 @@ const INSIGNIAS = {
   vacunado: 'M7 0a7.500 7.500 0 1 0 .1 0Z',
   inmunizado: 'M7-1l8 3v6c0 5-4 8-8 10c-4-2-8-5-8-10V2Z',
 };
+
+/** La insignia del bicho mutante: con cuernos. */
+const CON_CUERNOS = 'M-2-3q2 5 6 5q3-1.500 6 0q4 0 6-5q3 7-1 10q1 9-8 9t-8-9q-4-3-1-10Z';
 
 function Mini({ color, estado, encima }: Vista) {
   const arriba = encima.at(-1);
@@ -154,7 +159,7 @@ function Mini({ color, estado, encima }: Vista) {
       <Marca color={color} x={color === 'verde' ? 8 : 6.5} y={color === 'verde' ? 8 : color === 'rojo' ? 5 : 6.5} lado={color === 'verde' ? 10.5 : 11} tinta />
       {estado !== 'libre' && (
         <g transform="translate(13.5 13) scale(.74)">
-          <path d={INSIGNIAS[estado]} fill={relleno(arriba!.color)} stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
+          <path d={estado === 'infectado' && esFuerte(arriba!) ? CON_CUERNOS : INSIGNIAS[estado]} fill={relleno(arriba!.color)} stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
           {/* Si lo de encima es de otro color, manda su símbolo; si no, el signo del estado. */}
           {arriba!.color !== color ? (
             <Marca color={arriba!.color} x={2} y={2.5} lado={10} />

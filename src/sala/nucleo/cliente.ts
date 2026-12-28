@@ -5,10 +5,13 @@ import type { Enlace, FalloConexion, SalaEnPausa, Transport } from '../transport
 import { huellaDeClave } from './clave';
 import { ESPERA_MS, type JuegoDeSala, type JugadorDeSala, type TiposDeJuego } from './juego';
 import {
+  esEmote,
   fotoValida,
   leerJson,
   MAX_HACIA_CLIENTE,
+  RitmoDeEmotes,
   type DeAnfitrion,
+  type Emote,
   type MotivoFin,
   type Ping,
   type Saludo,
@@ -42,7 +45,7 @@ const MAX_INVALIDOS = 3;
 
 export type JuegoDelCliente<T extends TiposDeJuego> = Pick<
   JuegoDeSala<T>,
-  'version' | 'deAnfitrion' | 'aplicarCambio'
+  'version' | 'deAnfitrion' | 'aplicarCambio' | 'emotes'
 >;
 
 export interface OpcionesDeCliente {
@@ -110,6 +113,8 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   private readonly ahora: () => number;
   private readonly observadores = new Set<(vista: VistaDeCliente<T>) => void>();
   private readonly avisos = new Set<(accion: T['accion']['tipo'], motivo: T['negado']) => void>();
+  private readonly oyentesDeEmotes = new Set<(de: string, n: number) => void>();
+  private readonly ritmo = new RitmoDeEmotes();
   private ultimoRecibido = 0;
   /** Lo último que dijo el anfitrión, aunque el enlace sea otro. */
   private ultimoOido = 0;
@@ -149,6 +154,21 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   alNegado(f: (accion: T['accion']['tipo'], motivo: T['negado']) => void): () => void {
     this.avisos.add(f);
     return () => this.avisos.delete(f);
+  }
+
+  /** False si el ritmo no lo permite o no tiene asiento. El propio se ve al instante: no vuelve por la red. */
+  emotear(n: number): boolean {
+    const { situacion, jugadorId } = this.actual;
+    if (situacion !== 'dentro' || jugadorId === null || !esEmote(n, this.juego.emotes)) return false;
+    if (!this.ritmo.tomar(this.ahora())) return false;
+    this.enviar({ tipo: 'emote', n });
+    for (const oyente of this.oyentesDeEmotes) oyente(jugadorId, n);
+    return true;
+  }
+
+  alEmote(f: (de: string, n: number) => void): () => void {
+    this.oyentesDeEmotes.add(f);
+    return () => this.oyentesDeEmotes.delete(f);
   }
 
   /** La hora estimada del anfitrión, con la que se comparan los límites del estado. */
@@ -355,7 +375,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
 
   // --- Mensajes ---
 
-  private enviar(mensaje: (Saludo & { v: number }) | Ping | Salir | T['accion']): void {
+  private enviar(mensaje: (Saludo & { v: number }) | Ping | Salir | Emote | T['accion']): void {
     this.enlace?.enviar(JSON.stringify(mensaje));
   }
 
@@ -429,6 +449,9 @@ export class ClienteDeSala<T extends TiposDeJuego> {
           ausenteDesde: null,
           rechazo: { motivo: mensaje.motivo, esperaMs: mensaje.esperaMs },
         });
+      case 'emote':
+        for (const oyente of this.oyentesDeEmotes) oyente(mensaje.de, mensaje.n);
+        return;
       case 'negado':
         for (const aviso of this.avisos) aviso(mensaje.accion, mensaje.motivo);
         return;

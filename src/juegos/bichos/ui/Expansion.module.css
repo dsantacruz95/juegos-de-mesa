@@ -1,0 +1,214 @@
+/* La carta en camino. Quien la coloca le da sitio; ella se acomoda al que tenga. */
+.ventana {
+  /* El ancho con el que `Aire` dibuja la carta. */
+  --naipe: 66px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(4px, 1.2vmin, 10px);
+  min-height: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 2px solid var(--neon-magenta);
+  border-radius: 18px;
+  background:
+    radial-gradient(80% 70% at 50% 0%, rgb(255 59 212 / 24%), transparent 70%),
+    #171140;
+  box-shadow:
+    0 0 20px rgb(255 59 212 / 45%),
+    0 12px 30px rgb(0 0 0 / 60%);
+  color: var(--texto);
+  text-align: center;
+}
+
+.ventana p {
+  margin: 0;
+}
+
+.ruta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: clamp(0.9rem, 2.6vmin, 1.4rem);
+  line-height: 1.2;
+}
+
+.ruta b {
+  max-width: 9rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--jugador, var(--texto));
+}
+
+.atacados {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.enCamino {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+}
+
+.sitio {
+  flex: none;
+  width: var(--naipe);
+  aspect-ratio: 100 / 124;
+}
+
+.enCamino > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 1 22rem;
+  min-width: 0;
+}
+
+.texto {
+  font-size: clamp(0.82rem, 2.2vmin, 1.2rem);
+  line-height: 1.25;
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .ventana {
+    --naipe: clamp(90px, 17vmin, 150px);
+  }
+}
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barra {
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2b2558;
+}
+
+.barra i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--neon-rojo), var(--neon-ambar));
+  box-shadow: 0 0 10px var(--neon-ambar);
+  transform-origin: left;
+}
+
+.cuenta b {
+  min-width: 1.2em;
+  color: var(--neon-ambar);
+  font-size: clamp(1.6rem, 5vmin, 2.6rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hueco {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+}
+
+.hueco[hidden] {
+  display: none;
+}
+
+.hueco button.burbuja {
+  width: min(100%, 18rem);
+  height: 100%;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7ff3ff, #1fb8ff);
+  box-shadow: 0 0 22px rgb(34 230 255 / 80%);
+  color: var(--fondo);
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.hueco button.burbuja:disabled {
+  opacity: 0.6;
+}
+
+.frenada {
+  color: var(--neon-cian);
+  font-weight: 700;
+}
+
+/* Poco alto: todo más junto. */
+@media (max-height: 599px) {
+  .ventana {
+    gap: 3px;
+    padding: 5px 8px;
+  }
+
+  .hueco {
+    height: 48px;
+  }
+
+  .cuenta b {
+    font-size: 1.4rem;
+  }
+}
+
+.paso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1.5px solid var(--neon-cian);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1b1f52, #100f2e);
+  text-align: center;
+}
+
+.paso p {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.elegida,
+.ajena {
+  --ancho: 36px;
+  flex: none;
+  display: block;
+  border-radius: 6px;
+}
+
+.elegida {
+  box-shadow:
+    0 0 0 3px var(--texto),
+    0 0 14px var(--neon-cian);
+}
+
+.saltado {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
+  z-index: 3;
+  padding: 0 7px;
+  border: 1.5px solid var(--neon-rojo);
+  border-radius: 999px;
+  background: #2a0d1c;
+  color: #ffd5dd;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}

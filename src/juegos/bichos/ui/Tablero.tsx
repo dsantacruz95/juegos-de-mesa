@@ -9,8 +9,11 @@ import { nombreDeCarta } from '../arte/nombres';
 import { estadoDe, Organo } from '../arte/Organo';
 import { cartaDe, MAX_JUGADORES, sanos, SANOS_PARA_GANAR, type PuestoPublico } from '../motor';
 import { Dialogo } from './DetalleRival';
-import { Afectado, BotonSonido, Destello, NombreDeTratamiento, useEfectosActivos } from './efectos';
+import { BotonEmotes } from './Emotes';
+import { AvisoDePaso, Ventana } from './Expansion';
+import { Afectado, BotonSonido, Destello, NombreDeTratamiento, useEfectosActivos, useMedia } from './efectos';
 import type { MesaBichos } from './Sala';
+import { Siesta } from './Siesta';
 import estilos from './Tablero.module.css';
 import { apodoDe, contarSuceso, nombreDePila } from './textos';
 import { Tiempo } from './Tiempo';
@@ -30,7 +33,7 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
   const columnas = { '--ancha': n <= 3 ? n : n === 4 ? 2 : 3, '--alta': n <= 3 ? 1 : 2 } as CSSProperties;
 
   return (
-    <ul className={estilos.puestos} style={columnas} aria-label="Cuerpos" data-ancla="centro">
+    <ul className={estilos.puestos} style={columnas} aria-label="Cuerpos" data-ancla={mesa.estado.partida!.aire ? undefined : 'centro'}>
       {puestos.map((puesto) => {
         const apodo = apodoDe(estado, puesto.id);
         const juega = p.turno?.jugadorId === puesto.id;
@@ -55,6 +58,8 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
               <span className={estilos.dato} data-ancla={`mano:${puesto.id}`}>
                 {p.fase === 'finPartida'
                   ? `${sanos(puesto.cuerpo)} ${sanos(puesto.cuerpo) === 1 ? 'sano' : 'sanos'}`
+                  : p.saltados.includes(puesto.id)
+                    ? <b className={estilos.saltado}>pierde turno</b>
                   : !jugador?.conectado
                     ? 'sin señal'
                     : puesto.cartas === 1
@@ -149,6 +154,8 @@ export function Tablero({ mesa, alertas, qr, ayuda }: Props) {
   const { estado, yo } = mesa;
   const p = estado.partida!;
   const { ultimo, voz } = useNarracion(mesa);
+  // En un celular el tablero se desplaza: la siesta va arriba, a la vista.
+  const angosto = useMedia('(max-width: 599px)');
   useDespierto(true);
   const { arriba, total } = p.descarte;
 
@@ -159,10 +166,11 @@ export function Tablero({ mesa, alertas, qr, ayuda }: Props) {
         <h1>{p.turno ? `Turno de ${apodoDe(estado, p.turno.jugadorId)}` : 'BICHOS'}</h1>
         {p.turno && (
           <span className={estilos.reloj}>
-            <Tiempo limite={p.turno.limite} tiempo={mesa.tiempo} />
+            <Tiempo limite={p.aire?.limite ?? p.turno.limite} tiempo={mesa.tiempo} />
           </span>
         )}
         <div className={estilos.botones}>
+          <BotonEmotes />
           <BotonSonido />
           {mesa.esAnfitrion ? (
             <MenuSala mesa={mesa} qr={qr} ayuda={ayuda} />
@@ -178,7 +186,9 @@ export function Tablero({ mesa, alertas, qr, ayuda }: Props) {
       </header>
 
       {alertas}
+      {angosto && <Siesta mesa={mesa} />}
       {yo !== null && <p className={estilos.tarde}>Juegas desde la próxima partida.</p>}
+      <AvisoDePaso mesa={mesa} />
 
       <Puestos mesa={mesa} puestos={p.puestos} />
 
@@ -189,6 +199,7 @@ export function Tablero({ mesa, alertas, qr, ayuda }: Props) {
             Mazo <b>{p.mazo}</b>
           </span>
         </div>
+        {!angosto && <Siesta mesa={mesa} grande />}
         <div className={estilos.monton} data-ancla="descarte">
           {arriba === null ? (
             <span className={estilos.vacio} />
@@ -211,6 +222,10 @@ export function Tablero({ mesa, alertas, qr, ayuda }: Props) {
           </ol>
         </div>
       </section>
+
+      <div className={estilos.ventana}>
+        <Ventana mesa={mesa} />
+      </div>
 
       <p role="status" className="oculto">
         {voz}

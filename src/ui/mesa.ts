@@ -26,6 +26,10 @@ export interface MesaDeSala<V, N extends string = string> {
   /** La hora del anfitrión, contra la que se miden los límites del estado. */
   tiempo(): number;
   alNegado(f: (motivo: N) => void): () => void;
+  /** En los juegos con emotes. False si el ritmo no lo permite o no tiene asiento. */
+  emotear?(n: number): boolean;
+  /** Los que se ven en esta pantalla, incluidos los propios. */
+  alEmote?(f: (de: string, n: number) => void): () => void;
   /** Solo el anfitrión. */
   iniciar(): void;
   expulsar(id: string): void;

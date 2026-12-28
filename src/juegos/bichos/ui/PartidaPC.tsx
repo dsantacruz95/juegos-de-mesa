@@ -8,6 +8,8 @@ import { cartaDe, sanos, SANOS_PARA_GANAR, type CartaId, type Pila, type PuestoP
 import { BarraAccion } from './BarraAccion';
 import { DetalleRival } from './DetalleRival';
 import { Afectado, BotonSonido, Destello } from './efectos';
+import { BotonEmotes } from './Emotes';
+import { AvisoDePaso, PierdeTurno, Ventana } from './Expansion';
 import { Mano } from './Mano';
 import { MenuSala } from './MenuSala';
 import { nombreDeCuerpo, nombreDeOrgano, objetivosDe } from './Objetivos';
@@ -15,6 +17,7 @@ import type { PropsDePartida } from './Partida';
 import estilos from './PartidaPC.module.css';
 import { Registro } from './Registro';
 import { Reparto } from './Reparto';
+import { AvisoDeSiesta, treguaDe, VitiDormido } from './Siesta';
 import type { MesaBichos } from './Sala';
 import { apodoDe, nombreDePila } from './textos';
 import { Tiempo } from './Tiempo';
@@ -114,7 +117,9 @@ function Rayo({ raiz, carta, anclas }: { raiz: Comun['raiz']; carta: CartaId | n
   useLayoutEffect(() => {
     const base = raiz.current?.getBoundingClientRect();
     // Se mide el hueco de la carta y no la carta, que se levanta al elegirla.
-    const origen = raiz.current?.querySelector(`[data-carta="${carta}"]`)?.closest('li')?.getBoundingClientRect();
+    const elegida = raiz.current?.querySelector(`[data-carta="${carta}"]`);
+    // La carta frenada no está en la mano.
+    const origen = (elegida?.closest('li') ?? elegida)?.getBoundingClientRect();
     const nuevos = !base || !origen
       ? []
       : anclas.flatMap((ancla) => {
@@ -200,7 +205,10 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
         </p>
         <h1>{miTurno ? '¡Tu turno!' : p.turno ? `Turno de ${apodoDe(estado, p.turno.jugadorId)}` : 'BICHOS'}</h1>
         <div className={estilos.mandos}>
-          {p.turno && <Tiempo limite={p.turno.limite} tiempo={mesa.tiempo} alApurar={miTurno ? comun.apurar : undefined} />}
+          {p.turno && (
+            <Tiempo limite={p.aire?.limite ?? p.turno.limite} tiempo={mesa.tiempo} alApurar={miTurno && !p.aire ? comun.apurar : undefined} />
+          )}
+          <BotonEmotes />
           <BotonSonido />
           <button type="button" onClick={() => comun.ponerMenu(true)}>
             Menú
@@ -223,7 +231,9 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
             >
               <Foto foto={estado.fotos?.[puesto.id]} nombre={apodo} className={estilos.foto} />
               <button type="button" className={estilos.nombre} onClick={() => abrir(puesto.id)}>
-                <span>{apodo}</span>
+                <span data-emote={puesto.id} data-emote-lado="derecha">
+                  {apodo}
+                </span>
                 <span className="oculto">
                   {puesto.cartas === 1 ? ' 1 carta' : ` ${puesto.cartas} cartas`}. {juega ? 'En turno. ' : ''}Ver detalle
                 </span>
@@ -240,6 +250,7 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
                 <Organos puesto={puesto} {...propsDeOrganos} />
               </div>
               <Falta puesto={puesto} />
+              <PierdeTurno mesa={mesa} jugador={puesto.id} />
               <Destello jugador={puesto.id} />
               {cuerpoEntero(puesto)}
             </li>
@@ -262,20 +273,26 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
         </figure>
 
         {!reparto && (
-          <div className={estilos.placa} data-ancla="centro" aria-hidden="true">
-            <svg viewBox="0 0 100 100">
-              <use href="#bx-reverso" width="100" height="100" />
-            </svg>
+          <div className={estilos.placa} data-ancla={p.aire ? undefined : 'centro'} aria-hidden="true">
+            {treguaDe(estado) ? (
+              <VitiDormido />
+            ) : (
+              <svg viewBox="0 0 100 100">
+                <use href="#bx-reverso" width="100" height="100" />
+              </svg>
+            )}
           </div>
         )}
 
         <div className={estilos.dicho} data-ancla={reparto ? 'centro' : undefined}>
+          {!reparto && <AvisoDeSiesta mesa={mesa} />}
+          <AvisoDePaso mesa={mesa} />
           {reparto ? (
             <Reparto mesa={mesa} eleccion={eleccion} opciones={reparto} />
           ) : eligiendo ? (
             <div className={estilos.pregunta}>
               <h2>{objetivos.titulo}</h2>
-              <p>Toca lo que está encendido. Con Esc cancelas.</p>
+              <p>Toca lo que está encendido.{eleccion.frenada === null && ' Con Esc cancelas.'}</p>
             </div>
           ) : (
             <Registro mesa={mesa} ultimo={ultimo} />
@@ -290,10 +307,13 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
             Descarte <b>{total}</b>
           </figcaption>
         </figure>
+        <div className={estilos.ventana}>
+          <Ventana mesa={mesa} />
+        </div>
       </section>
 
       <div className={estilos.mia}>
-        <section className={clases(estilos.cuerpo, eligiendo && objetivos.jugadores.length > 0 && estilos.apagado)} aria-labelledby="mi-cuerpo" style={tono(mio.id)}>
+        <section className={clases(estilos.cuerpo, eligiendo && objetivos.jugadores.length > 0 && estilos.apagado)} aria-labelledby="mi-cuerpo" style={tono(mio.id)} data-emote={mio.id} data-emote-lado="arriba">
           <h2 id="mi-cuerpo">
             <span>Mi cuerpo</span>
             <span className={estilos.avance} aria-hidden="true">
@@ -309,6 +329,7 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
             <Organos puesto={mio} {...propsDeOrganos} />
           </div>
           <Falta puesto={mio} />
+          <PierdeTurno mesa={mesa} jugador={mio.id} />
           <Destello jugador={mio.id} />
         </section>
         <div className={estilos.mano}>

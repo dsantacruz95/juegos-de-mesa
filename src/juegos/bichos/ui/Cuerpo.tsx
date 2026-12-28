@@ -8,7 +8,7 @@ const HUECOS = 5;
 
 export function Cuerpo({ jugador, cuerpo }: { jugador: string; cuerpo: readonly Pila[] }) {
   return (
-    <section className={estilos.cuerpo} aria-labelledby="mi-cuerpo" data-ancla={`cuerpo:${jugador}`}>
+    <section className={estilos.cuerpo} aria-labelledby="mi-cuerpo" data-ancla={`cuerpo:${jugador}`} data-emote={jugador} data-emote-lado="propio">
       <h2 id="mi-cuerpo">
         <span>Mi cuerpo</span>
         <span className={estilos.avance} aria-hidden="true">
@@ -20,7 +20,8 @@ export function Cuerpo({ jugador, cuerpo }: { jugador: string; cuerpo: readonly 
           {sanos(cuerpo)} de {SANOS_PARA_GANAR} sanos
         </span>
       </h2>
-      <ul>
+      {/* Con el Riñón robot caben seis. */}
+      <ul data-n={Math.max(HUECOS, cuerpo.length)}>
         {cuerpo.map((pila) => (
           <li key={pila[0]} data-ancla={`organo:${pila[0]}`}>
             <Afectado organo={pila[0]!}>

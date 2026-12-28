@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useDespierto } from '../../../ui/ganchos';
 import { ANCHA, useMedia } from './efectos';
+import { hayPopover } from './Emotes';
+import { puedeFrenar } from './Expansion';
 import estilos from './Partida.module.css';
 import type { MesaBichos } from './Sala';
 import * as sonido from './sonido';
@@ -22,6 +24,15 @@ export function useMesa(mesa: MesaBichos) {
 
   const eligiendo =
     miTurno && seleccion.modo === 'carta' && !!opciones && opciones.tipo !== 'directa' && opciones.tipo !== 'ninguna';
+
+  // Con una Burbuja que usar, nada puede quedar por delante del botón.
+  const frenable = puedeFrenar(mesa) ? mesa.estado.partida!.turno!.id : null;
+  useEffect(() => {
+    if (frenable === null) return;
+    document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+    // Sin popovers, el selector lanza un error.
+    if (hayPopover()) document.querySelectorAll<HTMLElement>('[popover]:popover-open').forEach((d) => d.hidePopover());
+  }, [frenable]);
 
   // El foco va al primer objetivo al elegir carta, y vuelve a la mano al cancelar o confirmar.
   const carta = seleccion.modo === 'carta' ? seleccion.carta : null;

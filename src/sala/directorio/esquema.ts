@@ -21,12 +21,14 @@ const sentados = (minimo: number, maximo: number) =>
 const Anuncio = v.union([
   v.strictObject({ ...comun, n: sentados(1, 8) }),
   // Un tablero recién creado todavía no tiene a nadie sentado.
-  v.strictObject({ ...comun, n: sentados(0, 6), j: v.literal('bichos') }),
+  // `bichosx` es BICHOS con la expansión; las páginas que no lo conocen no lo listan.
+  v.strictObject({ ...comun, n: sentados(0, 6), j: v.picklist(['bichos', 'bichosx']) }),
   v.strictObject({ ...comun, n: sentados(0, 20), j: v.literal('bingo') }),
 ]);
 
-export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego }: AnuncioSala) {
-  return { t: titulo, u: ubicacion, n: jugadores, e: fase, k: conClave, ...(juego && { j: juego }) };
+export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego, expansion }: AnuncioSala) {
+  const j = expansion ? 'bichosx' : juego;
+  return { t: titulo, u: ubicacion, n: jugadores, e: fase, k: conClave, ...(j && { j }) };
 }
 
 /** De `salas`, si está sin quien la dirija o si terminó. */
@@ -50,8 +52,10 @@ export function leerAnuncios(
       if (!titulo || largo(titulo) > 30 || ahora - ts > CADUCA_MS) return [];
       const estado = estadoDe(codigo);
       if (estado === 'cerrada') return [];
-      const juego = 'j' in leido.output ? leido.output.j : undefined;
-      const extra = { ...(juego && { juego }), ...(estado === 'pausa' && { enPausa: true as const }) };
+      const j = 'j' in leido.output ? leido.output.j : undefined;
+      // Para el resto de la página las dos versiones son el mismo juego.
+      const juego = j === 'bichosx' ? ('bichos' as const) : j;
+      const extra = { ...(juego && { juego }), ...(j === 'bichosx' && { expansion: true as const }), ...(estado === 'pausa' && { enPausa: true as const }) };
       return [{ ts, sala: { codigo, titulo, ubicacion: u, jugadores: n, fase: e, conClave: k, ...extra } }];
     })
     .sort((a, b) => b.ts - a.ts)

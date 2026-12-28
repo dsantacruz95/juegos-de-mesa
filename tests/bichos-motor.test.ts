@@ -4,6 +4,7 @@ import {
   avanzar,
   azarCripto,
   cartaDe,
+  cartasDe,
   crearEstado,
   jugadasValidas,
   TOTAL_CARTAS,
@@ -54,16 +55,33 @@ describe('mazo y reparto', () => {
       crearEstado(),
     );
 
-  it('tiene 68 cartas con las cantidades exactas', () => {
+  it('tiene 68 cartas con las cantidades exactas, y con Viti una más', () => {
+    expect(cartasDe({ expansion: false, viti: false })).toEqual(Array.from({ length: 68 }, (_, i) => i));
+    expect(cartasDe({ expansion: false, viti: true })).toHaveLength(69);
     const cuenta: Record<string, number> = {};
-    for (let id = 0; id < TOTAL_CARTAS; id++) cuenta[nombreDe(id)] = (cuenta[nombreDe(id)] ?? 0) + 1;
+    for (const id of cartasDe({ expansion: false, viti: true })) cuenta[nombreDe(id)] = (cuenta[nombreDe(id)] ?? 0) + 1;
     expect(cuenta).toEqual({
       Or: 5, Ov: 5, Oa: 5, Oy: 5, Om: 1,
       Br: 4, Bv: 4, Ba: 4, By: 4, Bm: 1,
       Mr: 4, Mv: 4, Ma: 4, My: 4, Mm: 4,
-      contagio: 2, ladron: 3, trasplante: 3, guante: 1, error: 1,
+      contagio: 2, ladron: 3, trasplante: 3, guante: 1, error: 1, viti: 1,
     });
-    expect(() => cartaDe(68)).toThrow();
+    expect(nombreDe(68)).toBe('viti');
+    expect(() => cartaDe(102)).toThrow();
+  });
+
+  it('la expansión suma 33 cartas: 102 en total', () => {
+    expect(cartasDe({ expansion: true, viti: true })).toHaveLength(TOTAL_CARTAS);
+    const cuenta: Record<string, number> = {};
+    for (const id of cartasDe({ expansion: true, viti: false }).filter((c) => c >= 68)) {
+      cuenta[nombreDe(id)] = (cuenta[nombreDe(id)] ?? 0) + 1;
+    }
+    expect(cuenta).toEqual({
+      Or: 1, Ov: 1, Oa: 1, Oy: 1, Og: 1,
+      'Br+': 2, 'Bv+': 2, 'Ba+': 2, 'By+': 2, 'Bm+': 1,
+      'Mr+': 1, 'Mv+': 1, 'Ma+': 1, 'My+': 1, 'Mm+': 3,
+      burbuja: 4, trueque: 2, cafecito: 2, frasco: 4,
+    });
   });
 
   it.each([2, 3, 4, 5, 6])('reparte 3 cartas a cada uno de %i jugadores', (n) => {

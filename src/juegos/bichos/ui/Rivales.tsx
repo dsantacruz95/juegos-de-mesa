@@ -5,6 +5,7 @@ import { Organo } from '../arte/Organo';
 import { sanos, SANOS_PARA_GANAR } from '../motor';
 import { DetalleRival } from './DetalleRival';
 import { Afectado, Destello } from './efectos';
+import { PierdeTurno } from './Expansion';
 import estilos from './Partida.module.css';
 import type { MesaBichos } from './Sala';
 import { apodoDe, nombreDePila } from './textos';
@@ -143,9 +144,11 @@ export function Rivales({ mesa }: { mesa: MesaBichos }) {
                 {sanos(puesto.cuerpo) === SANOS_PARA_GANAR - 1 && <span className={estilos.falta}>¡Le falta 1!</span>}
                 <span className="oculto">
                   {juega ? 'En turno. ' : ''}
+                  {p.saltados.includes(puesto.id) ? 'Pierde su próximo turno. ' : ''}
                   {cuerpo}. Ver detalle
                 </span>
               </button>
+              <PierdeTurno mesa={mesa} jugador={puesto.id} />
               <Destello jugador={puesto.id} />
             </li>
           );

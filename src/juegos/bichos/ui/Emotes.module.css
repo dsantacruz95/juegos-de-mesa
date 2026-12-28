@@ -1,0 +1,360 @@
+/* Los selectores llevan el panel delante para ganar a los de la cabecera donde vive. */
+button.boton {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0 8px;
+}
+
+button.boton.conTexto {
+  padding: 0 18px;
+}
+
+button.boton.recargando {
+  color: var(--texto-suave);
+  border-style: dashed;
+}
+
+/* Una barra que se llena mientras recarga. */
+.recargando::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  left: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--neon-cian);
+  transform-origin: left;
+  animation: recargar var(--recarga) linear both;
+}
+
+@keyframes recargar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid var(--neon-cian);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1b1f52, #100f2e);
+  box-shadow:
+    0 0 18px rgb(34 230 255 / 40%),
+    0 10px 30px rgb(0 0 0 / 60%);
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  text-shadow: none;
+}
+
+.panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caras {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.frases {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.panel li {
+  display: flex;
+  width: auto;
+}
+
+.panel ul button {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--toque);
+}
+
+.panel .caras button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  padding: 2px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 6%);
+}
+
+.caras svg {
+  width: 100%;
+  height: 100%;
+}
+
+.panel .frases button {
+  padding: 4px 6px;
+  border: 1.5px solid var(--neon-magenta);
+  border-radius: 999px;
+  background: rgb(255 59 212 / 12%);
+  box-shadow: 0 0 8px rgb(255 59 212 / 35%);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.panel ul button[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+.panel button.silenciar {
+  flex: none;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+
+.panel button.silenciar[aria-pressed='true'] {
+  border-color: var(--neon-ambar);
+  color: var(--neon-ambar);
+}
+
+/* Fuera del flujo: suelto al final de la página la alargaría un píxel. */
+.lector {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* Por encima de la mesa y de lo que vuela, sin recibir toques. */
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lugar {
+  --cara: clamp(60px, 11vmin, 128px);
+  position: absolute;
+  width: max-content;
+  max-width: min(17rem, 80vw);
+}
+
+.globo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 6px;
+  border: 2px solid var(--neon-cian);
+  border-radius: 20px;
+  background: #171447;
+  box-shadow: 0 0 16px rgb(34 230 255 / 55%);
+  transform-origin: var(--cola, 50%) 50%;
+  animation:
+    entrar 380ms cubic-bezier(0.2, 1.7, 0.4, 1) backwards,
+    salir 300ms ease-in 2200ms forwards;
+}
+
+.frase {
+  padding: 8px 14px;
+  border-color: var(--neon-magenta);
+  box-shadow: 0 0 16px rgb(255 59 212 / 55%);
+  font-size: clamp(0.95rem, 2.4vmin, 1.8rem);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* La cola apunta a quien lo envió. */
+.lugar:not([data-cola='']) .globo::after {
+  content: '';
+  position: absolute;
+  left: var(--cola, 50%);
+  width: 12px;
+  height: 12px;
+  border: solid var(--neon-cian);
+  border-width: 2px 0 0 2px;
+  background: #171447;
+  translate: -50% 0;
+  rotate: 45deg;
+}
+
+.lugar .frase::after {
+  border-color: var(--neon-magenta);
+}
+
+.lugar[data-cola='arriba'] .globo::after {
+  top: -7px;
+}
+
+.lugar[data-cola='izquierda'] .globo::after {
+  top: 50%;
+  left: -7px;
+  translate: 0 -50%;
+  rotate: -45deg;
+}
+
+.lugar[data-cola='izquierda'] .globo {
+  transform-origin: left;
+}
+
+.lugar[data-cola='abajo'] .globo::after {
+  bottom: -7px;
+  rotate: 225deg;
+}
+
+/* En una lista de filas, del alto de la fila. */
+.lugar[data-compacto] {
+  --cara: 40px;
+}
+
+.lugar[data-compacto] .frase {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+/* El nombre solo hace falta si no se le ve en la pantalla. */
+.apodo {
+  display: none;
+  max-width: 12rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.lugar[data-lugar='sin'] .apodo {
+  display: block;
+}
+
+.cara {
+  display: block;
+  width: var(--cara);
+  height: var(--cara);
+}
+
+.cara svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rie {
+  animation: rie 300ms ease-in-out 300ms 4;
+}
+
+.llora {
+  animation: llora 600ms ease-in-out 300ms 2;
+}
+
+.tiembla {
+  animation: tiembla 160ms linear 300ms 7;
+}
+
+.salta {
+  animation: salta 600ms ease-out 300ms 2;
+}
+
+.late {
+  animation: late 700ms ease-in-out 300ms 2;
+}
+
+.ladea {
+  animation: ladea 1.2s ease-in-out 300ms;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes salir {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.9);
+  }
+}
+
+@keyframes rie {
+  50% {
+    transform: translateY(-6%) rotate(8deg);
+  }
+}
+
+@keyframes llora {
+  50% {
+    transform: translateY(8%) scale(1.04, 0.92);
+  }
+}
+
+@keyframes tiembla {
+  25% {
+    transform: translateX(-6%);
+  }
+  75% {
+    transform: translateX(6%);
+  }
+}
+
+@keyframes salta {
+  40% {
+    transform: translateY(-12%) scale(1.1);
+  }
+}
+
+@keyframes late {
+  50% {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes ladea {
+  30% {
+    transform: rotate(-12deg);
+  }
+  70% {
+    transform: rotate(10deg);
+  }
+}
+
+/* En un celular bajo el panel tiene que caber entre la cabecera y la mano. */
+@media (max-height: 699px) {
+  .panel {
+    padding: 5px;
+  }
+
+  .panel:popover-open {
+    gap: 4px;
+  }
+
+  .panel ul {
+    gap: 4px;
+  }
+
+  .panel .caras button {
+    aspect-ratio: auto;
+    height: 46px;
+  }
+}

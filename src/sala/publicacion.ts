@@ -7,6 +7,7 @@ import type { DatosDeSala } from './nucleo/juego';
 type SalaAnunciable = DatosDeSala & {
   jugadores: readonly { conectado: boolean }[];
   partida: { fase: string } | null;
+  mazoCon?: { expansion: boolean };
 };
 
 /** Null si la sala no debe verse: oculta por elección o con la entrada cerrada. */
@@ -23,6 +24,7 @@ export function anuncioDe(estado: SalaAnunciable, juego?: AnuncioSala['juego']):
     fase: jugando ? 'jugando' : 'esperando',
     conClave,
     ...(juego && { juego }),
+    ...(estado.mazoCon?.expansion && { expansion: true as const }),
   };
 }
 

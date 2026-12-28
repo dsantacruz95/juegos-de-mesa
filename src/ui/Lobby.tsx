@@ -129,7 +129,7 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
                 <button type="button" className={estilos.sala} disabled={llena} onClick={() => entrar(sala)}>
                   <span className={estilos.nombre}>{sala.titulo}</span>
                   <span className={estilos.datos}>
-                    <span className={estilos.juego}>{nombre}</span>
+                    <span className={estilos.juego}>{sala.expansion ? `${nombre} · Expansión` : nombre}</span>
                     <span>{nombreDe(sala.ubicacion)}</span>
                     <span>
                       {sala.jugadores}

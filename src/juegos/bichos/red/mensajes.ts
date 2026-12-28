@@ -1,9 +1,11 @@
-// Protocolo 201, el de BICHOS. Todo lo que llega por la red se valida aquí antes de usarse.
+// Protocolo 202, el de BICHOS. Todo lo que llega por la red se valida aquí antes de usarse.
 import * as v from 'valibot';
 import type { DatosDeSala, JugadorDeSala } from '../../../sala/nucleo/juego';
 import {
   camposDeHola,
   camposDeSala,
+  Emote,
+  EmoteDeOtro,
   entero,
   Fin,
   id,
@@ -23,6 +25,7 @@ import {
   type Carta,
   type CartaId,
   type EstadoBichos,
+  type OpcionesDeMazo,
   type Partida,
   type Pila,
   type PuestoPublico,
@@ -30,14 +33,22 @@ import {
   type Suceso,
 } from '../motor';
 
-export const VERSION = 201;
-/** Un órgano por color, contando el multicolor. */
-const MAX_ORGANOS = 5;
+export const VERSION = 202;
+/** Cuántas caras y frases hay en `ui/listaDeEmotes.ts`. */
+export const EMOTES = 22;
+/** Un órgano por color, contando el multicolor y el Riñón robot. */
+const MAX_ORGANOS = 6;
 
 export interface PartidaPublica {
   fase: Partida['fase'];
   puestos: PuestoPublico[];
   turno: Partida['turno'];
+  tregua: Partida['tregua'];
+  aire: Partida['aire'];
+  paso: Partida['paso'];
+  saltados: string[];
+  /** Bichos que salieron del juego. */
+  fuera: CartaId[];
   /** Cuántas quedan. */
   mazo: number;
   descarte: { arriba: CartaId | null; total: number };
@@ -47,6 +58,7 @@ export interface PartidaPublica {
 /** Lo que recibe un destinatario: de las manos, solo la suya. */
 export interface VistaBichos extends DatosDeSala {
   segundos: Segundos;
+  mazoCon: OpcionesDeMazo;
   jugadores: JugadorDeSala[];
   partida: PartidaPublica | null;
   /** Null para el tablero, para quien mira y para quien espera la siguiente. */
@@ -88,6 +100,8 @@ const objetivo = v.union([
 export const MensajeDeAsiento = v.variant('tipo', [
   Hola,
   v.strictObject({ tipo: v.literal('jugar'), turnoId: entero, carta, objetivo: v.optional(objetivo) }),
+  v.strictObject({ tipo: v.literal('frenar'), turnoId: entero }),
+  v.strictObject({ tipo: v.literal('terminar'), turnoId: entero }),
   v.strictObject({
     tipo: v.literal('descartar'),
     turnoId: entero,
@@ -97,6 +111,7 @@ export const MensajeDeAsiento = v.variant('tipo', [
       v.check((lista) => new Set(lista).size === lista.length),
     ),
   }),
+  Emote,
   Ping,
   Salir,
 ]);
@@ -108,6 +123,33 @@ const jugadores = v.pipe(
   v.maxLength(MAX_JUGADORES),
 );
 const ids = v.pipe(v.array(id), v.maxLength(MAX_JUGADORES));
+const mazoCon = v.strictObject({ expansion: v.boolean(), viti: v.boolean() });
+
+const aire = v.nullable(
+  v.strictObject({
+    carta,
+    jugadorId: id,
+    objetivo: v.optional(objetivo),
+    atacados: ids,
+    frenaron: ids,
+    limite: numero,
+  }),
+);
+const paso = v.nullable(
+  v.variant('tipo', [
+    v.strictObject({
+      tipo: v.literal('redirige'),
+      carta,
+      protegidos: ids,
+      quedan: v.picklist([0, 1]),
+      bichos: v.optional(cartas(MAX_ORGANOS)),
+    }),
+    v.strictObject({ tipo: v.literal('extra'), quedan: v.picklist([1, 2]) }),
+    v.strictObject({ tipo: v.literal('trueque') }),
+  ]),
+);
+/** Lo de la expansión, igual en la vista y en la copia: todo está a la vista. */
+const deLaExpansion = { aire, paso, saltados: ids, fuera: cartas(TOTAL_CARTAS) };
 
 const partida = v.strictObject({
   fase: v.picklist(['turno', 'finPartida']),
@@ -122,6 +164,8 @@ const partida = v.strictObject({
     v.maxLength(MAX_JUGADORES),
   ),
   turno: v.nullable(v.strictObject({ id: entero, jugadorId: id, limite: v.nullable(numero) })),
+  tregua: v.nullable(id),
+  ...deLaExpansion,
   mazo: entero,
   descarte: v.strictObject({ arriba: v.nullable(carta), total: entero }),
   ganadores: ids,
@@ -137,8 +181,20 @@ const suceso: v.GenericSchema<unknown, Suceso> = v.variant('tipo', [
     duenoId: id,
     organo,
     efecto: v.picklist(['infecta', 'quita', 'destruye']),
+    fuerte: v.optional(v.literal(true)),
   }),
-  v.strictObject({ ...de, tipo: v.literal('medicina'), organo, efecto: v.picklist(['vacuna', 'cura', 'inmuniza']) }),
+  v.strictObject({
+    ...de,
+    tipo: v.literal('medicina'),
+    organo,
+    efecto: v.picklist(['vacuna', 'cura', 'inmuniza']),
+    fuerte: v.optional(v.literal(true)),
+  }),
+  v.strictObject({ ...de, tipo: v.literal('burbuja'), carta }),
+  v.strictObject({ ...de, tipo: v.literal('frasco'), organo, bicho: deTipo('bicho') }),
+  v.strictObject({ ...de, tipo: v.literal('cafecito') }),
+  v.strictObject({ ...de, tipo: v.literal('trueque'), duenoId: id }),
+  v.strictObject({ ...de, tipo: v.literal('sin_efecto'), carta }),
   v.strictObject({ ...de, tipo: v.literal('ladron'), duenoId: id, organo }),
   v.strictObject({ ...de, tipo: v.literal('trasplante'), duenos: v.strictTuple([id, id]), organos: v.strictTuple([organo, organo]) }),
   v.strictObject({ ...de, tipo: v.literal('error'), duenoId: id }),
@@ -148,8 +204,9 @@ const suceso: v.GenericSchema<unknown, Suceso> = v.variant('tipo', [
     movidos: v.pipe(v.array(v.strictObject({ duenoId: id, bicho: deTipo('bicho'), organo })), v.maxLength(MAX_ORGANOS)),
   }),
   v.strictObject({ ...de, tipo: v.literal('guante') }),
+  v.strictObject({ ...de, tipo: v.literal('viti'), organo: v.nullable(organo) }),
   v.strictObject({ ...de, tipo: v.literal('descarte'), cuantas: entero }),
-  v.strictObject({ ...de, tipo: v.literal('tiempo') }),
+  v.strictObject({ ...de, tipo: v.literal('tiempo'), sinDescarte: v.optional(v.literal(true)) }),
   v.strictObject({ id: entero, tipo: v.literal('volteo') }),
   v.strictObject({ ...de, tipo: v.literal('sin_cartas') }),
   v.strictObject({ ...de, tipo: v.literal('salio'), apodo: texto(64) }),
@@ -162,6 +219,7 @@ const mano = v.nullable(cartas(CARTAS_EN_MANO));
 const Vista: v.GenericSchema<unknown, VistaBichos> = v.strictObject({
   ...camposDeSala,
   segundos: v.nullable(v.picklist([30, 60, 90])),
+  mazoCon,
   jugadores,
   partida: v.nullable(partida),
   mano,
@@ -172,12 +230,15 @@ const Vista: v.GenericSchema<unknown, VistaBichos> = v.strictObject({
 export const Guardado: v.GenericSchema<unknown, EstadoBichos> = v.strictObject({
   jugadores,
   segundos: v.nullable(v.picklist([30, 60, 90])),
+  mazoCon,
   partida: v.nullable(
     v.strictObject({
       fase: v.picklist(['turno', 'finPartida']),
       puestos: v.array(v.strictObject({ id, cuerpo: v.pipe(v.array(pila), v.maxLength(MAX_ORGANOS)) })),
       turno: v.nullable(v.strictObject({ id: entero, jugadorId: id, limite: v.nullable(numero) })),
       ganadores: ids,
+      tregua: v.nullable(id),
+      ...deLaExpansion,
     }),
   ),
   sucesos,
@@ -214,9 +275,10 @@ export const MensajeAnfitrion = v.variant('tipo', [
   }),
   v.strictObject({
     tipo: v.literal('negado'),
-    accion: v.picklist(['jugar', 'descartar']),
+    accion: v.picklist(['jugar', 'descartar', 'frenar', 'terminar']),
     motivo: v.picklist(['no_es_tu_turno', 'no_tienes_esa_carta', 'jugada_invalida']),
   }),
+  EmoteDeOtro,
   Pong,
   Fin,
 ]);

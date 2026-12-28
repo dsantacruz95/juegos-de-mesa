@@ -1,11 +1,11 @@
-// Arma situaciones de BICHOS con las 68 cartas, sin jugar partidas enteras.
+// Arma situaciones de BICHOS con las cartas de la sala, sin jugar partidas enteras.
 import assert from 'node:assert/strict';
 import { expect } from 'vitest';
 import {
   aplicar,
   cartaDe,
+  cartasDe,
   crearEstado,
-  TOTAL_CARTAS,
   type AccionBichos,
   jugadasValidas,
   type CartaId,
@@ -25,7 +25,7 @@ import type { RedMemoria, TransporteMemoria } from '../src/sala/transporte/memor
  * Nombres cortos: tipo (O órgano, B bicho, M medicina) y color (r, v, a, y amarillo, m multicolor);
  * los tratamientos van por su nombre. Cada aparición toma una carta distinta.
  */
-const COLOR = { r: 'rojo', v: 'verde', a: 'azul', y: 'amarillo', m: 'multi' } as const;
+const COLOR = { r: 'rojo', v: 'verde', a: 'azul', y: 'amarillo', m: 'multi', g: 'gris' } as const;
 const TIPO = { O: 'organo', B: 'bicho', M: 'medicina' } as const;
 
 export function nombreDe(id: number): string {
@@ -33,7 +33,8 @@ export function nombreDe(id: number): string {
   if (carta.tipo === 'tratamiento') return carta.cual;
   const letra = (tabla: Record<string, string>, valor: string) =>
     Object.keys(tabla).find((k) => tabla[k] === valor)!;
-  return letra(TIPO, carta.tipo) + letra(COLOR, carta.color);
+  // Los mutantes y las megamedicinas llevan un «+».
+  return letra(TIPO, carta.tipo) + letra(COLOR, carta.color) + ('fuerte' in carta ? '+' : '');
 }
 
 export interface Montaje {
@@ -49,11 +50,18 @@ export interface Montaje {
   sobrantes?: string;
   turno?: string;
   segundos?: Segundos;
+  /** Por defecto sin Viti: las 68 de siempre. */
+  viti?: boolean;
+  /** Con las cartas 69 a 101, y la ventana de la Burbuja. */
+  expansion?: boolean;
+  /** Quién jugó a Viti. */
+  tregua?: string;
 }
 
 export function montar(m: Montaje): EstadoBichos {
   const ids = m.jugadores ?? ['A', 'B', 'C'];
-  const libres = Array.from({ length: TOTAL_CARTAS }, (_, id) => id);
+  const mazoCon = { expansion: m.expansion ?? false, viti: m.viti ?? false };
+  const libres = cartasDe(mazoCon);
   const tomar = (nombre: string) => {
     const i = libres.findIndex((id) => nombreDe(id) === nombre);
     if (i < 0) throw new Error(`No quedan cartas ${nombre}`);
@@ -69,13 +77,18 @@ export function montar(m: Montaje): EstadoBichos {
   if (m.sobrantes) manos[m.sobrantes]!.push(...(libres as Oculta[]));
   else mazo.unshift(...(libres as Oculta[]));
   const segundos = m.segundos === undefined ? 60 : m.segundos;
-  const e = crearEstado(segundos);
+  const e = crearEstado(segundos, mazoCon);
   e.jugadores = ids.map((id) => ({ id, apodo: `Apodo ${id}`, conectado: true }));
   e.partida = {
     fase: 'turno',
     puestos,
     turno: { id: 1, jugadorId: m.turno ?? ids[0]!, limite: segundos === null ? null : segundos * 1000 },
     ganadores: [],
+    tregua: m.tregua ?? null,
+    aire: null,
+    paso: null,
+    saltados: [],
+    fuera: [],
   };
   e.privado = { manos, mazo, descarte, siguienteId: 2, revisado: null };
   comprobarCartas(e);
@@ -88,10 +101,14 @@ export function comprobarCartas(e: EstadoBichos): void {
     ...e.privado.descarte,
     ...Object.values(e.privado.manos).flat(),
     ...e.partida!.puestos.flatMap((p) => p.cuerpo.flat()),
+    ...e.partida!.fuera,
+    ...(e.partida!.aire ? [e.partida!.aire.carta] : []),
+    ...(e.partida!.paso?.tipo === 'redirige' ? [e.partida!.paso.carta] : []),
   ];
   // `assert` y no `expect`: las aleatorias lo llaman cientos de miles de veces.
-  assert.equal(todas.length, TOTAL_CARTAS);
-  assert.equal(new Set(todas).size, TOTAL_CARTAS);
+  const deLaSala = cartasDe(e.mazoCon);
+  assert.equal(todas.length, deLaSala.length);
+  assert.deepEqual(todas.sort((a, b) => a - b), deLaSala);
 }
 
 export const contexto = (ahora = 0, azar: () => number = () => 0) => ({ ahora, azar });
@@ -182,9 +199,13 @@ export const vistaDe = (a: Anfitrion, para: string | null): VistaBichos =>
 /** Juega como lo haría la pantalla: solo con su vista. Null si no le toca. */
 export function elegirJugada(vista: VistaBichos, yo: string, azar: () => number) {
   const turno = vista.partida?.turno;
-  if (!vista.mano || !turno || turno.jugadorId !== yo) return null;
-  const jugables = vista.mano.flatMap((carta): { carta: CartaId; objetivo?: Objetivo }[] => {
-    const o = jugadasValidas(vista.partida!.puestos, yo, carta);
+  // Con una carta en el aire solo se espera.
+  if (!vista.mano || !turno || turno.jugadorId !== yo || vista.partida!.aire) return null;
+  const { paso } = vista.partida!;
+  // Frenada, la carta ya no está en la mano.
+  const cartas = paso?.tipo === 'redirige' ? [paso.carta] : vista.mano;
+  const jugables = cartas.flatMap((carta): { carta: CartaId; objetivo?: Objetivo }[] => {
+    const o = jugadasValidas(vista.partida!.puestos, yo, carta, vista.partida!);
     const uno = <T>(lista: T[]) => lista[Math.floor(azar() * lista.length)]!;
     switch (o.tipo) {
       case 'ninguna':
@@ -201,9 +222,10 @@ export function elegirJugada(vista: VistaBichos, yo: string, azar: () => number)
         return [{ carta, objetivo: { reparto: [...o.propuesto] } }];
     }
   });
-  if (jugables.length && azar() < 0.85) {
+  if (jugables.length && (paso?.tipo === 'redirige' || azar() < 0.85)) {
     return { tipo: 'jugar' as const, turnoId: turno.id, ...jugables[Math.floor(azar() * jugables.length)]! };
   }
+  if (paso) return { tipo: 'terminar' as const, turnoId: turno.id };
   const cuantas = 1 + Math.floor(azar() * vista.mano.length);
   return { tipo: 'descartar' as const, turnoId: turno.id, cartas: vista.mano.slice(0, cuantas) };
 }
@@ -212,5 +234,6 @@ export type Jugada = NonNullable<ReturnType<typeof elegirJugada>>;
 
 export function enviarJugada(quien: Anfitrion | Cliente, j: Jugada): void {
   if (j.tipo === 'jugar') quien.jugar(j.turnoId, j.carta, j.objetivo);
+  else if (j.tipo === 'terminar') quien.terminarPaso(j.turnoId);
   else quien.descartar(j.turnoId, j.cartas);
 }

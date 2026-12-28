@@ -10,10 +10,11 @@ import {
   type EstadoBichos,
   type MotivoLocal,
   type MotivoNegado,
+  type OpcionesDeMazo,
   type Segundos,
 } from '../motor';
 import { aplicarCambio, diferencia } from './cambios';
-import { Guardado, Hola, MensajeAnfitrion, MensajeDeAsiento, VERSION, type Cambio, type VistaBichos } from './mensajes';
+import { EMOTES, Guardado, Hola, MensajeAnfitrion, MensajeDeAsiento, VERSION, type Cambio, type VistaBichos } from './mensajes';
 import { vistaPara } from './vista';
 
 /** Cada uno ocupa una de las conexiones gratuitas. */
@@ -28,16 +29,17 @@ export type TiposBichos = {
   rechazo: MotivoRechazo;
 };
 
-export const bichos = (segundos: Segundos): JuegoDeSala<TiposBichos> => ({
+export const bichos = (segundos: Segundos, mazoCon?: OpcionesDeMazo): JuegoDeSala<TiposBichos> => ({
   version: VERSION,
   maxJugadores: MAX_JUGADORES,
   maxMirando: MAX_MIRANDO,
+  emotes: EMOTES,
   hola: Hola,
   deAsiento: MensajeDeAsiento,
   deAnfitrion: MensajeAnfitrion,
   guardado: Guardado,
   relevo: (e) => (e.partida?.fase === 'turno' ? 'solo' : null),
-  crear: () => crearEstado(segundos),
+  crear: () => crearEstado(segundos, mazoCon),
   aplicar,
   avanzar,
   vista: vistaPara,

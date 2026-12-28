@@ -3,14 +3,14 @@ import { ClienteDeSala, type OpcionesDeCliente, type VistaDeCliente } from '../.
 import type { CartaId, Objetivo } from '../motor';
 import { aplicarCambio } from './cambios';
 import type { TiposBichos } from './juego';
-import { MensajeAnfitrion, VERSION } from './mensajes';
+import { EMOTES, MensajeAnfitrion, VERSION } from './mensajes';
 
 export type OpcionesCliente = OpcionesDeCliente;
 export type VistaCliente = VistaDeCliente<TiposBichos>;
 
 export class Cliente extends ClienteDeSala<TiposBichos> {
   constructor(opciones: OpcionesCliente) {
-    super({ version: VERSION, deAnfitrion: MensajeAnfitrion, aplicarCambio }, opciones);
+    super({ version: VERSION, deAnfitrion: MensajeAnfitrion, aplicarCambio, emotes: EMOTES }, opciones);
   }
 
   jugar(turnoId: number, carta: CartaId, objetivo?: Objetivo): void {
@@ -19,5 +19,13 @@ export class Cliente extends ClienteDeSala<TiposBichos> {
 
   descartar(turnoId: number, cartas: CartaId[]): void {
     this.accion({ tipo: 'descartar', turnoId, cartas });
+  }
+
+  frenar(turnoId: number): void {
+    this.accion({ tipo: 'frenar', turnoId });
+  }
+
+  terminarPaso(turnoId: number): void {
+    this.accion({ tipo: 'terminar', turnoId });
   }
 }

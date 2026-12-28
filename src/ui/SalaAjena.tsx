@@ -135,6 +135,8 @@ export function SalaAjena<T extends TiposDeSala, J>({
         const quieto = ausenteDesde === null || (estado as { quietoEn?: number | null } | null)?.quietoEn != null;
         return cliente.tiempoAnfitrion() - (quieto ? 0 : Date.now() - ausenteDesde!);
       },
+      emotear: (n: number) => cliente.emotear(n),
+      alEmote: (f: (de: string, n: number) => void) => cliente.alEmote(f),
       alNegado: (f: (motivo: T['negado']) => void) => {
         const dejar = cliente.alNegado((_accion, motivo) => f(motivo));
         return () => void dejar();

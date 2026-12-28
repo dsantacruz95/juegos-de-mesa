@@ -2,6 +2,7 @@
 import { nombreDeCarta, ORGANOS, TRATAMIENTOS } from '../arte/nombres';
 import { estadoDe, type EstadoOrgano } from '../arte/Organo';
 import {
+  atacaAOtros,
   cartaDe,
   MAX_JUGADORES,
   colorDe,
@@ -58,8 +59,13 @@ const cuantasCartas = (n: number) => (n === 1 ? '1 carta' : `${n} cartas`);
 
 export function contarSuceso(s: Suceso, estado: VistaBichos, yo: string | null): string {
   const quien = (id: string) => apodoDe(estado, id);
-  const de = (organo: CartaId, dueno: string) =>
-    dueno === yo ? `tu ${organoDe(organo)}` : `el ${organoDe(organo)} de ${quien(dueno)}`;
+  const de = (organo: CartaId, dueno: string) => {
+    if (dueno === yo) return `tu ${organoDe(organo)}`;
+    // Un bicho frenado puede acabar en quien lo jugó.
+    return 'jugadorId' in s && dueno === s.jugadorId && s.tipo === 'bicho'
+      ? `su propio ${organoDe(organo)}`
+      : `el ${organoDe(organo)} de ${quien(dueno)}`;
+  };
   switch (s.tipo) {
     case 'empieza':
       return `Empieza ${quien(s.jugadorId)}`;
@@ -68,11 +74,11 @@ export function contarSuceso(s: Suceso, estado: VistaBichos, yo: string | null):
     case 'bicho': {
       const organo = de(s.organo, s.duenoId);
       const que = { infecta: `infectó ${organo}`, quita: `quitó la vacuna ${al(organo)}`, destruye: `destruyó ${organo}` };
-      return `${quien(s.jugadorId)} ${que[s.efecto]}`;
+      return `${quien(s.jugadorId)} ${que[s.efecto]}${s.fuerte ? ' con un bicho mutante' : ''}`;
     }
     case 'medicina': {
       const que = { vacuna: 'vacunó', cura: 'curó', inmuniza: 'inmunizó' }[s.efecto];
-      return `${quien(s.jugadorId)} ${que} su ${organoDe(s.organo)}`;
+      return `${quien(s.jugadorId)} ${que} su ${organoDe(s.organo)}${s.fuerte ? ' con una megamedicina' : ''}`;
     }
     case 'ladron':
       return `${quien(s.jugadorId)} jugó ${TRATAMIENTOS.ladron}: se llevó ${de(s.organo, s.duenoId)}`;
@@ -87,10 +93,25 @@ export function contarSuceso(s: Suceso, estado: VistaBichos, yo: string | null):
     }
     case 'guante':
       return `${quien(s.jugadorId)} gritó ${TRATAMIENTOS.guante} Los demás cambian sus cartas y pierden el turno`;
+    case 'viti': {
+      const cura = s.organo === null ? '' : ` Se fue el bicho de su ${organoDe(s.organo)}.`;
+      const hasta = s.jugadorId === yo ? 'tu turno' : 'su turno';
+      return `Shhh… ${quien(s.jugadorId)} jugó ${TRATAMIENTOS.viti}.${cura} Nadie puede atacar hasta ${hasta}`;
+    }
+    case 'burbuja':
+      return `${quien(s.jugadorId)} usó una ${TRATAMIENTOS.burbuja} contra ${nombreDeCarta(cartaDe(s.carta))}`;
+    case 'frasco':
+      return `${quien(s.jugadorId)} metió al frasco el bicho de su ${organoDe(s.organo)}`;
+    case 'cafecito':
+      return `${quien(s.jugadorId)} se tomó un ${TRATAMIENTOS.cafecito}: puede jugar dos cartas más`;
+    case 'trueque':
+      return `${quien(s.jugadorId)} jugó ${TRATAMIENTOS.trueque}: cambió sus cartas con las de ${quien(s.duenoId)}`;
+    case 'sin_efecto':
+      return `${nombreDeCarta(cartaDe(s.carta))} de ${quien(s.jugadorId)} no hizo nada`;
     case 'descarte':
       return `${quien(s.jugadorId)} descartó ${cuantasCartas(s.cuantas)}`;
     case 'tiempo':
-      return `Se le acabó el tiempo a ${quien(s.jugadorId)}: descartó una al azar`;
+      return `Se le acabó el tiempo a ${quien(s.jugadorId)}${s.sinDescarte ? '' : ': descartó una al azar'}`;
     case 'volteo':
       return 'Se dio vuelta el descarte';
     case 'sin_cartas':
@@ -113,10 +134,24 @@ export function queHace(carta: CartaId): string {
       trasplante: 'Intercambia un órgano entre dos jugadores, tú incluido o no.',
       guante: 'Los demás descartan sus cartas, roban otras y pierden el turno.',
       error: 'Cambias tu cuerpo entero con el de otra persona.',
+      viti: 'Shhh, Viti duerme: se va un bicho de tu cuerpo y nadie puede atacar a nadie hasta tu próximo turno.',
+      burbuja: 'Anula sobre ti la carta de otra persona. Se usa en su turno, mientras la carta va en camino.',
+      trueque: 'Cambias tus cartas con las de otra persona y puedes jugar una de las que recibes.',
+      cafecito: 'Juegas hasta dos cartas más en este turno.',
+      frasco: 'Saca del juego un bicho de tu cuerpo, también uno mutante.',
     }[datos.cual];
   }
   const color = datos.color === 'multi' ? 'cualquier color' : `color ${datos.color}`;
-  if (datos.tipo === 'organo') return `Va en tu cuerpo. Ganas con ${SANOS_PARA_GANAR} órganos sanos de distinto color.`;
+  if (datos.tipo === 'organo') {
+    return datos.color === 'gris'
+      ? 'Va en tu cuerpo. No le entran bichos ni medicinas.'
+      : `Va en tu cuerpo. Ganas con ${SANOS_PARA_GANAR} órganos sanos de distinto color.`;
+  }
+  if (datos.fuerte) {
+    return datos.tipo === 'bicho'
+      ? `Como un bicho contra órganos de ${color}, pero una medicina corriente no lo cura.`
+      : `Para tus órganos de ${color}: cura cualquier bicho y, con una sola, deja inmune uno libre o vacunado.`;
+  }
   if (datos.tipo === 'bicho') {
     return `Contra órganos ajenos de ${color}: infecta, quita la vacuna o, si ya está infectado, lo destruye.`;
   }
@@ -124,8 +159,21 @@ export function queHace(carta: CartaId): string {
 }
 
 /** Por qué una carta sin jugada posible no se puede usar ahora. */
-export function porQueNo(carta: CartaId): string {
+export function porQueNo(carta: CartaId, estado: VistaBichos, yo: string | null): string {
+  const tregua = estado.partida?.tregua;
+  if (tregua && atacaAOtros(carta)) {
+    const hasta = tregua === yo ? 'tu turno' : `el turno de ${apodoDe(estado, tregua)}`;
+    return `Shhh… Viti duerme. Nadie puede atacar hasta ${hasta}.`;
+  }
   const datos = cartaDe(carta);
+  const partida = estado.partida;
+  if (partida?.aire) return 'La carta anterior todavía va en camino.';
+  if (partida?.paso?.tipo === 'redirige') {
+    return `Primero elige otro objetivo para ${nombreDeCarta(cartaDe(partida.paso.carta))}.`;
+  }
+  if (partida?.paso && datos.tipo === 'tratamiento' && (datos.cual === 'cafecito' || datos.cual === 'trueque')) {
+    return 'No se puede encadenar con la jugada que estás haciendo.';
+  }
   if (datos.tipo === 'tratamiento') {
     return {
       contagio: 'No tienes bichos que puedan pasar a un órgano libre de otra persona.',
@@ -133,6 +181,12 @@ export function porQueNo(carta: CartaId): string {
       trasplante: 'No hay dos órganos que se puedan intercambiar.',
       guante: 'Nadie más tiene cartas.',
       error: 'Todavía no hay órganos que cambiar.',
+      // Siempre se puede jugar.
+      viti: '',
+      burbuja: 'Se usa cuando la carta de otra persona va contra ti.',
+      trueque: 'Nadie más tiene cartas.',
+      cafecito: 'No te quedan otras cartas que jugar.',
+      frasco: 'No tienes órganos infectados.',
     }[datos.cual];
   }
   if (datos.tipo === 'organo') return `Ya tienes un ${organoDe(carta)}.`;
@@ -165,6 +219,20 @@ export function vaAPasar(estado: VistaBichos, yo: string, carta: CartaId, objeti
   if (datos.tipo === 'organo') {
     return `Pones un ${organoDe(carta)}: tendrás ${conUnoMas} de ${SANOS_PARA_GANAR} sanos.${ganas}`;
   }
+  if (datos.tipo === 'tratamiento' && datos.cual === 'viti') {
+    const tregua = 'nadie puede atacar a nadie hasta tu próximo turno.';
+    if (!objetivo || !('organo' in objetivo)) return `Shhh… ${tregua}`;
+    return `Se va el bicho de ${elDe(objetivo.organo)} y ${tregua}${ganas}`;
+  }
+  if (datos.tipo === 'tratamiento') {
+    if (datos.cual === 'cafecito') return 'Podrás jugar hasta dos cartas más.';
+    if (datos.cual === 'trueque' && objetivo && 'jugador' in objetivo) {
+      return `Cambias tus cartas con las de ${quien(objetivo.jugador)}.`;
+    }
+    if (datos.cual === 'frasco' && objetivo && 'organo' in objetivo) {
+      return `Metes al frasco el bicho de ${elDe(objetivo.organo)}: sale del juego.${ganas}`;
+    }
+  }
   if (objetivo && 'organo' in objetivo) {
     const estadoActual = estadoDe(pilaDe(puestos, objetivo.organo)!.pila);
     const el = elDe(objetivo.organo);
@@ -175,7 +243,7 @@ export function vaAPasar(estado: VistaBichos, yo: string, carta: CartaId, objeti
     }
     if (datos.tipo === 'medicina') {
       if (estadoActual === 'infectado') return `Curas ${el}.${ganas}`;
-      return estadoActual === 'libre' ? `Vacunas ${el}.` : `Vuelves inmune ${el}: ya no se puede infectar, robar ni intercambiar solo.`;
+      return estadoActual === 'libre' && !datos.fuerte ? `Vacunas ${el}.` : `Vuelves inmune ${el}: ya no se puede infectar, robar ni intercambiar solo.`;
     }
     const llega = estadoActual === 'infectado' ? ' Llega infectado.' : ganas;
     return `Te llevas ${el}.${llega}`;
@@ -203,3 +271,34 @@ export function vaAPasar(estado: VistaBichos, yo: string, carta: CartaId, objeti
 export const nombreDeTiempo = (segundos: Segundos) => (segundos === null ? 'Sin límite' : `${segundos} segundos`);
 
 export const BICHOS = { nombre: 'BICHOS', cupo: MAX_JUGADORES };
+
+// --- Expansión: la carta en el aire y las jugadas de varios pasos ---
+
+export const FRENAR = 'Frenar';
+export const TERMINAR = 'Terminar';
+
+/** Igual para todos, tengan o no una Burbuja. Null si no hay nada en el aire. */
+export function textoEnElAire(estado: VistaBichos, yo: string | null): string | null {
+  const aire = estado.partida?.aire;
+  if (!aire) return null;
+  const quien = aire.jugadorId === yo ? 'Jugaste' : `${apodoDe(estado, aire.jugadorId)} jugó`;
+  return `${quien} ${nombreDeCarta(cartaDe(aire.carta))}. La carta va en camino.`;
+}
+
+/** Qué le queda por hacer a quien tiene el turno. Null en un turno corriente. */
+export function textoDelPaso(estado: VistaBichos, yo: string | null): string | null {
+  const paso = estado.partida?.paso;
+  const turno = estado.partida?.turno;
+  if (!paso || !turno || estado.partida?.aire) return null;
+  const mio = turno.jugadorId === yo;
+  const quien = apodoDe(estado, turno.jugadorId);
+  if (paso.tipo === 'redirige') {
+    const carta = nombreDeCarta(cartaDe(paso.carta));
+    return mio ? `Frenaron tu ${carta}. Elige otro objetivo.` : `${quien} busca otro objetivo para ${carta}.`;
+  }
+  if (paso.tipo === 'trueque') {
+    return mio ? 'Puedes jugar una de las cartas que recibiste, o terminar.' : `${quien} mira sus cartas nuevas.`;
+  }
+  const quedan = paso.quedan === 1 ? '1 carta más' : '2 cartas más';
+  return mio ? `Cafecito: puedes jugar ${quedan}, o terminar.` : `${quien} sigue jugando con su Cafecito.`;
+}

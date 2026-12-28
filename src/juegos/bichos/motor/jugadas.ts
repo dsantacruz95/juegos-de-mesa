@@ -1,6 +1,6 @@
 // Qué se puede jugar. Solo mira datos públicos: la usan el motor y la pantalla.
-import { cartaDe, type CartaId, type Color } from './cartas';
-import type { Pila, PuestoPublico } from './tipos';
+import { cartaDe, type CartaId, type Color, type Tratamiento } from './cartas';
+import type { Partida, Pila, PuestoPublico } from './tipos';
 
 export type Opciones =
   /** Órgano y guante: no hay nada que elegir. */
@@ -18,25 +18,60 @@ export function colorDe(id: CartaId): Color {
   return carta.color;
 }
 
+export const esFuerte = (id: CartaId): boolean => {
+  const carta = cartaDe(id);
+  return carta.tipo !== 'tratamiento' && carta.tipo !== 'organo' && carta.fuerte === true;
+};
+
 export const compatibles = (a: Color, b: Color): boolean => a === b || a === 'multi' || b === 'multi';
 
 export const infectada = (pila: Pila): boolean => pila[1] !== undefined && cartaDe(pila[1]).tipo === 'bicho';
-export const inmunizada = (pila: Pila): boolean => pila.length === 3;
+/** Dos medicinas, o una sola si es megamedicina. */
+export const inmunizada = (pila: Pila): boolean =>
+  pila.length === 3 || (pila[1] !== undefined && cartaDe(pila[1]).tipo === 'medicina' && esFuerte(pila[1]));
 export const sanos = (cuerpo: readonly Pila[]): number => cuerpo.filter((pila) => !infectada(pila)).length;
 
 /** Si un bicho o una medicina entran en la pila. Al anular manda la carta de encima; si no, el órgano. */
 export function admite(pila: Pila, carta: CartaId): boolean {
-  if (inmunizada(pila)) return false;
+  // El Riñón robot no admite nada, tampoco lo multicolor.
+  if (inmunizada(pila) || colorDe(pila[0]!) === 'gris') return false;
   const encima = pila[1];
+  // Un bicho mutante solo sale con una megamedicina.
+  if (encima !== undefined && cartaDe(carta).tipo === 'medicina' && infectada(pila) && esFuerte(encima) && !esFuerte(carta)) {
+    return false;
+  }
   const anula = encima !== undefined && cartaDe(encima).tipo !== cartaDe(carta).tipo;
   return compatibles(colorDe(carta), colorDe(anula ? encima : pila[0]!));
 }
 
-export function jugadasValidas(puestos: readonly PuestoPublico[], yo: string, carta: CartaId): Opciones {
-  const mio = puestos.find((p) => p.id === yo);
-  if (!mio) return { tipo: 'ninguna' };
-  const rivales = puestos.filter((p) => p !== mio);
+const DE_ATAQUE: readonly Tratamiento[] = ['ladron', 'trasplante', 'error', 'contagio', 'guante', 'trueque'];
+
+/** Las que tocan el cuerpo o las cartas de otra persona: con Viti dormido no se juegan. */
+export function atacaAOtros(carta: CartaId): boolean {
   const datos = cartaDe(carta);
+  return datos.tipo === 'bicho' || (datos.tipo === 'tratamiento' && DE_ATAQUE.includes(datos.cual));
+}
+
+export function jugadasValidas(
+  puestos: readonly PuestoPublico[],
+  yo: string,
+  carta: CartaId,
+  mesa: Partial<Pick<Partida, 'tregua' | 'aire' | 'paso'>> = {},
+): Opciones {
+  const mio = puestos.find((p) => p.id === yo);
+  // Con una carta en el aire nadie juega otra.
+  if (!mio || mesa.aire) return { tipo: 'ninguna' };
+  const { paso } = mesa;
+  if (paso?.tipo === 'redirige') {
+    return carta === paso.carta ? redirecciones(puestos, mio, paso) : { tipo: 'ninguna' };
+  }
+  const datos = cartaDe(carta);
+  // Dentro de un paso no se encadena otro.
+  if (paso && datos.tipo === 'tratamiento' && (datos.cual === 'cafecito' || datos.cual === 'trueque')) {
+    return { tipo: 'ninguna' };
+  }
+  if (mesa.tregua && atacaAOtros(carta)) return { tipo: 'ninguna' };
+  const rivales = puestos.filter((p) => p !== mio);
 
   switch (datos.tipo) {
     case 'organo':
@@ -47,27 +82,65 @@ export function jugadasValidas(puestos: readonly PuestoPublico[], yo: string, ca
       return sobreOrganos(mio.cuerpo.filter((pila) => admite(pila, carta)));
   }
   switch (datos.cual) {
+    case 'viti': {
+      // Con algún bicho encima hay que elegir cuál se va; sin ninguno solo queda la tregua.
+      const infectados = mio.cuerpo.filter(infectada);
+      return infectados.length ? sobreOrganos(infectados) : { tipo: 'directa' };
+    }
+    case 'burbuja':
+      // Solo se usa contra una carta ajena, con la acción `frenar`.
+      return { tipo: 'ninguna' };
+    case 'cafecito':
+      return mio.cartas > 1 ? { tipo: 'directa' } : { tipo: 'ninguna' };
+    case 'frasco':
+      return sobreOrganos(mio.cuerpo.filter(infectada));
+    case 'trueque':
+      return sobreJugadores(rivales.filter((p) => p.cartas > 0));
     case 'ladron':
-      return sobreOrganos(
-        rivales.flatMap((p) => p.cuerpo).filter((pila) => !inmunizada(pila) && !repite(mio.cuerpo, colorDe(pila[0]!))),
-      );
+      return robos(mio, rivales);
     case 'trasplante': {
       const parejas = trasplantes(puestos);
       return parejas.length ? { tipo: 'pareja', parejas } : { tipo: 'ninguna' };
     }
-    case 'error': {
-      const jugadores = rivales.filter((p) => mio.cuerpo.length + p.cuerpo.length > 0).map((p) => p.id);
-      return jugadores.length ? { tipo: 'jugador', jugadores } : { tipo: 'ninguna' };
-    }
+    case 'error':
+      return sobreJugadores(rivales.filter((p) => mio.cuerpo.length + p.cuerpo.length > 0));
     case 'guante':
       return rivales.some((p) => p.cartas > 0) ? { tipo: 'directa' } : { tipo: 'ninguna' };
+    case 'contagio':
+      return repartos(contagios(mio, rivales));
+  }
+}
+
+/**
+ * A quién más puede ir una carta frenada: nadie protegido, y un bicho puede acabar en el cuerpo de quien lo jugó.
+ */
+function redirecciones(
+  puestos: readonly PuestoPublico[],
+  mio: PuestoPublico,
+  { carta, protegidos, bichos }: Extract<NonNullable<Partida['paso']>, { tipo: 'redirige' }>,
+): Opciones {
+  const libres = puestos.filter((p) => !protegidos.includes(p.id));
+  const rivales = libres.filter((p) => p.id !== mio.id);
+  const datos = cartaDe(carta);
+  if (datos.tipo === 'bicho') return sobreOrganos(libres.flatMap((p) => p.cuerpo).filter((pila) => admite(pila, carta)));
+  if (datos.tipo !== 'tratamiento') return { tipo: 'ninguna' };
+  switch (datos.cual) {
+    case 'ladron':
+      return robos(mio, rivales);
+    case 'trasplante': {
+      const parejas = trasplantes(libres);
+      return parejas.length ? { tipo: 'pareja', parejas } : { tipo: 'ninguna' };
+    }
+    case 'error':
+      return sobreJugadores(rivales.filter((p) => mio.cuerpo.length + p.cuerpo.length > 0));
+    case 'trueque':
+      return sobreJugadores(rivales.filter((p) => p.cartas > 0));
     case 'contagio': {
       const destinos = contagios(mio, rivales);
-      const propuesto = maximo(destinos);
-      return propuesto.size
-        ? { tipo: 'reparto', destinos, maximo: propuesto.size, propuesto }
-        : { tipo: 'ninguna' };
+      return repartos(new Map([...destinos].filter(([bicho]) => bichos?.includes(bicho))));
     }
+    default:
+      return { tipo: 'ninguna' };
   }
 }
 
@@ -119,12 +192,25 @@ const repite = (cuerpo: readonly Pila[], color: Color): boolean => cuerpo.some((
 const sobreOrganos = (pilas: Pila[]): Opciones =>
   pilas.length ? { tipo: 'organo', organos: pilas.map((pila) => pila[0]!) } : { tipo: 'ninguna' };
 
+const sobreJugadores = (puestos: PuestoPublico[]): Opciones =>
+  puestos.length ? { tipo: 'jugador', jugadores: puestos.map((p) => p.id) } : { tipo: 'ninguna' };
+
+const robos = (mio: PuestoPublico, rivales: readonly PuestoPublico[]): Opciones =>
+  sobreOrganos(
+    rivales.flatMap((p) => p.cuerpo).filter((pila) => !inmunizada(pila) && !repite(mio.cuerpo, colorDe(pila[0]!))),
+  );
+
+function repartos(destinos: Map<CartaId, CartaId[]>): Opciones {
+  const propuesto = maximo(destinos);
+  return propuesto.size ? { tipo: 'reparto', destinos, maximo: propuesto.size, propuesto } : { tipo: 'ninguna' };
+}
+
 /** Lo que se ve de una pila: dos iguales no cambian nada al intercambiarlas. */
 const aspecto = (pila: Pila): string =>
   pila
     .map((id) => {
       const carta = cartaDe(id);
-      return carta.tipo === 'tratamiento' ? carta.cual : `${carta.tipo}-${carta.color}`;
+      return carta.tipo === 'tratamiento' ? carta.cual : `${carta.tipo}-${carta.color}${esFuerte(id) ? '!' : ''}`;
     })
     .join();
 

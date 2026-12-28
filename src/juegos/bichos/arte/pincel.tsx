@@ -5,12 +5,16 @@ import estilos from './arte.module.css';
 
 export const TINTA = '#0b0718';
 
-export const NEON: Record<Color, string> = {
+/** Los colores con dibujo propio: los de las cartas y el acero del Riñón robot. */
+export type ColorArte = Color;
+
+export const NEON: Record<ColorArte, string> = {
   rojo: '#ff4d6a',
   verde: '#b6ff3b',
   azul: '#3db8ff',
   amarillo: '#ffd93b',
   multi: '#f4f2ff',
+  gris: '#a9c1d9',
 };
 
 /** Luz, cuerpo y sombra de cada relleno. */
@@ -20,6 +24,7 @@ export const VOLUMEN = {
   azul: ['#a6e4ff', '#1d7fe0', '#0b2a78'],
   amarillo: ['#fff3a6', '#f5ae0b', '#8a4300'],
   rosa: ['#ff9be8', '#d91cae', '#520a55'],
+  gris: ['#f1f7ff', '#8397b0', '#27344c'],
 } as const;
 
 /** Forma con neón: dos halos tenues detrás y la línea nítida encima. */

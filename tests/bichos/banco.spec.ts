@@ -596,6 +596,8 @@ test('efectos en el tablero: tratamiento, cuerpos enteros y movimiento reducido'
 
 test('silencio: en las dos pantallas y se recuerda', async ({ page }) => {
   await abrir(page);
+  // En un celular angosto está en el menú: en la cabecera recortaba el título.
+  await page.getByRole('button', { name: /^Menú/ }).tap();
   await boton(page, 'Silenciar').tap();
   await mirar(page, 'vista=tablero');
   await expect(boton(page, 'Activar el sonido')).toBeVisible();
@@ -795,8 +797,8 @@ for (const [width, height] of [
   }
 }
 
-test('al elegir, ningún dibujo se monta sobre otro ni se corta, tampoco con cinco órganos', async ({ page }) => {
-  for (const [width, height] of [[320, 568], [360, 640], [390, 780], [430, 932], [740, 360]] as const) {
+for (const [width, height] of [[320, 568], [360, 640], [390, 780], [430, 932], [740, 360]] as const) {
+  test(`al elegir en ${width}x${height}, ningún dibujo se monta sobre otro ni se corta, tampoco con cinco órganos`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     for (const [mano, carta] of [['29,10,60', 29], ['46,10,29', 46], ['63,11,29', 63], ['67,10,29', 67], ['58,10,29', 58]] as const) {
       await abrir(page, `cinco&anchos&mano=${mano}`);
@@ -818,8 +820,8 @@ test('al elegir, ningún dibujo se monta sobre otro ni se corta, tampoco con cin
       });
       expect(mal, `${width} × ${height}, carta ${carta}`).toEqual([]);
     }
-  }
-});
+  });
+}
 
 test('en reposo no queda ninguna animación permanente y los gestos son cortos', async ({ page }) => {
   await page.addInitScript(() => {

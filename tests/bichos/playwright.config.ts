@@ -22,7 +22,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'banco', testMatch: 'banco.spec.ts', use: { viewport: { width: 360, height: 640 }, hasTouch: true, deviceScaleFactor: 2 } },
-    { name: 'pc', testMatch: ['pc.spec.ts', 'vida.spec.ts'], use: { viewport: { width: 1366, height: 768 } } },
+    { name: 'pc', testMatch: ['pc.spec.ts', 'vida.spec.ts', 'emotes.spec.ts', 'expansion.spec.ts', 'siesta.spec.ts', 'vida-expansion.spec.ts'], use: { viewport: { width: 1366, height: 768 } } },
     {
       name: 'salas',
       testMatch: 'sala.spec.ts',

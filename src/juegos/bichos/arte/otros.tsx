@@ -8,15 +8,19 @@ export const FORMAS = {
   azul: 'M13 13H87V87H13Z',
   amarillo: 'M50 3L90 50L50 97L10 50Z',
   multi: 'M50 3L63 34L97 37L71 59L79 93L50 75L21 93L29 59L3 37L37 34Z',
+  gris: 'M27 9H73L97 50L73 91H27L3 50Z',
 } as const;
 
 const PILDORA = 'M32 26a18 18 0 0 1 36 0v48a18 18 0 0 1-36 0Z';
+
+/** El Riñón robot no admite medicinas: el gris no tiene. */
+export const COLORES_DE_MEDICINA = ['rojo', 'verde', 'azul', 'amarillo', 'multi'] as const;
 
 /** Cápsula: la mitad de abajo lleva el color y su símbolo. */
 function Medicinas() {
   return (
     <>
-      {(Object.keys(FORMAS) as (keyof typeof FORMAS)[]).map((color) => (
+      {COLORES_DE_MEDICINA.map((color) => (
         <Dibujo key={color} id={`bx-medicina-${color}`}>
           <g transform="rotate(38 50 50) translate(-5 -5) scale(1.1)">
             <Neon d={PILDORA} color={NEON[color]} relleno="#f7f4ff" />

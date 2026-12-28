@@ -42,6 +42,24 @@
   margin-left: auto;
 }
 
+/* La carta en camino, sobre la franja de abajo y sin tapar los nombres. */
+.ventana {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  z-index: 46;
+  width: min(36rem, 100vw - 16px);
+  translate: -50%;
+}
+
+.ventana:empty {
+  display: none;
+}
+
+.saltado {
+  color: var(--neon-rojo);
+}
+
 .tarde {
   margin: 0;
   color: var(--neon-ambar);
@@ -291,7 +309,7 @@
   }
 
   .organos ul {
-    --ancho: min(72px, calc((100cqw - 32px) / 5));
+    --ancho: min(72px, calc((100cqw - (max(var(--n), 5) - 1) * 8px) / max(var(--n), 5)));
     width: 100%;
   }
 

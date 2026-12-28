@@ -89,15 +89,19 @@ describe('cada color se reconoce sin verlo (CB32)', () => {
     return [...dibujo.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join();
   };
 
-  it('las cinco formas son distintas', () => {
-    expect(new Set(colores.map((c) => FORMAS[c])).size).toBe(5);
+  /** El Riñón robot no tiene bicho ni medicina. */
+  const conBicho = colores.filter((c) => c !== 'gris');
+
+  it('las seis formas son distintas', () => {
+    expect(new Set(colores.map((c) => FORMAS[c])).size).toBe(6);
     for (const color of colores) expect(silueta(`bx-simbolo-${color}`)).toBe(FORMAS[color]);
   });
 
   it.each(['bicho', 'medicina', 'organo'])('los dibujos de %s difieren aun sin color', (tipo) => {
-    const formas = colores.map((c) => silueta(`bx-${tipo}-${c}`));
+    const suyos = tipo === 'organo' ? colores : conBicho;
+    const formas = suyos.map((c) => silueta(`bx-${tipo}-${c}`));
     expect(formas.every(Boolean)).toBe(true);
-    expect(new Set(formas).size).toBe(5);
+    expect(new Set(formas).size).toBe(suyos.length);
   });
 
   it('las cartas de color llevan su símbolo', () => {
@@ -109,7 +113,7 @@ describe('cada color se reconoce sin verlo (CB32)', () => {
   });
 
   it.each([false, true])('los órganos puestos también (mini: %s)', (mini) => {
-    for (const [color, letra] of [['rojo', 'r'], ['verde', 'v'], ['azul', 'a'], ['amarillo', 'y'], ['multi', 'm']] as const) {
+    for (const [color, letra] of [['rojo', 'r'], ['verde', 'v'], ['azul', 'a'], ['amarillo', 'y'], ['multi', 'm'], ['gris', 'g']] as const) {
       const html = renderToStaticMarkup(createElement(Organo, { pila: [carta(`O${letra}`)], mini }));
       expect(html).toContain(`d="${FORMAS[color]}"`);
     }

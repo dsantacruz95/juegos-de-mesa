@@ -10,13 +10,20 @@ export const CARAS = {
   azul: { x: 20, y: 28, width: 60 },
   amarillo: { x: 22, y: 24, width: 58 },
   multi: { x: 17, y: 17, width: 66 },
+  gris: { x: 12, y: 21, width: 60 },
 } as const;
+
+/** Bicho mutante o megamedicina. */
+export const esFuerte = (c: DatosCarta) => 'fuerte' in c && c.fuerte === true;
+
+/** El símbolo que dibuja a un órgano, bicho o medicina. */
+export const dibujoDe = (c: Exclude<DatosCarta, { tipo: 'tratamiento' }>) => `bx-${c.tipo}-${c.color}${esFuerte(c) ? '-fuerte' : ''}`;
 
 function Arte({ carta }: { carta: DatosCarta }) {
   if (carta.tipo === 'tratamiento') return <use href={`#bx-${carta.cual}`} width="100" height="100" />;
   return (
     <>
-      <use href={`#bx-${carta.tipo}-${carta.color}`} width="100" height="100" />
+      <use href={`#${dibujoDe(carta)}`} width="100" height="100" />
       {carta.tipo === 'organo' && <use href="#bx-cara-bien" {...CARAS[carta.color]} height={CARAS[carta.color].width} />}
     </>
   );
@@ -29,7 +36,9 @@ function Arte({ carta }: { carta: DatosCarta }) {
 export function Carta({ carta, nombre, className }: { carta: CartaId; nombre?: string; className?: string }) {
   const datos = cartaDe(carta);
   const [titulo, detalle] = rotulo(datos);
-  const tono = datos.tipo === 'tratamiento' ? 'tratamiento' : datos.color;
+  // Viti no es un tratamiento más: lleva su propio marco.
+  const esViti = datos.tipo === 'tratamiento' && datos.cual === 'viti';
+  const tono = esViti ? 'viti' : datos.tipo === 'tratamiento' ? 'tratamiento' : datos.color;
   return (
     <span
       className={[estilos.carta, estilos[tono], className].filter(Boolean).join(' ')}

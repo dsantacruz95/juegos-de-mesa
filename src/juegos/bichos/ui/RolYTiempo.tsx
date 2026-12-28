@@ -1,6 +1,6 @@
 // Lo que BICHOS pregunta al crear la sala, además de lo común.
 import estilos from '../../../ui/Formulario.module.css';
-import { SEGUNDOS_DE_TURNO, type Segundos } from '../motor';
+import { SEGUNDOS_DE_TURNO, type OpcionesDeMazo, type Segundos } from '../motor';
 import propios from './RolYTiempo.module.css';
 import { nombreDeTiempo } from './textos';
 
@@ -11,15 +11,26 @@ const ROLES: [Rol, string][] = [
   ['tablero', 'Esta pantalla es el tablero'],
 ];
 
+const VERSIONES: [boolean, string, string][] = [
+  [false, 'Básica', 'El juego de siempre.'],
+  [
+    true,
+    'Expansión',
+    '33 cartas más, con bichos mutantes, megamedicinas, Riñón robot y Burbuja para defenderte. Cada ataque espera 5 segundos.',
+  ],
+];
+
 interface Props {
   /** Null mientras no se elija. */
   rol: Rol | null;
   alCambiarRol: (rol: Rol) => void;
   segundos: Segundos;
   alCambiarSegundos: (segundos: Segundos) => void;
+  mazoCon: OpcionesDeMazo;
+  alCambiarMazo: (mazoCon: OpcionesDeMazo) => void;
 }
 
-export function RolYTiempo({ rol, alCambiarRol, segundos, alCambiarSegundos }: Props) {
+export function RolYTiempo({ rol, alCambiarRol, segundos, alCambiarSegundos, mazoCon, alCambiarMazo }: Props) {
   return (
     <>
       <fieldset className={propios.grupo}>
@@ -42,6 +53,36 @@ export function RolYTiempo({ rol, alCambiarRol, segundos, alCambiarSegundos }: P
             {nombreDeTiempo(valor)}
           </label>
         ))}
+      </fieldset>
+      <fieldset className={propios.grupo}>
+        <legend>Versión</legend>
+        {VERSIONES.map(([expansion, nombre, que]) => (
+          <div key={nombre}>
+            <label className={estilos.casilla}>
+              <input
+                type="radio"
+                name="version"
+                aria-describedby={`version-${nombre}`}
+                checked={mazoCon.expansion === expansion}
+                onChange={() => alCambiarMazo({ ...mazoCon, expansion })}
+              />
+              {nombre}
+            </label>
+            <p id={`version-${nombre}`} className="suave">
+              {que}
+            </p>
+          </div>
+        ))}
+      </fieldset>
+      <fieldset className={propios.grupo}>
+        <legend>Carta especial</legend>
+        <label className={estilos.casilla}>
+          <input type="checkbox" checked={mazoCon.viti} onChange={(e) => alCambiarMazo({ ...mazoCon, viti: e.target.checked })} />
+          Incluir a Viti
+        </label>
+        <p className="suave">
+          Hay una sola en todo el mazo. Shhh, Viti duerme: se va un bicho de tu cuerpo y nadie puede atacar a nadie hasta tu próximo turno.
+        </p>
       </fieldset>
     </>
   );

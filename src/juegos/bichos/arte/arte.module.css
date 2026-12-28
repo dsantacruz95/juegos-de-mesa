@@ -18,6 +18,14 @@
   --tono: #f4f2ff;
 }
 
+.gris {
+  --tono: #a9c1d9;
+}
+
+.viti {
+  --tono: #ffc46b;
+}
+
 .tratamiento,
 .reverso {
   --tono: var(--neon-magenta);
@@ -113,6 +121,23 @@
 .tratamiento .detalle {
   font-size: 9cqw;
   letter-spacing: 0.02em;
+}
+
+/* Carta única: borde arcoíris y brillo dorado. */
+.viti .cara {
+  border: 3cqw solid transparent;
+  padding-top: 6cqw;
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 196 107 / 38%), transparent 66%) padding-box,
+    linear-gradient(160deg, #2b1c45, #0e0920 75%) padding-box,
+    linear-gradient(140deg, #ff5fa8, #ffd93b 35%, #b6ff3b 60%, #3db8ff) border-box;
+  box-shadow:
+    0 0 13cqw rgb(255 196 107 / 50%),
+    inset 0 0 8cqw rgb(255 196 107 / 30%);
+}
+
+.viti .titulo {
+  font-size: 15cqw;
 }
 
 .reverso .cara {
@@ -252,6 +277,12 @@
     transform-origin: 50% 90%;
     animation-name: mecerse;
     animation-duration: 4s;
+  }
+
+  .gris.organo .vida {
+    animation-name: tictac;
+    animation-duration: 3s;
+    animation-timing-function: steps(1, end);
   }
 
   .infectado.organo .vida {
@@ -419,6 +450,27 @@
 
   50% {
     transform: rotate(6deg) translate(3%, -2%);
+  }
+}
+
+/* A golpecitos, como un robot. */
+@keyframes tictac {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+
+  60% {
+    transform: rotate(-7deg);
+  }
+
+  70% {
+    transform: rotate(7deg);
+  }
+
+  80% {
+    transform: translateY(-4%);
   }
 }
 

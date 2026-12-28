@@ -8,6 +8,12 @@
   contain: strict;
 }
 
+/* Las capas con una carta en el aire: todo lo que vuela (40) y los emotes (45) pasan por debajo de la
+   ventana (46), y solo la carta atacante va por encima. */
+.encima {
+  z-index: 47;
+}
+
 /* Cada pieza solo se ve mientras dura su animación. */
 .pieza {
   position: absolute;
@@ -93,6 +99,270 @@
   position: absolute;
   inset: 0;
   transform: rotateY(180deg);
+}
+
+/* Con el texto generado, como el del turno, para no repetirse en la página. */
+.shhh::after {
+  content: attr(data-texto);
+  display: block;
+  color: #cfe0ff;
+  font-size: clamp(1.5rem, 6vmin, 3.6rem);
+  font-weight: 900;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 4px #0b0919,
+    0 2px 6px #0b0919,
+    0 0 22px #5b7cff;
+}
+
+.zeta {
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  color: #cfe0ff;
+  font-weight: 900;
+  text-shadow: 0 0 6px #3db8ff;
+}
+
+/* --- La expansión --- */
+.rayo {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: #fff36b;
+  stroke: #fff;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px #ffd93b);
+}
+
+.grito::after {
+  content: attr(data-texto);
+  display: block;
+  color: #eaffff;
+  font-size: clamp(1.7rem, 7vmin, 4rem);
+  font-weight: 900;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 4px #06303d,
+    0 3px 6px #06303d,
+    0 0 20px #22e6ff;
+}
+
+.abanico {
+  display: flex;
+  justify-content: center;
+}
+
+.abanico > * + * {
+  margin-left: calc(var(--ancho) * -0.6);
+}
+
+.abanico > :first-child {
+  transform: translateY(8%) rotate(-16deg);
+}
+
+.abanico > :last-child {
+  transform: translateY(8%) rotate(16deg);
+}
+
+/* Lo que se queda mientras dura: la carta en el aire, las burbujas y el cafecito. */
+.fijo {
+  position: absolute;
+}
+
+.fijo > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tiembla {
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 70%)) drop-shadow(0 0 14px var(--color));
+}
+
+.punto {
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 8px var(--color);
+}
+
+.mira {
+  border: 3px dashed var(--color);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--color);
+}
+
+.burbuja {
+  border: 3px solid #22e6ff;
+  border-radius: 44% / 50%;
+  background:
+    radial-gradient(ellipse 18% 10% at 27% 22%, rgb(255 255 255 / 85%), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 46%, rgb(34 230 255 / 20%) 68%, rgb(160 120 255 / 34%) 100%);
+  box-shadow:
+    0 0 18px rgb(34 230 255 / 75%),
+    inset 0 0 22px rgb(34 230 255 / 55%);
+}
+
+.acelerado {
+  border: 2px solid #ffd93b;
+  border-radius: 16px;
+  box-shadow:
+    0 0 14px rgb(255 217 59 / 70%),
+    inset 0 0 12px rgb(255 217 59 / 35%);
+}
+
+.vapor {
+  width: 18%;
+  height: 40%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(255 255 255 / 80%), transparent 70%);
+}
+
+.destello {
+  background: #ffe97a;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tiembla,
+  .punto,
+  .mira,
+  .burbuja,
+  .taza,
+  .vapor,
+  .destello,
+  .acelerado {
+    animation-iteration-count: infinite;
+    animation-play-state: var(--pausa, running);
+  }
+
+  .tiembla {
+    animation-name: amenazar;
+    animation-duration: 0.9s;
+  }
+
+  .punto {
+    opacity: 0.15;
+    animation-name: estela;
+    animation-duration: 0.9s;
+  }
+
+  .mira {
+    animation-name: apuntar;
+    animation-duration: 0.9s;
+  }
+
+  .burbuja {
+    animation:
+      inflar 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards,
+      flotar-burbuja 1.8s ease-in-out 0.45s infinite;
+  }
+
+  .acelerado {
+    animation-name: latir-cafe;
+    animation-duration: 0.5s;
+  }
+
+  .taza {
+    animation-name: vibrar;
+    animation-duration: 0.24s;
+  }
+
+  .vapor {
+    opacity: 0;
+    animation-name: humear;
+    animation-duration: 0.8s;
+  }
+
+  .destello {
+    opacity: 0;
+    animation-name: chispear;
+    animation-duration: 0.7s;
+  }
+}
+
+@keyframes amenazar {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg) scale(1);
+  }
+
+  25% {
+    transform: translate(-2px, -3px) rotate(2deg) scale(1.03);
+  }
+
+  50% {
+    transform: translateY(-6px) rotate(-2deg) scale(1.06);
+  }
+
+  75% {
+    transform: translate(2px, -3px) rotate(3deg) scale(1.03);
+  }
+}
+
+@keyframes estela {
+  35% {
+    opacity: 1;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes apuntar {
+  50% {
+    opacity: 0.5;
+    transform: scale(0.82) rotate(40deg);
+  }
+}
+
+@keyframes inflar {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+}
+
+@keyframes flotar-burbuja {
+  50% {
+    transform: scale(1.04, 0.95);
+  }
+}
+
+@keyframes latir-cafe {
+  50% {
+    opacity: 0.45;
+    transform: scale(1.015);
+  }
+}
+
+@keyframes vibrar {
+  25% {
+    transform: translate(-3px, 1px) rotate(-8deg);
+  }
+
+  75% {
+    transform: translate(3px, -1px) rotate(8deg);
+  }
+}
+
+@keyframes humear {
+  30% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-120%) scale(1.6);
+  }
+}
+
+@keyframes chispear {
+  50% {
+    opacity: 1;
+    transform: scale(1.3) rotate(45deg);
+  }
 }
 
 /* El texto va en el contenido generado para no repetirse en la página. */

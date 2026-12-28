@@ -41,18 +41,20 @@ interface Efectos {
 const NINGUNO: Efectos = { organos: new Map(), puestos: new Map(), tratamiento: null, victoria: false };
 
 export const ContextoEfectos = createContext(NINGUNO);
+/** Quién jugó a Viti, mientras dure la tregua: la mano adormece las cartas de ataque. */
+export const ContextoTregua = createContext<string | null>(null);
 /** Quién mira esta pantalla, para que la mano diga de quién es. */
 export const ContextoYo = createContext<string | null>(null);
 export const useEfectosActivos = () => useContext(ContextoEfectos);
 
-function efectosDe(nuevos: Suceso[], estado: VistaBichos): Efectos {
+function efectosDe(nuevos: Suceso[], estado: VistaBichos, protegidos: readonly string[]): Efectos {
   const efectos: Efectos = { organos: new Map(), puestos: new Map(), tratamiento: null, victoria: false };
   for (const s of nuevos) {
     if (s.tipo === 'gana') efectos.victoria = true;
     if (!('jugadorId' in s)) continue;
     const marca = (tipo: Efecto['tipo']): Efecto => ({ id: s.id, tipo, quien: apodoDe(estado, s.jugadorId) });
-    if (s.tipo === 'ladron' || s.tipo === 'trasplante' || s.tipo === 'error' || s.tipo === 'contagio' || s.tipo === 'guante') {
-      efectos.tratamiento = { id: s.id, nombre: TRATAMIENTOS[s.tipo] };
+    if (['ladron', 'trasplante', 'error', 'contagio', 'guante', 'frasco', 'cafecito', 'trueque'].includes(s.tipo)) {
+      efectos.tratamiento = { id: s.id, nombre: TRATAMIENTOS[s.tipo as keyof typeof TRATAMIENTOS] };
     }
     switch (s.tipo) {
       case 'organo':
@@ -63,8 +65,15 @@ function efectosDe(nuevos: Suceso[], estado: VistaBichos): Efectos {
         if (s.efecto === 'destruye') efectos.puestos.set(s.duenoId, marca('destello'));
         else efectos.organos.set(s.organo, marca('sacude'));
         break;
+      case 'viti':
+        if (s.organo !== null) efectos.organos.set(s.organo, marca('destello'));
+        break;
       case 'medicina':
+      case 'frasco':
         efectos.organos.set(s.organo, marca('destello'));
+        break;
+      case 'trueque':
+        for (const id of [s.jugadorId, s.duenoId]) efectos.puestos.set(id, marca('destello'));
         break;
       case 'trasplante':
         for (const organo of s.organos) efectos.organos.set(organo, marca('entra'));
@@ -77,7 +86,7 @@ function efectosDe(nuevos: Suceso[], estado: VistaBichos): Efectos {
         break;
       case 'guante':
         for (const { id } of estado.partida?.puestos ?? []) {
-          if (id !== s.jugadorId) efectos.puestos.set(id, marca('destello'));
+          if (id !== s.jugadorId && !protegidos.includes(id)) efectos.puestos.set(id, marca('destello'));
         }
     }
   }
@@ -96,6 +105,8 @@ function meAfecta(s: Suceso, yo: string): boolean {
       return s.duenos.includes(yo);
     case 'contagio':
       return s.movidos.some((m) => m.duenoId === yo);
+    case 'trueque':
+      return s.duenoId === yo;
     default:
       return s.tipo === 'guante';
   }
@@ -110,17 +121,23 @@ export function useEfectos(estado: VistaBichos, yo: string | null): Efectos {
   /** El celular de quien juega suena solo con lo suyo; las pantallas anchas, con cada jugada. */
   const juego = estado.mano !== null && !!estado.partida?.puestos.some((p) => p.id === yo);
 
+  /** Quiénes se libraron de la carta que estaba en el aire. */
+  const protegidos = useRef<readonly string[]>([]);
+
   useLayoutEffect(() => {
+    const libres = protegidos.current;
+    protegidos.current = estado.partida?.aire?.frenaron ?? [];
     const nuevos = estado.sucesos.filter((s) => s.id > visto.current);
     if (!nuevos.length) return;
     visto.current = ultimo;
-    poner(efectosDe(nuevos, estado));
+    poner(efectosDe(nuevos, estado, libres));
 
     const gana = nuevos.find((s) => s.tipo === 'gana');
     if (gana) sonido.victoria();
     else {
       if (juego && nuevos.some((s) => meAfecta(s, yo!))) sonido.teAfecta();
-      else if (juego && !matchMedia(ANCHA).matches) return;
+      // La Burbuja también es cosa mía si la usé o si frenó mi carta.
+      else if (juego && !matchMedia(ANCHA).matches && !nuevos.some((s) => s.tipo === 'burbuja' && (s.jugadorId === yo || turno?.jugadorId === yo))) return;
       const jugada = nuevos.findLast((s) => s.tipo !== 'volteo' && s.tipo !== 'empieza');
       if (jugada) sonido.jugada(jugada);
     }
@@ -129,7 +146,8 @@ export function useEfectos(estado: VistaBichos, yo: string | null): Efectos {
   useEffect(() => {
     if (turno?.id === turnoVisto.current) return;
     turnoVisto.current = turno?.id;
-    if (juego && turno?.jugadorId === yo) sonido.miTurno();
+    // La carta en el aire y los pasos de la expansión estrenan turno sin que sea uno nuevo.
+    if (juego && turno?.jugadorId === yo && !estado.partida?.aire && !estado.partida?.paso) sonido.miTurno();
   }, [turno?.id]);
 
   useEffect(() => {

@@ -364,6 +364,10 @@
   --cols: 3;
 }
 
+.organos[data-n='6'] {
+  --cols: 3;
+}
+
 @container (min-aspect-ratio: 9 / 4) {
   .organos {
     --cols: 4;
@@ -372,6 +376,10 @@
 
   .organos[data-n='5'] {
     --cols: 5;
+  }
+
+  .organos[data-n='6'] {
+    --cols: 6;
   }
 }
 
@@ -539,7 +547,7 @@ section.apagado {
   width: var(--naipe);
 }
 
-/* El grosor del mazo: cantos apilados que bajan cuando quedan menos. */
+/* El grosor del mazo: cantos que bajan cuando quedan menos. Asoman hacia arriba, para no tapar el número. */
 .mazo {
   --canto: calc(var(--capas) * 1px);
   isolation: isolate;
@@ -555,7 +563,7 @@ section.apagado {
   box-shadow:
     0 0 0 1px var(--neon-magenta),
     0 8px 14px rgb(0 0 0 / 60%);
-  transform: translate(var(--canto), var(--canto));
+  transform: translate(var(--canto), calc(var(--canto) * -0.5));
 }
 
 .descarte > * {
@@ -586,7 +594,13 @@ section.apagado {
     inset 0 0 0 8px rgb(34 230 255 / 35%);
 }
 
-.placa svg {
+/* Viti dormido ocupa la placa: sus medidas son las suyas, no las del reverso. */
+.placa > span {
+  --zeta: calc(var(--naipe) * 0.22);
+  width: 108%;
+}
+
+.placa > svg {
   width: 72%;
   height: 72%;
   animation: flotar 4s ease-in-out infinite;
@@ -706,6 +720,20 @@ section.apagado {
   flex: 1 1 0;
 }
 
+/* La carta en camino, al centro. Crece hacia los rivales: lo mío no se tapa. */
+.ventana {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 46;
+  width: min(34rem, 94%);
+  translate: -50%;
+}
+
+.ventana:empty {
+  display: none;
+}
+
 /* Lo mío */
 .mia {
   flex: none;
@@ -778,6 +806,10 @@ section.apagado {
 
 .cuerpo .organos[data-n='5'] {
   --cols: 5;
+}
+
+.cuerpo .organos[data-n='6'] {
+  --cols: 6;
 }
 
 /* La mano, en abanico. Las reglas repiten `.mesaPC` para pesar más que las del celular. */

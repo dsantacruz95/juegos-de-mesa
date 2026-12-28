@@ -2,7 +2,7 @@
 import type * as v from 'valibot';
 import type { Relevo } from '../transporte/tipos';
 import type { Ubicacion } from '../ubicacion';
-import type { DeAnfitrion, Ping, Saludo, Salir } from './mensajes';
+import type { DeAnfitrion, Emote, Ping, Saludo, Salir } from './mensajes';
 
 /** Un hueco mayor entre revisiones es una suspensión del anfitrión: los límites se corren. */
 export const HUECO_MS = 2_000;
@@ -72,8 +72,10 @@ export interface JuegoDeSala<T extends TiposDeJuego> {
   readonly maxMirando: number;
   /** Conexiones que aún no saludan. Un cupo grande entra casi a la vez y necesita más; por defecto, 6. */
   readonly maxSinAsiento?: number;
+  /** Cuántos emotes tiene su lista, hasta 64. Sin esto el juego no los admite. */
+  readonly emotes?: number;
   readonly hola: v.GenericSchema<unknown, Saludo>;
-  readonly deAsiento: v.GenericSchema<unknown, Saludo | Ping | Salir | T['accion']>;
+  readonly deAsiento: v.GenericSchema<unknown, Saludo | Ping | Salir | Emote | T['accion']>;
   readonly deAnfitrion: v.GenericSchema<unknown, DeAnfitrion<T>>;
   /** El estado entero, para seguirlo desde otro navegador. */
   readonly guardado: v.GenericSchema<unknown, T['estado']>;

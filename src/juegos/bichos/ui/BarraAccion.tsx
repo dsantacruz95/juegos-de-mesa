@@ -2,7 +2,7 @@ import { nombreDeCarta } from '../arte/nombres';
 import { cartaDe } from '../motor';
 import estilos from './Partida.module.css';
 import type { MesaBichos } from './Sala';
-import { apodoDe, porQueNo, queHace, vaAPasar } from './textos';
+import { apodoDe, porQueNo, queHace, TERMINAR, vaAPasar } from './textos';
 import type { Eleccion } from './useSeleccion';
 
 /** Abajo, siempre en el mismo sitio: qué pasa y el botón para hacerlo. */
@@ -16,8 +16,9 @@ interface Props {
 
 export function BarraAccion({ mesa, eleccion, error, falta = 'Elige arriba' }: Props) {
   const { estado, yo } = mesa;
-  const { seleccion, opciones, objetivo, listo, miTurno, enviando } = eleccion;
-  const turno = estado.partida!.turno;
+  const { seleccion, opciones, objetivo, listo, miTurno, enviando, frenada } = eleccion;
+  const { turno, aire, paso } = estado.partida!;
+  const juego = miTurno && !aire;
   const cancelar = (
     <button type="button" onClick={eleccion.cancelar}>
       {miTurno ? 'Cancelar' : 'Cerrar'}
@@ -32,12 +33,12 @@ export function BarraAccion({ mesa, eleccion, error, falta = 'Elige arriba' }: P
     texto = (
       <>
         <strong>{nombre}. </strong>
-        {!miTurno ? (
+        {!juego ? (
           <>
-            {queHace(seleccion.carta)} <em>Podrás jugarla en tu turno.</em>
+            {queHace(seleccion.carta)} {!miTurno && <em>Podrás jugarla en tu turno.</em>}
           </>
         ) : sinJugada ? (
-          <>Ahora no se puede: {porQueNo(seleccion.carta)}</>
+          <>Ahora no se puede: {porQueNo(seleccion.carta, estado, yo)}</>
         ) : listo ? (
           <span className={estilos.efecto}>{vaAPasar(estado, yo!, seleccion.carta, objetivo)}</span>
         ) : (
@@ -47,14 +48,14 @@ export function BarraAccion({ mesa, eleccion, error, falta = 'Elige arriba' }: P
     );
     botones = (
       <>
-        {cancelar}
-        {miTurno && sinJugada && (
+        {frenada === null && cancelar}
+        {juego && sinJugada && !paso && (
           <button type="button" className="principal" onClick={() => eleccion.descartar([seleccion.carta])}>
             Descartar esta
           </button>
         )}
-        {miTurno && !sinJugada && (
-          <button type="button" className="principal" data-confirmar disabled={!listo} onClick={eleccion.confirmar}>
+        {juego && !sinJugada && (
+          <button type="button" className="principal" data-confirmar disabled={!listo || enviando} onClick={eleccion.confirmar}>
             {listo ? 'Confirmar' : falta}
           </button>
         )}
@@ -70,6 +71,15 @@ export function BarraAccion({ mesa, eleccion, error, falta = 'Elige arriba' }: P
           {n === 0 ? 'Marca alguna' : n === 1 ? 'Descartar 1 carta' : `Descartar ${n} cartas`}
         </button>
       </>
+    );
+  } else if (aire) {
+    texto = <>La carta va en camino. Toca una carta para ver qué hace.</>;
+  } else if (miTurno && paso) {
+    texto = enviando ? <>Enviando tu jugada…</> : <>Toca una carta para jugarla.</>;
+    botones = (
+      <button type="button" disabled={enviando} onClick={eleccion.terminar}>
+        {TERMINAR}
+      </button>
     );
   } else if (miTurno) {
     texto = enviando ? <>Enviando tu jugada…</> : <>Toca una carta para jugarla, o cambia las que no te sirvan.</>;

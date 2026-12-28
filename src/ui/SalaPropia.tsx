@@ -101,6 +101,8 @@ export function usePropia<T extends TiposDeSala, J>(
     return {
       ...jugadas(anfitrion, avisar),
       tiempo: () => anfitrion.tiempoAnfitrion(),
+      emotear: (n: number) => anfitrion.emotear(n),
+      alEmote: (f: (de: string, n: number) => void) => anfitrion.alEmote(f),
       alNegado: (f: (motivo: T['negado']) => void) => {
         oyentes.add(f);
         return () => void oyentes.delete(f);

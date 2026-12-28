@@ -1,3 +1,14 @@
+/* Sin asiento no hay botón, y la fila no ocupa sitio. */
+.emotes {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.emotes:empty {
+  display: none;
+}
+
 /* El tablero en espera: con ancho de sobra, el QR va al lado para que «Empezar partida» quede a la vista. */
 @media (min-width: 60rem) {
   .tablero > main {

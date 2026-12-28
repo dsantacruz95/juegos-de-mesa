@@ -7,12 +7,14 @@ import type { Avisos, MesaDeSala } from '../../../ui/mesa';
 import { Definiciones } from '../arte/Definiciones';
 import type { CartaId, MotivoLocal, MotivoNegado, Objetivo } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
-import { ContextoEfectos, ContextoYo, useEfectos } from './efectos';
+import { ContextoEfectos, ContextoTregua, ContextoYo, useEfectos } from './efectos';
+import { BotonEmotes, ConEmotes } from './Emotes';
 import estilos from './Espera.module.css';
 import { Final } from './Final';
 import { Fondo } from './Fondo';
 import { Partida } from './Partida';
 import { QrPlegado } from './Qr';
+import { Noche, treguaDe } from './Siesta';
 import * as sonido from './sonido';
 import { Sentarme, Tablero } from './Tablero';
 import { apodoDe, BICHOS, nombreDeTiempo } from './textos';
@@ -21,6 +23,10 @@ import { Vuelos } from './Vuelos';
 export interface MesaBichos extends MesaDeSala<VistaBichos, MotivoNegado | MotivoLocal> {
   jugar(turnoId: number, carta: CartaId, objetivo?: Objetivo): void;
   descartar(turnoId: number, cartas: CartaId[]): void;
+  /** Usar una Burbuja contra la carta en el aire. */
+  frenar(turnoId: number): void;
+  /** No jugar más en un Cafecito o tras ver las cartas de otro. */
+  terminar(turnoId: number): void;
   sentarse(apodo: string): void;
 }
 
@@ -45,9 +51,14 @@ export function Sala(props: Props) {
         sucesos={estado.sucesos}
         jugando={estado.partida?.fase !== 'finPartida' && !!estado.mano && !!estado.partida?.puestos.some((p) => p.id === yo)}
       />
+      <Noche estado={estado} yo={yo} />
       <ContextoEfectos value={efectos}>
         <ContextoYo value={yo}>
-          <Pantalla {...props} />
+          <ContextoTregua value={treguaDe(estado)}>
+            <ConEmotes mesa={props.mesa}>
+              <Pantalla {...props} />
+            </ConEmotes>
+          </ContextoTregua>
         </ContextoYo>
         <Vuelos estado={estado} yo={yo} />
         <Ganador
@@ -86,8 +97,15 @@ function EnEspera({ mesa, alertas, qr, ayuda }: Omit<Props, 'avisos'> & { alerta
     <div className={tablero ? estilos.tablero : undefined}>
       <Espera mesa={mesa} alertas={alertas} juego={BICHOS} ayuda={ayuda}>
         <p className="panel">Tiempo por turno: {nombreDeTiempo(mesa.estado.segundos)}</p>
+        <p className="panel">
+          Versión: {mesa.estado.mazoCon.expansion ? 'Expansión. Cada ataque espera 5 segundos.' : 'Básica.'}
+        </p>
+        <p className="panel">{mesa.estado.mazoCon.viti ? 'Se juega con Viti (una sola carta).' : 'Se juega sin Viti.'}</p>
         {tablero ? <div className={estilos.qr}>{qr}</div> : <QrPlegado>{qr}</QrPlegado>}
         <Sentarme mesa={mesa} />
+        <div className={estilos.emotes}>
+          <BotonEmotes conTexto />
+        </div>
       </Espera>
     </div>
   );

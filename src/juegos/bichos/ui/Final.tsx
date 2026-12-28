@@ -3,6 +3,7 @@ import { useDespierto } from '../../../ui/ganchos';
 import { Titulo } from '../../../ui/Titulo';
 import { MIN_JUGADORES } from '../motor';
 import { BotonSonido } from './efectos';
+import { BotonEmotes } from './Emotes';
 import type { MesaBichos } from './Sala';
 import { MenuSala, Puestos, Sentarme } from './Tablero';
 import estilos from './Tablero.module.css';
@@ -30,6 +31,7 @@ export function Final({ mesa, alertas, qr, ayuda }: Props) {
       <header className={estilos.cabecera}>
         <span className={estilos.sala}>BICHOS · Sala {estado.codigo}</span>
         <div className={estilos.botones}>
+          <BotonEmotes />
           <BotonSonido />
           {esAnfitrion ? (
             <MenuSala mesa={mesa} qr={qr} ayuda={ayuda} />

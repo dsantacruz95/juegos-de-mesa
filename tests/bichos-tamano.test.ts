@@ -11,7 +11,7 @@ import { abrir, elegirJugada, enviarJugada, semilla } from './bichos-apoyo';
 
 const TOPE = 12_288;
 const id = 'f'.repeat(16);
-const carta = 67 as CartaId;
+const carta = 101 as CartaId;
 /** De dos cifras, como la mayoría. */
 const [organo, bicho, medicina] = [10, 30, 40] as CartaId[] as [CartaId, CartaId, CartaId];
 const entero = 999_999_999;
@@ -41,26 +41,41 @@ it.each(['😀', '"'])('el peor caso de bienvenida y de cambio cabe (%s)', (cara
     id: entero,
     tipo: 'contagio',
     jugadorId: id,
-    movidos: Array.from({ length: 5 }, () => ({ duenoId: id, bicho, organo })),
+    movidos: Array.from({ length: 6 }, () => ({ duenoId: id, bicho, organo })),
   };
   const otros: Suceso[] = [
     { id: entero, tipo: 'trasplante', jugadorId: id, duenos: [id, id], organos: [organo, organo] },
     { id: entero, tipo: 'salio', jugadorId: id, apodo },
     { id: entero, tipo: 'gana', ganadores: seis(() => id) },
+    { id: entero, tipo: 'viti', jugadorId: id, organo },
   ];
   for (const otro of otros) expect(JSON.stringify(otro).length).toBeLessThan(JSON.stringify(contagio).length);
 
   const estado: VistaBichos = {
     ...sala,
     segundos: null,
+    mazoCon: { expansion: true, viti: false },
     jugadores: seis(() => ({ id, apodo, conectado: false })),
     partida: {
       fase: 'finPartida',
-      // Imposible con 68 cartas: sobra a propósito.
-      puestos: seis(() => ({ id, cuerpo: Array.from({ length: 5 }, () => [organo, medicina, medicina]), cartas: 3 })),
+      // Imposible con 102 cartas: sobra a propósito.
+      puestos: seis(() => ({ id, cuerpo: Array.from({ length: 6 }, () => [organo, medicina, medicina]), cartas: 3 })),
       turno: { id: entero, jugadorId: id, limite: 123456789012.34567 },
-      mazo: 68,
-      descarte: { arriba: carta, total: 68 },
+      tregua: id,
+      aire: {
+        carta,
+        jugadorId: id,
+        objetivo: { reparto: Array.from({ length: 6 }, () => [bicho, organo] as [CartaId, CartaId]) },
+        atacados: seis(() => id),
+        frenaron: seis(() => id),
+        limite: 123456789012.34567,
+      },
+      paso: { tipo: 'redirige', carta, protegidos: seis(() => id), quedan: 1, bichos: seis(() => bicho) },
+      saltados: seis(() => id),
+      // Todos los bichos del juego, fuera.
+      fuera: Array.from({ length: 26 }, () => bicho),
+      mazo: 102,
+      descarte: { arriba: carta, total: 102 },
       ganadores: seis(() => id),
     },
     mano: [carta, carta, carta],
@@ -79,7 +94,7 @@ it.each(['😀', '"'])('el peor caso de bienvenida y de cambio cabe (%s)', (cara
   expect(TOPE).toBeLessThan(MAX_HACIA_CLIENTE);
 });
 
-it('una partida de 6 con tablero difunde menos de 3 MB de carga útil', { timeout: 120_000 }, async () => {
+it.each([false, true])('una partida de 6 con tablero difunde menos de 3 MB de carga útil (expansión: %s)', { timeout: 120_000 }, async (expansion) => {
   vi.useFakeTimers();
   const medida = { bajada: 0, entregas: 0, subida: 0, mayor: 0 };
   // La partida más larga de unas cuantas semillas.
@@ -88,7 +103,7 @@ it('una partida de 6 con tablero difunde menos de 3 MB de carga útil', { timeou
     Object.assign(medida, { bajada: 0, entregas: 0, subida: 0 });
     const azar = semilla(caso);
     const red = new RedMemoria({ retraso: () => 100 });
-    const tablero = await abrir(red, { segundos: 60, azar: semilla(caso + 40) });
+    const tablero = await abrir(red, { segundos: 60, azar: semilla(caso + 40), mazoCon: { expansion, viti: true } });
     const clientes = Array.from({ length: 6 }, (_, i) => {
       const transporte = red.transporte();
       return new Cliente({
@@ -136,7 +151,9 @@ it('una partida de 6 con tablero difunde menos de 3 MB de carga útil', { timeou
       const cliente = clientes.find((c) => c.vista().jugadorId === turno.jugadorId)!;
       if (Date.now() >= jugarEn && cliente.vista().estado!.partida!.turno!.id === turno.id) {
         jugarEn = Infinity;
-        enviarJugada(cliente, elegirJugada(cliente.vista().estado!, turno.jugadorId, azar)!);
+        // Con la carta en el aire no hay nada que enviar; el turno cambia al resolverse.
+        const jugada = elegirJugada(cliente.vista().estado!, turno.jugadorId, azar);
+        if (jugada) enviarJugada(cliente, jugada);
       }
       await vi.advanceTimersByTimeAsync(500);
     }
@@ -148,7 +165,7 @@ it('una partida de 6 con tablero difunde menos de 3 MB de carga útil', { timeou
     tablero.cerrar();
     await vi.advanceTimersByTimeAsync(500);
   }
-  console.log(`CONSUMO partida de 6 con tablero (la mayor de 5): ${JSON.stringify(larga)}; mensaje mayor ${medida.mayor}`);
+  console.log(`CONSUMO partida de 6 con tablero, expansión ${expansion} (la mayor de 5): ${JSON.stringify(larga)}; mensaje mayor ${medida.mayor}`);
   expect(larga.bajada).toBeLessThan(3_000_000);
   expect(medida.mayor).toBeLessThan(TOPE);
   vi.useRealTimers();

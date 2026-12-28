@@ -2,7 +2,7 @@
 import { Brillo, Dibujo, NEON, Neon, Ojo, TINTA, Trazo } from './pincel';
 
 /** Contorno erizado: púas curvas alrededor de un cuerpo redondo. */
-function erizo(cx: number, cy: number, dentro: number, fuera: number, puas: number) {
+export function erizo(cx: number, cy: number, dentro: number, fuera: number, puas: number) {
   const punto = (r: number, i: number) => {
     const a = (i / puas) * 2 * Math.PI - Math.PI / 2;
     return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;

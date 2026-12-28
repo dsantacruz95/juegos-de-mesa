@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CartaId } from '../src/juegos/bichos/motor';
 import type { Anfitrion, OpcionesAnfitrion } from '../src/juegos/bichos/red/anfitrion';
 import type { OpcionesCliente } from '../src/juegos/bichos/red/cliente';
-import { MensajeAnfitrion, MensajeDeAsiento } from '../src/juegos/bichos/red/mensajes';
+import { MensajeAnfitrion, MensajeDeAsiento, VERSION } from '../src/juegos/bichos/red/mensajes';
 import { MAX_HACIA_ANFITRION } from '../src/sala/nucleo/mensajes';
 import { RedMemoria, type OpcionesRed } from '../src/sala/transporte/memoria';
 import {
@@ -347,7 +347,7 @@ describe('entradas hostiles', () => {
   const jugar = { tipo: 'jugar', turnoId: 1, carta: 5 };
   const HOSTILES: [string, unknown][] = [
     ['carta negativa', { ...jugar, carta: -1 }],
-    ['carta 68', { ...jugar, carta: 68 }],
+    ['carta 102', { ...jugar, carta: 102 }],
     ['carta con decimales', { ...jugar, carta: 1.5 }],
     ['carta como texto', { ...jugar, carta: '5' }],
     ['sin carta', { tipo: 'jugar', turnoId: 1 }],
@@ -360,14 +360,14 @@ describe('entradas hostiles', () => {
     ['pareja de uno', { ...jugar, objetivo: { organos: [1] } }],
     ['pareja de tres', { ...jugar, objetivo: { organos: [1, 2, 3] } }],
     ['jugador como número', { ...jugar, objetivo: { jugador: 1 } }],
-    ['reparto de seis', { ...jugar, objetivo: { reparto: Array(6).fill([1, 2]) } }],
+    ['reparto de siete', { ...jugar, objetivo: { reparto: Array(7).fill([1, 2]) } }],
     ['reparto con un trío', { ...jugar, objetivo: { reparto: [[1, 2, 3]] } }],
     ['reparto gigante', { ...jugar, objetivo: { reparto: Array(5_000).fill([1, 2]) } }],
     ['descartar nada', { tipo: 'descartar', turnoId: 1, cartas: [] }],
     ['descartar cuatro', { tipo: 'descartar', turnoId: 1, cartas: [1, 2, 3, 4] }],
     ['descartar repetidas', { tipo: 'descartar', turnoId: 1, cartas: [1, 1] }],
-    ['descartar fuera de rango', { tipo: 'descartar', turnoId: 1, cartas: [99] }],
-    ['mirar en falso', { tipo: 'hola', v: 201, apodo: 'x', mirar: false }],
+    ['descartar fuera de rango', { tipo: 'descartar', turnoId: 1, cartas: [102] }],
+    ['mirar en falso', { tipo: 'hola', v: VERSION, apodo: 'x', mirar: false }],
     ['iniciar por la red', { tipo: 'iniciar' }],
     ['expulsar por la red', { tipo: 'expulsar', jugadorId: 'x' }],
   ];
@@ -393,7 +393,7 @@ describe('entradas hostiles', () => {
   it('los mensajes legítimos más grandes caben en el tope hacia el anfitrión', () => {
     const reparto = Array.from({ length: 5 }, (_, i) => [60 + i, 50 + i]);
     const grandes = [
-      { tipo: 'hola', v: 201, apodo: '"'.repeat(64), clave: '"'.repeat(64), mirar: true },
+      { tipo: 'hola', v: VERSION, apodo: '"'.repeat(64), clave: '"'.repeat(64), mirar: true },
       { tipo: 'jugar', turnoId: Number.MAX_SAFE_INTEGER, carta: 67, objetivo: { reparto } },
       { tipo: 'descartar', turnoId: Number.MAX_SAFE_INTEGER, cartas: [65, 66, 67] },
     ];
@@ -412,7 +412,7 @@ describe('entradas hostiles', () => {
     const extremo = { enlace, recibidos: [] as string[], cerrado: false };
     enlace.alRecibir((t) => extremo.recibidos.push(t));
     enlace.alCerrar(() => (extremo.cerrado = true));
-    enlace.enviar(JSON.stringify({ tipo: 'hola', v: 201, ...hola }));
+    enlace.enviar(JSON.stringify({ tipo: 'hola', v: VERSION, ...hola }));
     await pasar();
     return extremo;
   }

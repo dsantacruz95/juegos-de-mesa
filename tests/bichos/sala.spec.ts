@@ -2,6 +2,8 @@
 // Las reglas del juego se prueban sin navegador; aquí, que las pantallas, la sala y la red se entiendan.
 import type { Page } from '@playwright/test';
 import { generate } from 'lean-qr';
+
+import { cartasDe, type OpcionesDeMazo } from '../../src/juegos/bichos/motor/cartas';
 import {
   boton,
   codigoQr,
@@ -373,4 +375,482 @@ test('recargar el tablero a media partida no la termina: la retoma y sigue siend
   await expect(tablero.locator('[data-carta]')).toHaveCount(0);
   expect(await mano(celulares[0]!)).toEqual(antes);
   await jugarTurno(await deQuienEsElTurno(celulares));
+});
+
+// --- Viti, emotes y expansión con varias personas en la sala ---
+
+// Las cartas por su número, que es fijo (motor/cartas.ts).
+const CORAZON = 0, CORAZON_2 = 1, CORAZON_3 = 2, ESTOMAGO = 5, ESTOMAGO_2 = 6, CEREBRO = 10, CEREBRO_2 = 11, HUESO = 15;
+const BICHO_ROJO = 21, BICHO_VERDE = 25, BICHO_AZUL = 29, BICHO_MULTI = 37, MED_AZUL = 46;
+const LADRON = 60, GUANTE = 66, VITI = 68, BURBUJA = 90, CAFECITO = 96, FRASCO = 98;
+
+/**
+ * Fija el reparto sin tocar el juego: quien dirige baraja con `crypto.getRandomValues` de dos en 32 bits
+ * (src/azar.ts), así que aquí se le dan los números que dejan el mazo en este orden. Empieza quien entró primero.
+ */
+function barajaDe(mazoCon: OpcionesDeMazo, manos: number[][], robos: number[]) {
+  const pedidas = [...manos.flat(), ...robos];
+  const mazo = cartasDe(mazoCon);
+  expect(pedidas.filter((c) => !mazo.includes(c)), 'cartas que no están en ese mazo').toEqual([]);
+  expect(new Set(pedidas).size, 'cartas repetidas').toBe(pedidas.length);
+  // Se roba del final: la primera pedida va al final.
+  const orden = [...mazo.filter((c) => !pedidas.includes(c)), ...[...pedidas].reverse()];
+  const pares: [number, number][] = [];
+  for (let i = mazo.length - 1; i > 0; i--) {
+    const j = mazo.indexOf(orden[i]!);
+    [mazo[i], mazo[j]] = [mazo[j]!, mazo[i]!];
+    const n = Math.floor(((j + 0.5) / (i + 1)) * 2 ** 53);
+    pares.push([Math.floor(n / 2 ** 32) * 2 ** 11, n % 2 ** 32]);
+  }
+  pares.push([0, 0]);
+  return pares;
+}
+
+type Cola = { __azar?: [number, number][] };
+
+/** Antes de abrir la página de quien dirige. */
+const prepararAzar = (p: Page) =>
+  p.addInitScript(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = <T extends ArrayBufferView | null>(a: T): T => {
+      const par = a instanceof Uint32Array && a.length === 2 ? (window as unknown as Cola).__azar?.shift() : undefined;
+      if (!par) return real(a as Uint8Array<ArrayBuffer>) as unknown as T;
+      (a as unknown as Uint32Array).set(par);
+      return a;
+    };
+  });
+
+const cargarAzar = (p: Page, pares: [number, number][]) =>
+  p.evaluate((pares) => void ((window as unknown as Cola).__azar = pares), pares);
+
+interface Visto {
+  ventanas: number;
+  botones: number;
+  burbujas: { de: string; n: string; texto: string }[];
+}
+
+/** Anota lo que pasa por la pantalla, aunque dure poco: en una máquina lenta, mirar después llega tarde. */
+const anotar = (p: Page) =>
+  p.addInitScript(() => {
+    const visto = { ventanas: 0, botones: 0, burbujas: [] as { de: string; n: string; texto: string }[] };
+    (window as unknown as { __visto: typeof visto }).__visto = visto;
+    const ya = new WeakSet<Element>();
+    const nuevos = (selector: string, hacer: (el: HTMLElement) => void) =>
+      document.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+        if (ya.has(el)) return;
+        ya.add(el);
+        hacer(el);
+      });
+    new MutationObserver(() => {
+      nuevos('[data-ventana]', () => visto.ventanas++);
+      nuevos('[data-frenar]', () => visto.botones++);
+      nuevos('[data-burbuja]', (el) =>
+        visto.burbujas.push({ de: el.dataset.burbuja!, n: el.dataset.emoteN!, texto: el.textContent ?? '' }),
+      );
+    }).observe(document, { childList: true, subtree: true });
+  });
+
+const visto = (p: Page) => p.evaluate(() => (window as unknown as { __visto: Visto }).__visto);
+
+type Persona = Parameters<Parameters<typeof test>[2]>[0]['persona'];
+
+/** Tablero con el reparto fijado y celulares que anotan lo que ven. */
+async function mesaFija(
+  persona: Persona,
+  apodos: string[],
+  { expansion = false, sinViti = false, manos, robos }: { expansion?: boolean; sinViti?: boolean; manos: number[][]; robos: number[] },
+) {
+  const tablero = await persona('grande');
+  await prepararAzar(tablero);
+  await anotar(tablero);
+  const codigo = await crearSala(tablero, { expansion, sinViti });
+  const celulares: Page[] = [];
+  for (const apodo of apodos) {
+    const p = await persona();
+    await anotar(p);
+    await entrar(p, codigo, apodo);
+    await jugadores(p, celulares.push(p));
+  }
+  await jugadores(tablero, apodos.length);
+  await cargarAzar(tablero, barajaDe({ expansion, viti: !sinViti }, manos, robos));
+  await boton(tablero, 'Empezar partida').click();
+  for (const [i, p] of celulares.entries()) await tiene(p, manos[i]!);
+  return { tablero, codigo, celulares };
+}
+
+const tiene = (p: Page, cartas: number[]) =>
+  expect.poll(() => mano(p), { timeout: 30_000 }).toEqual([...cartas].sort((a, b) => a - b));
+
+const carta = (p: Page, id: number) => p.locator(`[data-carta="${id}"]`);
+const opcion = (p: Page, nombre: string) => p.locator('section[aria-labelledby="objetivos"]').getByRole('button', { name: nombre });
+
+/** El estado de un órgano, como lo lee esa pantalla. */
+const organo = (p: Page, id: number, estado: string) =>
+  expect(p.locator(`[data-ancla="organo:${id}"] [data-organo]`)).toHaveAccessibleName(new RegExp(`, ${estado}$`), {
+    timeout: 30_000,
+  });
+
+async function jugar(p: Page, id: number, objetivo?: string) {
+  await expect(miTurno(p)).toBeVisible({ timeout: 30_000 });
+  // Justo después de una jugada los toques se ignoran medio segundo.
+  await expect(async () => {
+    if (!(await carta(p, id).count())) return;
+    await carta(p, id).click({ timeout: 2_000 });
+    if (objetivo) await opcion(p, objetivo).click({ timeout: 2_000 });
+    await p.locator('[data-confirmar]').click({ timeout: 2_000 });
+    await expect(carta(p, id)).toHaveCount(0, { timeout: 3_000 });
+  }).toPass({ timeout: 45_000 });
+}
+
+test('crear sala: versión y Viti se eligen, se explican y la espera los muestra a todos', async ({ persona }) => {
+  const formulario = await persona();
+  await formulario.goto('bichos/');
+  await boton(formulario, 'Crear sala').click();
+  const version = formulario.getByRole('group', { name: 'Versión' });
+  await expect(version.getByRole('radio', { name: 'Básica' })).toBeChecked();
+  await expect(version.getByRole('radio', { name: 'Expansión' })).not.toBeChecked();
+  await expect(formulario.getByRole('checkbox', { name: 'Incluir a Viti' })).toBeChecked();
+  await expect(formulario.getByText(/Hay una sola en todo el mazo.*se va un bicho de tu cuerpo y nadie puede atacar/)).toBeVisible();
+
+  const casos = [
+    [{}, 'Versión: Básica.', 'Se juega con Viti (una sola carta).'],
+    [{ sinViti: true }, 'Versión: Básica.', 'Se juega sin Viti.'],
+    [{ expansion: true }, 'Versión: Expansión. Cada ataque espera 5 segundos.', 'Se juega con Viti (una sola carta).'],
+  ] as const;
+  for (const [opciones, textoVersion, textoViti] of casos) {
+    const [tablero, ana] = [await persona('grande'), await persona()];
+    const codigo = await crearSala(tablero, opciones);
+    await entrar(ana, codigo, 'Ana');
+    await jugadores(ana, 1);
+    for (const p of [tablero, ana]) {
+      await expect(p.getByText(textoVersion, { exact: true })).toBeVisible();
+      await expect(p.getByText(textoViti, { exact: true })).toBeVisible();
+    }
+  }
+});
+
+test('lobby: la expansión sale marcada, convive con la básica y se entra desde la lista', async ({ persona }) => {
+  const marca = Math.random().toString(36).slice(2, 7);
+  const [uno, otro, lalo] = [await persona('grande'), await persona('grande'), await persona()];
+  const grande = await crearSala(uno, { nombre: `Grande ${marca}`, expansion: true });
+  await crearSala(otro, { nombre: `Chica ${marca}` });
+
+  await lalo.goto('bichos/#salas');
+  const fila = (nombre: string) => lalo.getByRole('button', { name: new RegExp(`^${nombre} ${marca}`) });
+  await expect(fila('Grande')).toContainText('BICHOS · Expansión');
+  await expect(fila('Chica')).toContainText('BICHOS');
+  await expect(fila('Chica')).not.toContainText('Expansión');
+  await fila('Grande').click();
+  await lalo.getByLabel('Tu apodo').fill('Lalo');
+  await boton(lalo, 'Entrar').click();
+  await expect(lalo).toHaveURL(new RegExp(`#sala=${grande}`));
+  await jugadores(uno, 1);
+  await jugadores(otro, 0);
+  await expect(lalo.getByText('Versión: Expansión.', { exact: false })).toBeVisible();
+});
+
+test('jugar otra partida conserva la expansión sin Viti', async ({ persona }) => {
+  test.setTimeout(300_000);
+  const { tablero, celulares } = await mesaFija(persona, ['Ana', 'Beto'], {
+    expansion: true,
+    sinViti: true,
+    manos: [[CORAZON, ESTOMAGO, CEREBRO], [CORAZON_2, ESTOMAGO_2, CEREBRO_2]],
+    robos: [HUESO, 22, 23, 24, 26, 27],
+  });
+  const [ana, beto] = celulares as [Page, Page];
+  for (const [suya, deBeto] of [[CORAZON, CORAZON_2], [ESTOMAGO, ESTOMAGO_2], [CEREBRO, CEREBRO_2]] as const) {
+    await jugar(ana, suya);
+    await jugar(beto, deBeto);
+  }
+  await jugar(ana, HUESO);
+  await expect(titulo(ana, /^¡Ganaste/)).toBeVisible();
+
+  // Con la básica estas cartas no existirían, y con Viti el mazo saldría en otro orden.
+  const manos = [[69, 73, BURBUJA], [70, 71, 72]];
+  await cargarAzar(tablero, barajaDe({ expansion: true, viti: false }, manos, []));
+  await boton(tablero, 'Jugar otra partida').click();
+  await tiene(ana, manos[0]!);
+  await tiene(beto, manos[1]!);
+});
+
+test('emotes: se ven en las otras pantallas, sin expulsar a nadie, en espera, partida y final', async ({ persona }) => {
+  test.setTimeout(300_000);
+  const tablero = await persona('grande');
+  await prepararAzar(tablero);
+  await anotar(tablero);
+  const codigo = await crearSala(tablero);
+  const [ana, beto, eva] = [await persona(), await persona(), await persona()];
+  for (const p of [ana, beto, eva]) await anotar(p);
+  await entrar(ana, codigo, 'Ana');
+  await jugadores(ana, 1);
+  await entrar(beto, codigo, 'Beto');
+  await mirar(eva, codigo);
+  await jugadores(eva, 2);
+  await jugadores(tablero, 2);
+  const botonDe = (p: Page) => p.getByRole('button', { name: /^Emotes/ });
+  const panel = (p: Page) => p.getByRole('dialog', { name: 'Emotes' });
+  await expect(botonDe(ana)).toBeVisible();
+  await expect(botonDe(eva)).toHaveCount(0);
+  await expect(botonDe(tablero)).toHaveCount(0);
+
+  const mandar = async (p: Page, nombre: string) => {
+    await expect(botonDe(p)).toHaveAccessibleName('Emotes');
+    await botonDe(p).click();
+    await panel(p).getByRole('button', { name: nombre, exact: true }).click();
+  };
+  const cuantos = async (p: Page, n: number) => (await visto(p)).burbujas.filter((b) => b.n === String(n)).length;
+  const llega = async (n: number, apodo: string, pantallas: Page[], veces = 1) => {
+    for (const p of pantallas) {
+      await expect.poll(() => cuantos(p, n)).toBe(veces);
+      expect((await visto(p)).burbujas.filter((b) => b.n === String(n)).at(-1)!.texto).toContain(apodo);
+    }
+  };
+
+  // En espera: llega a los demás y sale junto a quien lo mandó.
+  await mandar(ana, 'Viti se ríe');
+  await llega(0, 'Ana', [beto, tablero, eva, ana]);
+  await mandar(beto, '¡Casi!');
+  await llega(11, 'Beto', [ana, tablero, eva]);
+  const ids = new Set((await visto(tablero)).burbujas.map((b) => b.de));
+  expect(ids.size, 'cada quien con su identificador').toBe(2);
+
+  // Ráfaga: se insiste sin esperar la recarga.
+  for (let i = 0; i < 8; i++) {
+    await botonDe(ana).click();
+    await panel(ana).getByRole('button', { name: '¡Asu!', exact: true }).click({ force: true });
+    if (await panel(ana).isVisible()) await ana.keyboard.press('Escape');
+  }
+  await expect.poll(() => cuantos(tablero, 13)).toBeGreaterThan(0);
+  for (const p of [tablero, ana, beto]) await jugadores(p, 2);
+  await mandar(ana, 'No seas malo');
+  await llega(17, 'Ana', [beto, tablero, eva]);
+
+  // Silenciado, Beto no ve los ajenos; los demás sí. Al reactivar, vuelve a verlos.
+  await botonDe(beto).click();
+  await panel(beto).getByRole('button', { name: 'Silenciar emotes' }).click();
+  await beto.keyboard.press('Escape');
+  await mandar(ana, '¿En serio?');
+  await llega(18, 'Ana', [tablero, eva]);
+  await botonDe(beto).click();
+  await panel(beto).getByRole('button', { name: 'Emotes silenciados' }).click();
+  await beto.keyboard.press('Escape');
+  await mandar(ana, '¡Revancha!');
+  await llega(21, 'Ana', [beto, tablero]);
+  expect(await cuantos(beto, 18), 'lo silenciado no apareció').toBe(0);
+
+  // En partida.
+  await cargarAzar(
+    tablero,
+    barajaDe({ expansion: false, viti: true }, [[CORAZON, ESTOMAGO, CEREBRO], [CORAZON_2, ESTOMAGO_2, CEREBRO_2]], [HUESO, 22, 23, 24, 26, 27]),
+  );
+  await boton(tablero, 'Empezar partida').click();
+  await tiene(ana, [CORAZON, ESTOMAGO, CEREBRO]);
+  await mandar(beto, '¡Suerte pe!');
+  await llega(20, 'Beto', [ana, tablero, eva]);
+
+  // En el final.
+  for (const [suya, deBeto] of [[CORAZON, CORAZON_2], [ESTOMAGO, ESTOMAGO_2], [CEREBRO, CEREBRO_2]] as const) {
+    await jugar(ana, suya);
+    await jugar(beto, deBeto);
+  }
+  await jugar(ana, HUESO);
+  await expect(titulo(beto, /^¡Gana/)).toBeVisible();
+  const cerrar = beto.getByRole('dialog', { name: /^Gana/ });
+  await expect(cerrar).toHaveCount(0);
+  await mandar(beto, '¡Bien jugado!');
+  await llega(15, 'Beto', [ana, tablero, eva]);
+});
+
+test('expansión con tres: Burbuja y redirigir, ataque sin freno, Cafecito y frasco', async ({ persona }) => {
+  test.setTimeout(300_000);
+  const { tablero, celulares } = await mesaFija(persona, ['Ana', 'Beto', 'Caro'], {
+    expansion: true,
+    manos: [[CORAZON, BICHO_MULTI, ESTOMAGO], [CEREBRO, BURBUJA, HUESO], [CORAZON_2, BICHO_ROJO, CORAZON_3]],
+    robos: [CAFECITO, 43, 47, FRASCO, 44, 48, 39, 49, 50, 51],
+  });
+  const [ana, beto, caro] = celulares as [Page, Page, Page];
+  await jugar(ana, CORAZON);
+  await jugar(beto, CEREBRO);
+  await jugar(caro, CORAZON_2);
+
+  // Ana ataca el cerebro de Beto, que lo frena.
+  await jugar(ana, BICHO_MULTI, 'Cerebro, libre, de Beto');
+  const burbuja = beto.locator('[data-frenar]');
+  await expect(async () => {
+    // El primer cuarto de segundo el botón ignora el toque.
+    // Ya usada, el botón desaparece: preguntar por él esperaría a que volviera.
+    if ((await burbuja.count()) && (await burbuja.isEnabled({ timeout: 500 }))) await burbuja.click({ timeout: 1_000 });
+    await expect(ana.locator('[data-paso="redirige"]')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000, intervals: [200] });
+  for (const p of [tablero, beto, caro]) await expect(p.locator('[data-paso="redirige"]')).toBeVisible();
+  await expect(tablero.getByRole('listitem').filter({ hasText: 'Beto usó una Burbuja' }).first()).toBeVisible();
+  for (const p of [tablero, ana, caro]) expect((await visto(p)).botones, 'solo quien la tiene ve el botón').toBe(0);
+  await expect(opcion(ana, 'Cerebro, libre, de Beto')).toHaveCount(0);
+  await expect(boton(ana, 'Cancelar')).toHaveCount(0);
+  await expect(async () => {
+    // Si ya se mandó y solo tarda en volver, no se busca otra vez lo que ya no está.
+    if (await opcion(ana, 'Corazón, libre, de Caro').count()) {
+      await opcion(ana, 'Corazón, libre, de Caro').click({ timeout: 2_000 });
+      await ana.locator('[data-confirmar]').click({ timeout: 2_000 });
+    }
+    await expect(ana.locator('[data-paso]')).toHaveCount(0, { timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  await organo(tablero, CORAZON_2, 'infectado');
+  await organo(tablero, CEREBRO, 'libre');
+  await tiene(ana, [ESTOMAGO, CAFECITO, FRASCO]);
+
+  // Beto empezó su turno con una carta menos y repone hasta tres.
+  await expect(miTurno(beto)).toBeVisible();
+  await tiene(beto, [HUESO, 43]);
+  await jugar(beto, HUESO);
+  await tiene(beto, [43, 44, 48]);
+
+  // Un ataque que nadie frena llega solo.
+  await jugar(caro, BICHO_ROJO, 'Corazón, libre, de Ana');
+  await organo(tablero, CORAZON, 'infectado');
+  await tiene(caro, [CORAZON_3, 47, 39]);
+  expect((await visto(tablero)).ventanas, 'hubo ventana en los dos ataques').toBeGreaterThanOrEqual(2);
+
+  // Cafecito: dos cartas más.
+  await jugar(ana, CAFECITO);
+  for (const p of [tablero, ana, beto, caro]) await expect(p.locator('[data-paso="extra"]')).toBeVisible();
+  await jugar(ana, FRASCO, 'Corazón, infectado, de tu cuerpo');
+  await organo(tablero, CORAZON, 'libre');
+  await jugar(ana, ESTOMAGO);
+  await organo(tablero, ESTOMAGO, 'libre');
+  await tiene(ana, [49, 50, 51]);
+  await expect(miTurno(beto)).toBeVisible();
+  await expect(tablero.locator('[data-paso]')).toHaveCount(0);
+});
+
+const INTERRUMPIDA = {
+  expansion: true,
+  manos: [[CORAZON, BICHO_VERDE, BICHO_AZUL], [ESTOMAGO, CEREBRO, BICHO_ROJO]],
+  robos: [CAFECITO, 44, HUESO, 45, MED_AZUL, 47, 48, 49],
+};
+
+test('recargar en plena ventana y en medio de un Cafecito no traba ni pierde cartas', async ({ persona }) => {
+  test.setTimeout(300_000);
+  const { tablero, celulares } = await mesaFija(persona, ['Ana', 'Beto'], INTERRUMPIDA);
+  const [ana, beto] = celulares as [Page, Page];
+  const enElAire = (p: Page) => expect(p.locator('[data-ventana]')).toBeVisible();
+  await jugar(ana, CORAZON);
+  await jugar(beto, ESTOMAGO);
+
+  // Recarga quien ataca.
+  await jugar(ana, BICHO_VERDE, 'Estómago, libre, de Beto');
+  await enElAire(ana);
+  await ana.reload();
+  await organo(tablero, ESTOMAGO, 'infectado');
+  await tiene(ana, [BICHO_AZUL, CAFECITO, HUESO]);
+  await tiene(beto, [CEREBRO, BICHO_ROJO, 44]);
+
+  // Recarga a quien atacan.
+  await jugar(beto, BICHO_ROJO, 'Corazón, libre, de Ana');
+  await enElAire(ana);
+  await ana.reload();
+  await organo(tablero, CORAZON, 'infectado');
+  await tiene(ana, [BICHO_AZUL, CAFECITO, HUESO]);
+  await tiene(beto, [CEREBRO, 44, 45]);
+
+  // En medio del Cafecito recargan quien juega y quien dirige.
+  await jugar(ana, CAFECITO);
+  await expect(ana.locator('[data-paso="extra"]')).toBeVisible();
+  await ana.reload();
+  await expect(ana.locator('[data-paso="extra"]')).toBeVisible();
+  await tablero.reload();
+  await expect(tablero.locator('[data-paso="extra"]')).toBeVisible();
+  await jugar(ana, HUESO);
+  await expect(ana.locator('[data-paso="extra"]')).toContainText('1 carta más');
+  await expect(async () => {
+    if (await boton(ana, 'Terminar').isVisible()) await boton(ana, 'Terminar').click({ timeout: 2_000 });
+    await expect(miTurno(beto)).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  await tiene(ana, [BICHO_AZUL, MED_AZUL, 47]);
+
+  // Recarga quien dirige.
+  await jugar(beto, CEREBRO);
+  await jugar(ana, BICHO_AZUL, 'Cerebro, libre, de Beto');
+  await enElAire(tablero);
+  await tablero.reload();
+  await organo(tablero, CEREBRO, 'infectado');
+  await expect(miTurno(beto)).toBeVisible({ timeout: 30_000 });
+  await tiene(ana, [MED_AZUL, 47, 49]);
+  await tiene(beto, [44, 45, 48]);
+});
+
+test('relevo de quien dirige con una carta en el aire', async ({ persona }) => {
+  test.setTimeout(300_000);
+  const { tablero, celulares } = await mesaFija(persona, ['Ana', 'Beto'], INTERRUMPIDA);
+  const [ana, beto] = celulares as [Page, Page];
+  await jugar(ana, CORAZON);
+  await jugar(beto, ESTOMAGO);
+  await jugar(ana, BICHO_VERDE, 'Estómago, libre, de Beto');
+  await expect(tablero.locator('[data-ventana]')).toBeVisible();
+  const cdp = await tablero.context().newCDPSession(tablero);
+  void cdp.send('Page.crash').catch(() => {});
+
+  await expect(beto.getByText('Ahora dirige Ana.')).toBeVisible({ timeout: 45_000 });
+  await organo(beto, ESTOMAGO, 'infectado');
+  await expect(miTurno(beto)).toBeVisible({ timeout: 30_000 });
+  await tiene(ana, [BICHO_AZUL, CAFECITO, HUESO]);
+  await tiene(beto, [CEREBRO, BICHO_ROJO, 44]);
+  // Y la partida sigue, con otro ataque dirigido ya por Ana.
+  await jugar(beto, BICHO_ROJO, 'Corazón, libre, de Ana');
+  await organo(ana, CORAZON, 'infectado');
+  await expect(miTurno(ana)).toBeVisible({ timeout: 30_000 });
+  await tiene(beto, [CEREBRO, 44, 45]);
+});
+
+test('Viti en sala: la tregua se ve en todas, bloquea a todos y termina a tiempo', async ({ persona }) => {
+  test.setTimeout(300_000);
+  const { tablero, celulares } = await mesaFija(persona, ['Ana', 'Beto', 'Caro'], {
+    manos: [[VITI, CORAZON, MED_AZUL], [BICHO_ROJO, LADRON, ESTOMAGO], [CEREBRO, GUANTE, BICHO_VERDE]],
+    robos: [HUESO, 47, 38, 48, 49, 50, 51, 52],
+  });
+  const [ana, beto, caro] = celulares as [Page, Page, Page];
+  const todas = [tablero, ana, beto, caro];
+  const aviso = (p: Page) => p.locator('b', { hasText: 'Shhh… Viti duerme.' });
+  await jugar(ana, CORAZON);
+  await jugar(beto, BICHO_ROJO, 'Corazón, libre, de Ana');
+  await jugar(caro, CEREBRO);
+  for (const p of todas) await expect(aviso(p)).toHaveCount(0);
+  await jugar(ana, VITI, 'Corazón, infectado, de tu cuerpo');
+  await organo(tablero, CORAZON, 'libre');
+  for (const p of todas) await expect(aviso(p)).toBeVisible();
+
+  const bloqueada = async (p: Page, id: number) => {
+    await expect(miTurno(p)).toBeVisible();
+    await expect(async () => {
+      await carta(p, id).click({ timeout: 2_000 });
+      await expect(p.getByText('Ahora no se puede: Shhh… Viti duerme.', { exact: false })).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(p.locator('[data-confirmar]')).toHaveCount(0);
+    await boton(p, 'Cancelar').click();
+  };
+  await bloqueada(beto, LADRON);
+  await jugar(beto, ESTOMAGO);
+  for (const p of todas) await expect(aviso(p)).toBeVisible();
+  await bloqueada(caro, GUANTE);
+  // Beto ya tiene un estómago: sin la tregua, este bicho valdría.
+  await bloqueada(caro, BICHO_VERDE);
+  await expect(async () => {
+    if (await carta(caro, GUANTE).count()) {
+      if (await boton(caro, 'Cancelar').isVisible()) await boton(caro, 'Cancelar').click({ timeout: 2_000 });
+      await carta(caro, GUANTE).click({ timeout: 2_000 });
+      // «Descartar esta» la deja marcada: falta confirmar.
+      await boton(caro, 'Descartar esta').click({ timeout: 2_000 });
+      await caro.locator('[data-confirmar]').click({ timeout: 2_000 });
+    }
+    await expect(miTurno(ana)).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+
+  // Empieza el turno de Ana: se acabó en todas.
+  for (const p of todas) await expect(aviso(p)).toHaveCount(0);
+  await jugar(ana, HUESO);
+  await jugar(beto, LADRON, 'Cerebro, libre, de Caro');
+  await expect(beto.locator(`[data-ancla="organo:${CEREBRO}"]`)).toBeVisible();
+  await expect(tablero.getByRole('list', { name: 'Cuerpo de Beto' }).locator(`[data-ancla="organo:${CEREBRO}"]`)).toBeVisible();
+  // En la básica no hay cartas en camino.
+  for (const p of todas) expect((await visto(p)).ventanas).toBe(0);
 });

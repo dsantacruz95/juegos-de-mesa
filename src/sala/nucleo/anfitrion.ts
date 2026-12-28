@@ -19,11 +19,15 @@ import {
   type TiposDeJuego,
 } from './juego';
 import {
+  ENTRE_EMOTES_EN_ANFITRION_MS,
+  esEmote,
   fotoValida,
   leerJson,
   MAX_HACIA_ANFITRION,
+  RitmoDeEmotes,
   SaludoSuelto,
   type DeAnfitrion,
+  type Emote,
   type MotivoRechazo,
   type Ping,
   type Saludo,
@@ -210,6 +214,9 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   /** Hasta cuándo se calla quiénes faltan: 0 sin gracia, infinito mientras no llega la señal. */
   private graciaHasta = 0;
   private sinSenalDesde = 0;
+  private readonly oyentesDeEmotes = new Set<(de: string, n: number) => void>();
+  /** Por asiento, para que reconectar no lo reinicie. */
+  private readonly ritmos = new Map<string, RitmoDeEmotes>();
   /** Con el juego detenido, hasta dónde están corridos sus límites: ahí se ven quietos los relojes. */
   private quietoEn = 0;
 
@@ -389,6 +396,32 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
   cerrar(): void {
     this.terminar('cerrada');
+  }
+
+  // --- Emotes: no pasan por el motor, no se guardan ni van en la vista ---
+
+  /** False si el ritmo no lo permite o esta pantalla no tiene asiento. */
+  emotear(n: number): boolean {
+    if (this.terminada || this.sinSenal || !esEmote(n, this.juego.emotes)) return false;
+    if (!this.motor.jugadores.some((j) => j.id === this.anfitrionId)) return false;
+    return this.repartirEmote(this.anfitrionId, n);
+  }
+
+  alEmote(f: (de: string, n: number) => void): () => void {
+    this.oyentesDeEmotes.add(f);
+    return () => this.oyentesDeEmotes.delete(f);
+  }
+
+  /** A todos menos a la conexión de donde vino. Lo que excede el ritmo se ignora. */
+  private repartirEmote(de: string, n: number, origen?: Conexion<T['vista']>): boolean {
+    const ritmo = this.ritmos.get(de) ?? new RitmoDeEmotes(ENTRE_EMOTES_EN_ANFITRION_MS);
+    this.ritmos.set(de, ritmo);
+    if (!ritmo.tomar(this.ahora())) return false;
+    for (const conexion of this.conexiones) {
+      if (admitida(conexion) && conexion !== origen) this.enviar(conexion, { tipo: 'emote', de, n });
+    }
+    for (const oyente of this.oyentesDeEmotes) oyente(de, n);
+    return true;
   }
 
   // --- Lectura ---
@@ -646,6 +679,12 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
         if (jugadorId === null) return;
         this.actuar({ tipo: 'salir', jugadorId });
         if (!this.motor.jugadores.some((j) => j.id === jugadorId)) this.quitarAsiento(jugadorId);
+        return;
+      }
+      case 'emote': {
+        const { n } = mensaje as Emote;
+        if (jugadorId === null || !esEmote(n, this.juego.emotes)) return this.invalido(conexion);
+        this.repartirEmote(jugadorId, n, conexion);
         return;
       }
       default: {

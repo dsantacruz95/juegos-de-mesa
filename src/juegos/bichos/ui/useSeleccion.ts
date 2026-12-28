@@ -44,14 +44,19 @@ export function useSeleccion(mesa: MesaBichos) {
   const bloqueadoHasta = useRef(0);
 
   let seleccion = guardada.turnoId === turnoId ? guardada.seleccion : NADA;
-  if (seleccion.modo === 'carta' && !mano.includes(seleccion.carta)) seleccion = NADA;
+  // Frenada, la carta ya no está en la mano y hay que jugarla: queda elegida hasta que haya otro objetivo.
+  const frenada = miTurno && !p.aire && p.paso?.tipo === 'redirige' ? p.paso.carta : null;
+  if (frenada !== null) {
+    if (seleccion.modo !== 'carta' || seleccion.carta !== frenada) seleccion = { modo: 'carta', carta: frenada };
+  } else if (seleccion.modo === 'carta' && !mano.includes(seleccion.carta)) seleccion = NADA;
   if (seleccion.modo === 'descarte') {
-    seleccion = { modo: 'descarte', marcadas: seleccion.marcadas.filter((c) => mano.includes(c)) };
+    // A mitad de una jugada no se descarta.
+    seleccion = p.aire || p.paso ? NADA : { modo: 'descarte', marcadas: seleccion.marcadas.filter((c) => mano.includes(c)) };
   }
   const poner = (nueva: Seleccion) => guardar({ turnoId, seleccion: nueva });
 
   const opciones =
-    seleccion.modo === 'carta' && yo !== null ? jugadasValidas(p.puestos, yo, seleccion.carta) : null;
+    seleccion.modo === 'carta' && yo !== null ? jugadasValidas(p.puestos, yo, seleccion.carta, p) : null;
   const objetivo = seleccion.modo === 'carta' && opciones ? vigente(opciones, seleccion.objetivo) : undefined;
   const listo = opciones !== null && opciones.tipo !== 'ninguna' && (opciones.tipo === 'directa' || !!objetivo);
 
@@ -77,8 +82,11 @@ export function useSeleccion(mesa: MesaBichos) {
     listo,
     miTurno,
     enviando: enviado === turnoId,
+    /** La carta frenada que hay que mandar a otro sitio. */
+    frenada,
     bloqueado: () => performance.now() < bloqueadoHasta.current,
     tocarCarta(carta: CartaId) {
+      if (frenada !== null) return;
       if (seleccion.modo === 'descarte') {
         const { marcadas } = seleccion;
         poner({
@@ -90,7 +98,8 @@ export function useSeleccion(mesa: MesaBichos) {
         poner({ modo: 'carta', carta });
       }
     },
-    cancelar: () => poner(NADA),
+    cancelar: () => void (frenada === null && poner(NADA)),
+    terminar: () => enviar(() => mesa.terminar(turnoId)),
     descartar: (marcadas: CartaId[] = []) => poner({ modo: 'descarte', marcadas }),
     elegir(nuevo: Objetivo | undefined, primero?: CartaId) {
       if (seleccion.modo === 'carta') poner({ modo: 'carta', carta: seleccion.carta, primero, objetivo: nuevo });

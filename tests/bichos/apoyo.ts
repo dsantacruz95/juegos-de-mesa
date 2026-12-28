@@ -68,10 +68,13 @@ interface Sala {
   clave?: string;
   /** Sin apodo, la pantalla es el tablero. */
   apodo?: string;
+  /** Sin decirlo, lo que venga marcado. */
+  expansion?: boolean;
+  sinViti?: boolean;
 }
 
 /** Devuelve el código de la sala. */
-export async function crearSala(p: Page, { nombre = 'Mesa de prueba', tiempo = 'Sin límite', clave, apodo }: Sala = {}) {
+export async function crearSala(p: Page, { nombre = 'Mesa de prueba', tiempo = 'Sin límite', clave, apodo, expansion, sinViti }: Sala = {}) {
   await p.goto('bichos/');
   await boton(p, 'Crear sala').click();
   await p.getByLabel('Título de la sala').fill(nombre);
@@ -79,6 +82,8 @@ export async function crearSala(p: Page, { nombre = 'Mesa de prueba', tiempo = '
   await p.getByRole('radio', { name: tiempo }).check();
   if (apodo) await p.getByLabel('Tu apodo').fill(apodo);
   if (clave) await p.getByLabel('Clave (opcional)').fill(clave);
+  if (expansion) await p.getByRole('radio', { name: 'Expansión' }).check();
+  if (sinViti) await p.getByRole('checkbox', { name: 'Incluir a Viti' }).uncheck();
   await boton(p, 'Crear sala').click();
   await expect(titulo(p, nombre)).toBeVisible();
   return (await p.locator('strong').first().innerText()).trim();

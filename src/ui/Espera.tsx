@@ -56,7 +56,9 @@ export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
           {jugadores.map((jugador) => (
             <li key={jugador.id}>
               <Foto foto={estado.fotos?.[jugador.id]} nombre={jugador.apodo} className="foto" />
-              <span className={estilos.apodo}>{jugador.apodo}</span>
+              <span className={estilos.apodo} data-emote={jugador.id} data-emote-lado="fila">
+                {jugador.apodo}
+              </span>
               <span className="suave">
                 {[jugador.id === yo && 'tú', jugador.id === anfitrionId && 'creó la sala', !jugador.conectado && 'desconectado']
                   .filter(Boolean)

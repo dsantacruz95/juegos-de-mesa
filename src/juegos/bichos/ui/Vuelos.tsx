@@ -1,9 +1,10 @@
 // Lo que vuela por la pantalla con cada jugada. El estado ya cambió: esto no retrasa ni bloquea nada.
 import { Component, useLayoutEffect, useRef } from 'react';
 import type { VistaBichos } from '../red/mensajes';
+import { Aire } from './Aire';
 import { ANCHA } from './efectos';
 import estilos from './Vuelos.module.css';
-import { miTurnoCruza, planear, type Caja, type Plan } from './VuelosPlanes';
+import { despertar, miTurnoCruza, planear, type Caja, type Plan } from './VuelosPlanes';
 
 /** Si llegan más jugadas de estas a la vez, las viejas se cortan. */
 const MAX_JUGADAS = 2;
@@ -40,6 +41,8 @@ export class Vuelos extends Component<Props, Estado> {
   override state: Estado = { jugadas: [], turno: null };
   /** Al entrar o recargar no se repite lo que ya pasó. */
   visto = ultimoId(this.props.estado);
+  /** La carta que ya flotaba al entrar: esa no despega. */
+  flotaba = this.props.estado.partida?.aire?.carta;
 
   override getSnapshotBeforeUpdate(previas: Props) {
     return previas.estado === this.props.estado ? null : mirar().cajas;
@@ -48,12 +51,22 @@ export class Vuelos extends Component<Props, Estado> {
   override componentDidUpdate(previas: Props, _: Estado, antes: Map<string, Caja> | null) {
     const { estado, yo } = this.props;
     if (!antes) return;
+    if (!estado.partida?.aire) this.flotaba = undefined;
     const nuevos = estado.sucesos.filter((s) => s.id > this.visto);
     this.visto = Math.max(this.visto, ultimoId(estado));
     const turno = estado.partida?.turno ?? null;
-    const meToca = turno !== null && turno.jugadorId === yo && turno.id !== previas.estado.partida?.turno?.id;
-    if ((!nuevos.length && !meToca) || document.hidden || matchMedia(QUIETO).matches) return;
+    // La carta en el aire y los pasos de la expansión estrenan turno sin que sea uno nuevo.
+    const meToca =
+      turno !== null && turno.jugadorId === yo && turno.id !== previas.estado.partida?.turno?.id && !estado.partida?.aire && !estado.partida?.paso;
+    // La tregua que se acaba con la partida en marcha: Viti se despierta.
+    const despierta = !!previas.estado.partida?.tregua && estado.partida?.fase === 'turno' && !estado.partida.tregua;
+    if ((!nuevos.length && !meToca && !despierta) || document.hidden || matchMedia(QUIETO).matches) return;
     const ancha = matchMedia(ANCHA).matches;
+
+    if (despierta) {
+      const plan = despertar(ultimoId(estado), antes, ancha);
+      this.setState((x) => ({ jugadas: [...x.jugadas, plan].slice(-MAX_JUGADAS) }));
+    }
 
     if (nuevos.length) {
       const { cajas, elementos } = mirar();
@@ -89,13 +102,17 @@ export class Vuelos extends Component<Props, Estado> {
   override render() {
     const { jugadas, turno } = this.state;
     const planes = turno ? [...jugadas, turno] : jugadas;
-    if (!planes.length) return null;
     return (
-      <div className={estilos.capa} aria-hidden="true">
-        {planes.map((plan) => (
-          <Escena key={`${plan.tipo}-${plan.id}`} plan={plan} alTerminar={this.terminar} />
-        ))}
-      </div>
+      <>
+        <Aire estado={this.props.estado} yaFlotaba={this.flotaba} />
+        {planes.length > 0 && (
+          <div className={estilos.capa} aria-hidden="true">
+            {planes.map((plan) => (
+              <Escena key={`${plan.tipo}-${plan.id}`} plan={plan} alTerminar={this.terminar} />
+            ))}
+          </div>
+        )}
+      </>
     );
   }
 }

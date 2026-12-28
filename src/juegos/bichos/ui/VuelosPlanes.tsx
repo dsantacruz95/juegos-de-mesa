@@ -1,6 +1,6 @@
 // Qué se ve volar con cada suceso. Son datos: quien los anima es `Vuelos`.
 import type { CSSProperties, ReactNode } from 'react';
-import { Carta, Reverso } from '../arte/Carta';
+import { Carta, dibujoDe, Reverso } from '../arte/Carta';
 import { Organo } from '../arte/Organo';
 import { NEON } from '../arte/pincel';
 import { cartaDe, colorDe, TOTAL_CARTAS, type Carta as DatosCarta, type CartaId, type Pila, type Suceso } from '../motor';
@@ -104,9 +104,15 @@ function muestra(vale: (c: DatosCarta) => boolean): CartaId {
 
 /** La carta que se jugó, que es pública. */
 function cartaJugada(s: Suceso, e: Escenario): CartaId | null {
+  // Si estaba en el aire o buscando otro objetivo, es exactamente esa.
+  const previa = e.antes.estado.partida;
+  if (previa?.aire && 'jugadorId' in s && previa.aire.jugadorId === s.jugadorId) return previa.aire.carta;
+  if (previa?.paso?.tipo === 'redirige') return previa.paso.carta;
   switch (s.tipo) {
     case 'organo':
       return s.organo;
+    case 'viti':
+      return muestra((c) => c.tipo === 'tratamiento' && c.cual === 'viti');
     case 'bicho':
     case 'medicina': {
       const tipo = s.tipo;
@@ -116,13 +122,16 @@ function cartaJugada(s: Suceso, e: Escenario): CartaId | null {
       if (puesta !== undefined) return puesta;
       // Si ya no está encima del órgano, fue al descarte; y si tampoco se ve, vale el color del órgano.
       const color = arriba !== null && cartaDe(arriba).tipo === tipo ? colorDe(arriba) : colorDe(s.organo);
-      return muestra((c) => c.tipo === tipo && c.color === color);
+      return muestra((c) => c.tipo === tipo && c.color === color && !!c.fuerte === !!s.fuerte);
     }
     case 'ladron':
     case 'trasplante':
     case 'error':
     case 'contagio':
-    case 'guante': {
+    case 'guante':
+    case 'frasco':
+    case 'cafecito':
+    case 'trueque': {
       const cual = s.tipo;
       return muestra((c) => c.tipo === 'tratamiento' && c.cual === cual);
     }
@@ -443,6 +452,35 @@ function lanzamiento(e: Escenario, de: Caja | null, id: CartaId, destino: Caja |
   ];
 }
 
+/** La carta que flotaba toma impulso y golpea desde donde está. */
+function golpeDesdeElAire(e: Escenario, de: Caja, id: CartaId, destino: Caja | null): [Pieza[], Tiempos] {
+  const quieta = 'translate(0px, 0px) rotate(0deg) scale(1)';
+  const ms = destino ? 520 : 650;
+  return [
+    [
+      {
+        tipo: 'carta',
+        caja: de,
+        contenido: carta(id, de.w),
+        cuadros: destino
+          ? [
+              { opacity: 1, transform: quieta },
+              { opacity: 1, offset: 0.4, transform: 'translate(0px, -14px) rotate(-12deg) scale(1.22)', easing: 'cubic-bezier(0.7, 0, 0.9, 0.5)' },
+              { opacity: 0.9, transform: hacia(de, destino, 'rotate(10deg)', Math.min(0.55, (destino.w * 0.8) / de.w)) },
+            ]
+          : [
+              { opacity: 1, transform: quieta },
+              { opacity: 1, offset: 0.4, transform: 'translate(0px, 0px) rotate(-6deg) scale(1.35)' },
+              { opacity: 0, transform: 'translate(0px, 0px) rotate(0deg) scale(1.7)' },
+            ],
+        ms,
+        alLlegar: e.ancha ? sonido.caer : undefined,
+      },
+    ],
+    { impacto: ms - 20 },
+  ];
+}
+
 /** Cartas boca abajo de un sitio a otro, una detrás de otra. */
 function reversos(e: Escenario, de: Caja, a: Caja, n: number, t: number): Pieza[] {
   const w = e.ancha ? 64 : 34;
@@ -534,6 +572,251 @@ function mudanzas(e: Escenario, organos: CartaId[], t: number): [Pieza[], Real[]
   return [piezas, reales];
 }
 
+const dibujo = (id: string) => (
+  <svg width="100%" height="100%" viewBox="0 0 100 100" overflow="visible">
+    <use href={`#${id}`} width="100" height="100" />
+  </svg>
+);
+
+/** Viti en grande: sonríe, bosteza, se queda dormido y se va a su sitio. */
+function dormirse(e: Escenario, t: number): Pieza[] {
+  const menor = Math.min(innerWidth, innerHeight);
+  const lado = e.ancha ? Math.min(340, menor * 0.42) : Math.min(190, menor * 0.46);
+  // En el celular, sobre la franja: no llega a mi mano.
+  const franja = e.ancha ? undefined : e.ahora.cajas.get('franja');
+  const sitio = franja
+    ? caja(centro(franja).x, Math.max(lado * 0.8, franja.y + franja.h - lado / 2 - 24), lado)
+    : caja(innerWidth / 2, innerHeight * 0.44, lado);
+  const cama = e.ahora.cajas.get('siesta');
+  const quieto = 'translate(0, 0) scale(1)';
+  const cara = (id: string, ms: number, espera: number, cuadros: Keyframe[]): Pieza => ({
+    tipo: id,
+    caja: sitio,
+    contenido: dibujo(id),
+    cuadros,
+    ms,
+    espera: t + espera,
+  });
+  return [
+    cara('bx-viti', 900, 0, [
+      { opacity: 0, transform: 'scale(0.3) rotate(-12deg)' },
+      { opacity: 1, offset: 0.3, transform: 'scale(1.12) rotate(4deg)' },
+      { opacity: 1, offset: 0.45, transform: quieto },
+      { opacity: 1, offset: 0.85, transform: 'scale(1.03)' },
+      { opacity: 0, transform: 'scale(1.03)' },
+    ]),
+    cara('bx-viti-bosteza', 1000, 760, [
+      { opacity: 0, transform: 'scale(1.03)' },
+      { opacity: 1, offset: 0.14, transform: quieto },
+      { opacity: 1, offset: 0.55, transform: 'translateY(-5%) scale(1.06, 1.18)' },
+      { opacity: 1, offset: 0.85, transform: 'scale(1.1, 0.94)' },
+      { opacity: 0, transform: quieto },
+    ]),
+    cara('bx-viti-duerme', 1500, 1620, [
+      { opacity: 0, transform: quieto },
+      { opacity: 1, offset: 0.12, transform: quieto },
+      { opacity: 1, offset: 0.4, transform: 'translateY(3%) rotate(9deg) scale(1.02)' },
+      { opacity: 1, offset: 0.65, transform: 'rotate(7deg) scale(0.98)' },
+      cama ? { opacity: 0.4, transform: hacia(sitio, cama, '', cama.w / lado) } : { opacity: 0, transform: 'translateY(8%) scale(0.8)' },
+    ]),
+    {
+      tipo: 'shhh',
+      caja: { x: sitio.x - lado / 2, y: sitio.y + sitio.h - 4, w: lado * 2, h: 0 },
+      contenido: <span className={estilos.shhh} data-texto="Shhh… Viti duerme" />,
+      cuadros: [
+        { opacity: 0, transform: 'translateY(14px) scale(0.8)' },
+        { opacity: 1, offset: 0.2, transform: 'translateY(0) scale(1.04)' },
+        { opacity: 1, offset: 0.82, transform: 'translateY(0) scale(1)' },
+        { opacity: 0, transform: 'translateY(-8px) scale(1)' },
+      ],
+      ms: 1500,
+      espera: t + 1500,
+    },
+  ];
+}
+
+/** El bicho que estaba encima se va en puntitas, dormido, hasta salir de la pantalla. */
+function enPuntitas(c: Caja, bicho: CartaId, t: number): Pieza {
+  const lado = c.w * 0.9;
+  const rumbo = centro(c).x < innerWidth / 2 ? -1 : 1;
+  const lejos = (rumbo < 0 ? centro(c).x : innerWidth - centro(c).x) + lado;
+  const pasos = 10;
+  return {
+    tipo: 'puntitas',
+    caja: caja(centro(c).x, centro(c).y, lado),
+    contenido: (
+      <>
+        {dibujo(dibujoDe(cartaDe(bicho) as Exclude<DatosCarta, { tipo: 'tratamiento' }>))}
+        <span className={estilos.zeta} style={{ fontSize: lado * 0.4 }}>
+          z
+        </span>
+      </>
+    ),
+    antes: true,
+    cuadros: Array.from({ length: pasos + 1 }, (_, i) => ({
+      opacity: i === pasos ? 0 : 1,
+      transform: `translate(${(rumbo * lejos * i) / pasos}px, ${i % 2 ? -lado * 0.3 : 0}px) rotate(${i ? (i % 2 ? 12 : -8) * rumbo : 0}deg)`,
+    })),
+    ms: 2200,
+    espera: t,
+  };
+}
+
+/** Viti abre los ojos y ríe donde dormía; las luces vuelven solas. Dura menos de un segundo. */
+export function despertar(id: number, antes: Map<string, Caja>, ancha: boolean): Plan {
+  const cama = antes.get('siesta') ?? antes.get('centro') ?? antes.get('franja') ?? caja(innerWidth / 2, innerHeight / 2, 80);
+  const lado = ancha ? 200 : 96;
+  const medio = centro(cama);
+  const sitio = caja(
+    Math.min(innerWidth - lado / 2 - 4, Math.max(lado / 2 + 4, medio.x)),
+    Math.min(innerHeight - lado / 2 - 4, Math.max(lado / 2 + 4, medio.y)),
+    lado,
+  );
+  return {
+    id,
+    tipo: 'despertar',
+    reales: [],
+    piezas: [
+      {
+        tipo: 'bx-viti-dormido',
+        caja: sitio,
+        contenido: dibujo('bx-viti-dormido'),
+        cuadros: [
+          { opacity: 1, transform: hacia(sitio, cama, '', Math.min(cama.w, lado) / lado) },
+          { opacity: 1, offset: 0.8, transform: 'translate(0, 0) scale(0.8)' },
+          { opacity: 0, transform: 'translate(0, 0) scale(0.85)' },
+        ],
+        ms: 260,
+      },
+      {
+        tipo: 'bx-emote-viti-rie',
+        caja: sitio,
+        contenido: dibujo('bx-emote-viti-rie'),
+        cuadros: [
+          { offset: 0, opacity: 0, transform: 'scale(0.8)' },
+          { offset: 0.15, opacity: 1, transform: 'scale(1.15) rotate(-8deg)' },
+          { offset: 0.35, opacity: 1, transform: 'scale(1) rotate(8deg)' },
+          { offset: 0.55, opacity: 1, transform: 'scale(1.06) rotate(-6deg)' },
+          { offset: 0.75, opacity: 1, transform: 'scale(1) rotate(0deg)' },
+          { offset: 1, opacity: 0, transform: 'translateY(-30%) scale(0.5)' },
+        ],
+        ms: 720,
+        espera: 200,
+      },
+    ],
+  };
+}
+
+/** El rayo que cae con el bicho mutante. */
+function rayo(c: Caja, t: number): Pieza {
+  const { x, y } = centro(c);
+  const alto = c.h * 2.4;
+  return {
+    tipo: 'rayo',
+    caja: { x: x - c.w * 0.6, y: y - alto, w: c.w * 1.2, h: alto },
+    contenido: (
+      <svg className={estilos.rayo} viewBox="0 0 60 200" preserveAspectRatio="none">
+        <path d="M38 0L12 92h17L14 200L52 76H33L54 0Z" />
+      </svg>
+    ),
+    cuadros: [
+      { opacity: 0, transform: 'scaleY(0.2)', transformOrigin: 'top' },
+      { opacity: 1, offset: 0.2, transform: 'scaleY(1)', transformOrigin: 'top' },
+      { opacity: 0.2, offset: 0.4, transform: 'scaleY(1)', transformOrigin: 'top' },
+      { opacity: 1, offset: 0.55, transform: 'scaleY(1)', transformOrigin: 'top' },
+      { opacity: 0, transform: 'scaleY(1)', transformOrigin: 'top' },
+    ],
+    ms: 420,
+    espera: Math.max(0, t),
+  };
+}
+
+/** La jeringa llega en diagonal, con la aguja por delante, y aprieta. */
+function jeringa(c: Caja, id: CartaId, t: number): Pieza {
+  const lado = c.w * 1.5;
+  return {
+    tipo: 'jeringa',
+    caja: caja(centro(c).x + c.w * 0.45, centro(c).y - c.w * 0.45, lado),
+    contenido: dibujo(dibujoDe(cartaDe(id) as Exclude<DatosCarta, { tipo: 'tratamiento' }>)),
+    cuadros: [
+      { opacity: 0, transform: `translate(${c.w * 1.3}px, ${-c.w * 1.3}px) scale(1.4)` },
+      { opacity: 1, offset: 0.4, transform: `translate(${c.w * 0.2}px, ${-c.w * 0.2}px) scale(1.15)` },
+      { opacity: 1, offset: 0.55, transform: 'translate(0px, 0px) scale(1.1)' },
+      { opacity: 1, offset: 0.75, transform: `translate(${-c.w * 0.14}px, ${c.w * 0.14}px) scale(0.92)` },
+      { opacity: 0, transform: `translate(${c.w * 0.5}px, ${-c.w * 0.5}px) scale(0.7)` },
+    ],
+    ms: 700,
+    espera: t,
+  };
+}
+
+/** El frasco baja sobre el bicho, se tapa de golpe y se va rodando fuera de la mesa. */
+function alFrasco(e: Escenario, c: Caja, bicho: CartaId, t: number): Pieza[] {
+  const lado = Math.max(c.w * 1.5, e.ancha ? 120 : 76);
+  const sitio = caja(centro(c).x, centro(c).y, lado);
+  const rumbo = centro(c).x < innerWidth / 2 ? -1 : 1;
+  const lejos = (rumbo < 0 ? centro(c).x : innerWidth - centro(c).x) + lado;
+  const MS = 2000;
+  /** Los tres se mueven juntos desde que se cierra: cada uno con su sitio dentro del frasco. */
+  const rodando = (dentro: string): Keyframe[] =>
+    [0.55, 0.66, 0.78, 0.9, 1].map((offset, i) => ({
+      offset,
+      opacity: i === 4 ? 0 : 1,
+      transform: `translate(${(rumbo * lejos * i * i) / 16}px, ${i * i * lado * 0.05}px) rotate(${rumbo * i * 150}deg) ${dentro}`,
+    }));
+  const pieza = (tipo: string, id: string, cuadros: Keyframe[]): Pieza => ({ tipo, caja: sitio, contenido: dibujo(id), cuadros, ms: MS, espera: t });
+  const enElFondo = `translate(0px, ${lado * 0.12}px) scale(0.56)`;
+  return [
+    pieza('atrapado', dibujoDe(cartaDe(bicho) as Exclude<DatosCarta, { tipo: 'tratamiento' }>), [
+      { offset: 0, opacity: 0, transform: 'translate(0px, 0px) scale(0.8)' },
+      { offset: 0.08, opacity: 1, transform: 'translate(0px, 0px) scale(0.9)' },
+      { offset: 0.2, opacity: 1, transform: enElFondo },
+      { offset: 0.34, opacity: 1, transform: `translate(${lado * 0.07}px, ${lado * 0.06}px) scale(0.56)` },
+      { offset: 0.44, opacity: 1, transform: `translate(${-lado * 0.07}px, ${lado * 0.14}px) scale(0.56)` },
+      ...rodando(enElFondo),
+    ]),
+    pieza('tarro', 'bx-tarro', [
+      { offset: 0, opacity: 0, transform: `translate(0px, ${-lado * 1.1}px) scale(1)` },
+      { offset: 0.06, opacity: 1, transform: `translate(0px, ${-lado * 0.9}px) scale(1)` },
+      { offset: 0.2, opacity: 1, transform: 'translate(0px, 0px) scale(1.12, 0.9)' },
+      { offset: 0.27, opacity: 1, transform: 'translate(0px, 0px) scale(1)' },
+      ...rodando(''),
+    ]),
+    pieza('tapa', 'bx-tapa', [
+      { offset: 0, opacity: 0, transform: `translate(0px, ${-lado * 1.4}px) rotate(0deg)` },
+      { offset: 0.22, opacity: 0, transform: `translate(0px, ${-lado * 0.9}px) rotate(-20deg)` },
+      { offset: 0.28, opacity: 1, transform: `translate(0px, ${-lado * 0.45}px) rotate(-10deg)` },
+      { offset: 0.38, opacity: 1, transform: 'translate(0px, 0px) rotate(0deg)', easing: 'ease-out' },
+      { offset: 0.44, opacity: 1, transform: `translate(0px, ${-lado * 0.04}px) rotate(0deg)` },
+      ...rodando(''),
+    ]),
+    // Invisible: solo marca el momento en que cierra la tapa.
+    { tipo: 'clac', caja: sitio, cuadros: [{ opacity: 0 }, { opacity: 0 }], ms: MS * 0.38, espera: t, alLlegar: e.ancha ? sonido.clac : undefined },
+    { ...onda(sitio, '#8ff7ff', t + MS * 0.38, 1.7) },
+  ];
+}
+
+/** Un grito corto sobre un sitio. */
+function letrero(c: Caja, texto: string, t: number): Pieza {
+  const ancho = 320;
+  const x = Math.min(innerWidth - ancho / 2, Math.max(ancho / 2, centro(c).x));
+  const y = Math.min(innerHeight - 40, Math.max(34, centro(c).y));
+  return {
+    tipo: 'grito',
+    caja: { x: x - ancho / 2, y: y - 26, w: ancho, h: 0 },
+    contenido: <span className={estilos.grito} data-texto={texto} />,
+    cuadros: [
+      { opacity: 0, transform: 'scale(0.4) rotate(-8deg)' },
+      { opacity: 1, offset: 0.18, transform: 'scale(1.2) rotate(3deg)' },
+      { opacity: 1, offset: 0.3, transform: 'scale(1) rotate(-2deg)' },
+      { opacity: 1, offset: 0.8, transform: 'translateY(-6px) scale(1.04) rotate(-2deg)' },
+      { opacity: 0, transform: 'translateY(-30px) scale(1.1) rotate(0deg)' },
+    ],
+    ms: 1200,
+    espera: t,
+  };
+}
+
 /** Lo que pasa con un suceso. `robadas` son las que su autor sacó del mazo. */
 export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
   const piezas: Pieza[] = [];
@@ -550,7 +833,12 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
     if (jugada === null || !('jugadorId' in s)) return 0;
     // En el celular lo mío sale de mi cuerpo, para no pasar por encima de mi mano.
     const de = !e.ancha && s.jugadorId === e.yo ? ahora.cajas.get(`cuerpo:${s.jugadorId}`) : sitioDe(s.jugadorId);
-    const [p, t] = lanzamiento(e, de ?? ahora.cajas.get('centro') ?? null, jugada, destino);
+    const flotando = antes.estado.partida?.aire?.jugadorId === s.jugadorId ? antes.cajas.get('aire') : undefined;
+    // La que la frenaron ya había salido de la mano: vuelve a salir del centro.
+    const delCentro = antes.estado.partida?.paso?.tipo === 'redirige' ? ahora.cajas.get(e.ancha ? 'centro' : 'franja') : undefined;
+    const [p, t] = flotando
+      ? golpeDesdeElAire(e, flotando, jugada, destino)
+      : lanzamiento(e, delCentro ?? de ?? ahora.cajas.get('centro') ?? null, jugada, destino);
     piezas.push(...p);
     return t.impacto;
   };
@@ -561,6 +849,21 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
   let fin = 0;
 
   switch (s.tipo) {
+    case 'viti': {
+      // La carta se muestra como las demás y de ella sale Viti.
+      const t = (fin = lanza(null));
+      // Si con esto se ganó, no hay siesta que mostrar.
+      if (ahora.estado.partida?.tregua !== s.jugadorId) break;
+      const inicio = Math.max(0, t - 150);
+      const dormido = e.elementos.get('siesta');
+      piezas.push(...dormirse(e, inicio));
+      if (dormido) reales.push(oculto(dormido, inicio + 2900));
+      if (s.organo === null) break;
+      const bicho = buscar(antes.estado, s.organo)?.pila.slice(1).find((c) => cartaDe(c).tipo === 'bicho');
+      const sitio = organoEn(ahora, s.organo) ?? organoEn(antes, s.organo);
+      if (bicho !== undefined && sitio) piezas.push(enPuntitas(golpeEn(e, sitio), bicho, inicio + 500));
+      break;
+    }
     case 'organo': {
       const sitio = organoEn(ahora, s.organo);
       const el = e.elementos.get(`organo:${s.organo}`);
@@ -585,6 +888,10 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
       });
       const zona = golpeEn(e, sitio);
       piezas.push(onda(zona, NEON[colorDe(s.organo)], t + 170, 1.9), ...estallido(zona, 'chispa', NEON[colorDe(s.organo)], 7, t + 170, zona.w * 0.2, zona.w * 0.8));
+      // El Riñón robot entra soltando chispas de soldadura.
+      if (colorDe(s.organo) === 'gris') {
+        piezas.push(fogonazo(zona, '#22e6ff', t + 170), ...estallido(zona, 'chispa', '#fff36b', 12, t + 200, zona.w * 0.24, zona.w * 1.3), onda(zona, '#fff', t + 300, 2.4));
+      }
       break;
     }
     case 'bicho': {
@@ -611,6 +918,12 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
         const cuerpo = e.elementos.get(`cuerpo:${s.duenoId}`);
         if (cuerpo) reales.push(temblor(cuerpo, t + 150, 5));
       }
+      if (s.fuerte) {
+        // El mutante cae con un rayo y sacude todo el cuerpo.
+        piezas.push(rayo(zona, t - 90), fogonazo(zona, '#fff36b', t), onda(zona, '#fff36b', t + 90, 3), ...estallido(zona, 'chispa', '#fff36b', 10, t + 60, zona.w * 0.22, zona.w * 1.5));
+        const cuerpo = e.elementos.get(`cuerpo:${s.duenoId}`);
+        if (cuerpo) reales.push(temblor(cuerpo, t, 10));
+      }
       break;
     }
     case 'medicina': {
@@ -620,14 +933,17 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
       const t = (fin = lanza(sitio));
       if (!sitio || !el) break;
       const tono = NEON[colorDe(cartaJugada(s, e)!)];
-      if (viejo && t) piezas.push(fantasma(sitio, viejo, t));
-      reales.push(oculto(el, t), brinco(el, t));
       const zona = golpeEn(e, sitio);
-      if (s.efecto === 'vacuna') piezas.push(...anillo(zona, tono, t, false), fogonazo(zona, tono, t + 400), onda(zona, tono, t + 420, 1.7));
-      else if (s.efecto === 'cura') piezas.push(fogonazo(zona, tono, t), ...cruces(zona, t), onda(zona, NEON.verde, t, 1.8));
+      // La jeringa de la megamedicina inyecta antes de que haga efecto.
+      const efecto = s.fuerte ? t + 430 : t;
+      if (s.fuerte) piezas.push(jeringa(zona, cartaJugada(s, e)!, t));
+      if (viejo && t) piezas.push(fantasma(sitio, viejo, efecto));
+      reales.push(oculto(el, efecto), brinco(el, efecto));
+      if (s.efecto === 'vacuna') piezas.push(...anillo(zona, tono, efecto, false), fogonazo(zona, tono, efecto + 400), onda(zona, tono, efecto + 420, 1.7));
+      else if (s.efecto === 'cura') piezas.push(fogonazo(zona, tono, efecto), ...cruces(zona, efecto), onda(zona, NEON.verde, efecto, 1.8));
       else {
-        piezas.push(fogonazo(zona, tono, t));
-        piezas.push(escudo(zona, tono, t), onda(zona, tono, t + 270), ...estallido(zona, 'chispa', '#fff', 8, t + 270, zona.w * 0.22, zona.w));
+        piezas.push(fogonazo(zona, tono, efecto));
+        piezas.push(escudo(zona, tono, efecto), onda(zona, tono, efecto + 270), ...estallido(zona, 'chispa', '#fff', 8, efecto + 270, zona.w * 0.22, zona.w));
       }
       break;
     }
@@ -730,11 +1046,138 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
       const t = (fin = lanza(null));
       const descarte = ahora.cajas.get('descarte');
       for (const p of antes.estado.partida?.puestos ?? []) {
-        if (p.id === s.jugadorId) continue;
+        if (p.id === s.jugadorId || antes.estado.partida?.aire?.frenaron.includes(p.id)) continue;
         const mano = sitioDe(p.id);
         if (mano && descarte) piezas.push(...reversos(e, mano, descarte, p.cartas, t));
         if (mano) piezas.push(onda(caja(centro(mano).x, centro(mano).y, e.ancha ? 90 : 40), '#ff3bd4', t));
       }
+      break;
+    }
+    case 'burbuja': {
+      const cuerpo = ahora.cajas.get(`cuerpo:${s.jugadorId}`) ?? sitioDe(s.jugadorId);
+      if (!cuerpo) break;
+      const w = e.ancha ? 100 : 56;
+      const m = centro(cuerpo);
+      const flota = antes.cajas.get('aire') ?? antes.cajas.get('centro') ?? caja(innerWidth / 2, innerHeight / 2, w, w * 1.24);
+      // Choca contra la burbuja por el lado de donde venía y sale despedida.
+      const desde = centro(flota);
+      const largo = Math.hypot(desde.x - m.x, desde.y - m.y) || 1;
+      const [ux, uy] = [(desde.x - m.x) / largo, (desde.y - m.y) / largo];
+      const radio = Math.max(cuerpo.w, cuerpo.h) * 0.55;
+      const choque = caja(m.x + ux * radio, m.y + uy * radio * 0.6, w, w * 1.24);
+      const lejos = caja(choque.x + ux * 420 + (ux < 0 ? -160 : 160), choque.y + uy * 420 - 120, w, w * 1.24);
+      piezas.push({
+        tipo: 'rebote',
+        caja: choque,
+        contenido: carta(s.carta, w),
+        cuadros: [
+          { offset: 0, opacity: 1, transform: hacia(choque, flota, 'rotate(0deg)', 1), easing: 'cubic-bezier(0.6, 0, 0.9, 0.6)' },
+          { offset: 0.3, opacity: 1, transform: 'translate(0px, 0px) rotate(0deg) scale(0.85, 0.6)' },
+          { offset: 0.4, opacity: 1, transform: 'translate(0px, 0px) rotate(-10deg) scale(1.15)', easing: 'ease-out' },
+          { offset: 1, opacity: 0, transform: hacia(choque, lejos, 'rotate(620deg)', 0.5) },
+        ],
+        ms: 1100,
+      });
+      const golpe = 330;
+      piezas.push(onda(caja(centro(choque).x, centro(choque).y, e.ancha ? 90 : 44), '#22e6ff', golpe, 2.4));
+      piezas.push(...estallido(caja(centro(choque).x, centro(choque).y, 60), 'chispa', '#8ff7ff', 9, golpe, e.ancha ? 22 : 13, e.ancha ? 100 : 55));
+      piezas.push(letrero(cuerpo, '¡Burbuja!', golpe));
+      const el = e.elementos.get(`cuerpo:${s.jugadorId}`);
+      if (el) reales.push(brinco(el, golpe, 1.05));
+      break;
+    }
+    case 'sin_efecto': {
+      const w = e.ancha ? 110 : 66;
+      const flota = antes.cajas.get('aire') ?? ahora.cajas.get(e.ancha ? 'centro' : 'franja');
+      if (!flota) break;
+      const c = caja(centro(flota).x, centro(flota).y, w, w * 1.24);
+      piezas.push({
+        tipo: 'deshecha',
+        caja: c,
+        contenido: carta(s.carta, w),
+        cuadros: [
+          { opacity: 1, transform: 'rotate(0deg) scale(1)' },
+          { opacity: 1, offset: 0.35, transform: 'rotate(-6deg) scale(1.08)' },
+          { opacity: 0, transform: 'translateY(-18px) rotate(14deg) scale(0.35)' },
+        ],
+        ms: 800,
+      });
+      [-0.4, 0.35, 0, -0.15, 0.25].forEach((dx, i) =>
+        piezas.push({
+          tipo: 'humo',
+          caja: caja(centro(c).x + dx * w, centro(c).y + (i % 2 ? -0.2 : 0.2) * w, w * 1.1),
+          clase: estilos.nube,
+          estilo: color('#9a93c4'),
+          cuadros: [
+            { opacity: 0, transform: 'scale(0.2)' },
+            { opacity: 0.9, offset: 0.35, transform: 'scale(1)' },
+            { opacity: 0, transform: `translateY(${-w * 0.9}px) scale(1.5)` },
+          ],
+          ms: 1000,
+          espera: 250 + i * 70,
+          curva: SALE,
+        }),
+      );
+      break;
+    }
+    case 'frasco': {
+      const sitio = organoEn(ahora, s.organo) ?? organoEn(antes, s.organo);
+      const t = (fin = lanza(sitio));
+      if (!sitio) break;
+      const viejo = buscar(antes.estado, s.organo)?.pila;
+      if (viejo && t) piezas.push(fantasma(sitio, viejo, t + 260));
+      piezas.push(...alFrasco(e, golpeEn(e, sitio), s.bicho, t));
+      break;
+    }
+    case 'cafecito': {
+      const t = (fin = lanza(null));
+      const sitio = ahora.cajas.get(`cuerpo:${s.jugadorId}`) ?? sitioDe(s.jugadorId);
+      if (!sitio) break;
+      const lado = e.ancha ? 170 : 90;
+      const c = caja(centro(sitio).x, centro(sitio).y, lado);
+      piezas.push({
+        tipo: 'tazota',
+        caja: c,
+        contenido: dibujo('bx-cafecito'),
+        cuadros: [
+          { opacity: 0, transform: 'scale(0.2) rotate(0deg)' },
+          { opacity: 1, offset: 0.25, transform: 'scale(1.15) rotate(-10deg)' },
+          ...[0.35, 0.45, 0.55, 0.65, 0.75].map((offset, i) => ({ opacity: 1, offset, transform: `scale(1) rotate(${i % 2 ? -9 : 9}deg)` })),
+          { opacity: 0, transform: 'scale(1.5) rotate(0deg)' },
+        ],
+        ms: 900,
+        espera: t,
+      });
+      piezas.push(onda(c, '#ffd93b', t, 1.8), ...estallido(c, 'chispa', '#ffd93b', 12, t + 120, lado * 0.16, lado * 0.9));
+      const el = e.elementos.get(`cuerpo:${s.jugadorId}`);
+      if (el) reales.push(temblor(el, t, 5));
+      break;
+    }
+    case 'trueque': {
+      const t = (fin = lanza(null));
+      const de = sitioDe(s.jugadorId);
+      const a = sitioDe(s.duenoId);
+      if (!de || !a) break;
+      const w = e.ancha ? 74 : 42;
+      const desde = caja(centro(de).x, centro(de).y, w * 1.8, w * 1.4);
+      const hasta = caja(centro(a).x, centro(a).y, w * 1.8, w * 1.4);
+      // Siempre boca abajo: nadie más puede ver esas cartas.
+      const abanico = (
+        <span className={estilos.abanico} style={{ '--ancho': `${w}px` } as CSSProperties}>
+          <Reverso />
+          <Reverso />
+          <Reverso />
+        </span>
+      );
+      (
+        [
+          [desde, hasta, 1],
+          [hasta, desde, -1],
+        ] as const
+      ).forEach(([origen, llegada, comba]) => {
+        piezas.push({ tipo: 'abanico', caja: llegada, contenido: abanico, cuadros: arco(origen, llegada, 20 * comba, 1, 1, comba), ms: 1100, espera: t, antes: true, curva: SUAVE });
+        piezas.push(onda(caja(centro(llegada).x, centro(llegada).y, w * 1.4), '#ff3bd4', t + 1060, 1.8));
+      });
       break;
     }
     case 'descarte': {

@@ -10,11 +10,17 @@ export function vistaPara(e: EstadoBichos, sala: DatosDeSala, para: Destino): Vi
   return {
     ...sala,
     segundos: e.segundos,
+    mazoCon: { expansion: e.mazoCon.expansion, viti: e.mazoCon.viti },
     jugadores: e.jugadores.map(({ id, apodo, conectado }) => ({ id, apodo, conectado })),
     partida: e.partida && {
       fase: e.partida.fase,
       puestos: e.partida.puestos.map(({ id, cuerpo }) => ({ id, cuerpo, cartas: manos[id]?.length ?? 0 })),
       turno: e.partida.turno,
+      tregua: e.partida.tregua,
+      aire: e.partida.aire,
+      paso: e.partida.paso,
+      saltados: e.partida.saltados,
+      fuera: e.partida.fuera,
       mazo: mazo.length,
       descarte: { arriba: arriba === undefined ? null : destapar(arriba), total: descarte.length },
       ganadores: e.partida.ganadores,

@@ -120,6 +120,25 @@
   overflow-y: auto;
 }
 
+/* La carta en camino tapa a los demás, no lo mío. */
+.centro.conVentana {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Abajo, pegada a lo mío: lo que quede libre arriba sigue enseñando a los demás. */
+.conVentana > [data-ventana] {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 46;
+}
+
+.sucedido > [data-paso] {
+  margin-bottom: 2px;
+}
+
 .rivales,
 .cuerpo ul,
 .mano,
@@ -497,6 +516,16 @@
   gap: 6px;
 }
 
+.cuerpo ul[data-n='6'] {
+  --ancho: min(64px, calc((100cqw - 15px) / 6), max(56px, 8.6dvh));
+  gap: 3px;
+}
+
+.cuerpo ul[data-n='6'] li {
+  font-size: 0.55rem;
+  letter-spacing: 0;
+}
+
 .cuerpo li {
   display: flex;
   flex-direction: column;
@@ -559,6 +588,24 @@
 
 .espera button[aria-pressed='true'] {
   filter: none;
+}
+
+/* Con Viti dormido, las cartas de ataque se adormecen. */
+.mano li button.dormida {
+  position: relative;
+  filter: saturate(0.3) brightness(0.62);
+}
+
+.zzz {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  color: #dbe7ff;
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 6px #3db8ff;
+  pointer-events: none;
 }
 
 .sello {

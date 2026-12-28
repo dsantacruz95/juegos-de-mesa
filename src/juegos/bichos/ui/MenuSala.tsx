@@ -1,18 +1,29 @@
 import type { ReactNode } from 'react';
 import { Confirmar } from '../../../ui/Confirmar';
 import { Dialogo } from './DetalleRival';
+import { BotonSonido } from './efectos';
 import type { MesaBichos } from './Sala';
 import { Personas } from './Tablero';
 import type { Comun } from './useMesa';
 
+interface Props {
+  mesa: MesaBichos;
+  comun: Comun;
+  qr?: ReactNode;
+  ayuda?: ReactNode;
+  /** En un celular angosto el silencio no cabe en la cabecera. */
+  conSonido?: boolean;
+}
+
 /** El menú de la partida, el mismo en las dos pantallas. */
-export function MenuSala({ mesa, comun, qr, ayuda }: { mesa: MesaBichos; comun: Comun; qr?: ReactNode; ayuda?: ReactNode }) {
+export function MenuSala({ mesa, comun, qr, ayuda, conSonido }: Props) {
   const { estado } = mesa;
   const { menu, ponerMenu, conQr, ponerConQr } = comun;
   if (!menu) return null;
   return (
     <Dialogo titulo={`Sala ${estado.codigo}`} alCerrar={() => ponerMenu(false)}>
       <div className="fila">
+        {conSonido && <BotonSonido />}
         {mesa.esAnfitrion && (
           <button type="button" onClick={() => mesa.cerrarEntrada(estado.entradaAbierta)}>
             {estado.entradaAbierta ? 'Cerrar entrada' : 'Abrir entrada'}

@@ -37,6 +37,47 @@ export const Salir = v.strictObject({ tipo: v.literal('salir') });
 export type Ping = v.InferOutput<typeof Ping>;
 export type Salir = v.InferOutput<typeof Salir>;
 
+// --- Emotes: solo viaja un número de la lista fija del juego, nunca texto ---
+
+/** Ráfaga de tantos y luego uno cada tanto. Lo mide quien envía y otra vez el anfitrión. */
+export const RAFAGA_EMOTES = 3;
+export const ENTRE_EMOTES_MS = 2_500;
+/** El anfitrión rellena antes: la red puede juntar dos que quien envió separó, y él ya vio el suyo. */
+export const ENTRE_EMOTES_EN_ANFITRION_MS = 2_000;
+
+const numeroDeEmote = v.pipe(entero, v.minValue(0), v.maxValue(63));
+/** Hacia el anfitrión. */
+export const Emote = v.strictObject({ tipo: v.literal('emote'), n: numeroDeEmote });
+/** Hacia los demás, con quién lo envió. */
+export const EmoteDeOtro = v.strictObject({ tipo: v.literal('emote'), de: id, n: numeroDeEmote });
+export type Emote = v.InferOutput<typeof Emote>;
+
+/** Si `n` está en una lista de `cuantos`; sin lista, ninguno. */
+export const esEmote = (n: number, cuantos = 0) => Number.isInteger(n) && n >= 0 && n < cuantos;
+
+export class RitmoDeEmotes {
+  /** Tiempo acumulado: cada envío gasta `ENTRE_EMOTES_MS`. */
+  private saldo: number;
+  private desde: number | null = null;
+
+  constructor(private readonly cada = ENTRE_EMOTES_MS) {
+    this.saldo = RAFAGA_EMOTES * cada;
+  }
+
+  /** Lo que falta para poder enviar otro. */
+  falta(ahora: number): number {
+    if (this.desde !== null) this.saldo = Math.min(RAFAGA_EMOTES * this.cada, this.saldo + ahora - this.desde);
+    this.desde = ahora;
+    return Math.max(0, this.cada - this.saldo);
+  }
+
+  tomar(ahora: number): boolean {
+    if (this.falta(ahora) > 0) return false;
+    this.saldo -= this.cada;
+    return true;
+  }
+}
+
 export interface Saludo {
   tipo: 'hola';
   apodo: string;
@@ -86,6 +127,7 @@ export type DeAnfitrion<T extends TiposDeJuego> =
   | ({ tipo: 'cambio'; seq: number } & T['cambio'])
   | { tipo: 'rechazo'; motivo: T['rechazo']; esperaMs?: number }
   | { tipo: 'negado'; accion: T['accion']['tipo']; motivo: T['negado'] }
+  | v.InferOutput<typeof EmoteDeOtro>
   | v.InferOutput<typeof Pong>
   | v.InferOutput<typeof Fin>;
 
