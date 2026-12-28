@@ -2,6 +2,8 @@
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { validarNombre } from '../../../sala/nucleo/anfitrion';
 import { Confirmar } from '../../../ui/Confirmar';
+import { apodoSugerido, useCuenta } from '../../../ui/cuenta';
+import { Foto } from '../../../ui/Foto';
 import { useDespierto } from '../../../ui/ganchos';
 import { Carta, Reverso } from '../arte/Carta';
 import { nombreDeCarta } from '../arte/nombres';
@@ -91,6 +93,7 @@ export function Personas({ mesa }: { mesa: MesaBichos }) {
         .filter((j) => j.id !== mesa.yo)
         .map((j) => (
           <li key={j.id}>
+            <Foto foto={mesa.estado.fotos?.[j.id]} nombre={j.apodo} className="foto" />
             <span className={estilos.apodo}>{j.apodo}</span>
             <Confirmar
               etiqueta="Expulsar"
@@ -134,7 +137,8 @@ export function MenuSala({ mesa, qr, ayuda }: { mesa: MesaBichos; qr?: ReactNode
 export function Sentarme({ mesa }: { mesa: MesaBichos }) {
   const { estado, yo, esAnfitrion } = mesa;
   const [abierto, abrir] = useState(false);
-  const [apodo, ponerApodo] = useState('');
+  const cuenta = useCuenta();
+  const [apodo, ponerApodo] = useState(() => apodoSugerido(cuenta));
   const [error, ponerError] = useState('');
   if (yo !== null || esAnfitrion || !estado.entradaAbierta || estado.jugadores.length >= MAX_JUGADORES) return null;
 

@@ -1,16 +1,19 @@
 // La pantalla de quien entró a la sala de otra persona.
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { validarNombre } from '../sala/nucleo/anfitrion';
 import { guardarAsiento, olvidarAsiento } from '../sala/asiento';
-import { ESPERA_MS } from '../sala/nucleo/juego';
+import type { AnfitrionDeSala } from '../sala/nucleo/anfitrion';
+import { ESPERA_MS, GUARDAR_MS } from '../sala/nucleo/juego';
 import type { MotivoRechazo } from '../sala/nucleo/mensajes';
 import type { ClienteDeSala, VistaDeCliente } from '../sala/nucleo/cliente';
-import { Salio } from './Ausencia';
+import { Pasajero, Pide, Salio, useAvisoCorto } from './Ausencia';
 import { Aviso } from './Aviso';
+import { volverAEntrar } from './ConCuenta';
 import estilos from './Formulario.module.css';
 import type { Avisos, MesaDeSala, TiposDeSala } from './mesa';
+import { Terminada, usePropia, type Propia } from './SalaPropia';
 import { recuperarConexion, soltarConexion } from './servicios';
-import { FALLOS, FINES, rechazos } from './textos';
+import { apodoDe, FALLOS, FINES, hora, rechazos } from './textos';
 import { Titulo } from './Titulo';
 
 interface Props<T extends TiposDeSala, J> {
@@ -24,6 +27,17 @@ interface Props<T extends TiposDeSala, J> {
   pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: Avisos) => ReactNode;
   /** El anfitrión habla otro protocolo: la sala puede ser de otro juego. Sin esto se avisa de la versión. */
   alOtroJuego?: () => void;
+  /** Si le toca dirigir, esta misma pantalla pasa a hacerlo sin perder lo que mostraba. */
+  propia: Omit<Propia<T, J>, 'alRelevada' | 'alSalir'>;
+  alRelevada: (apodo: string) => void;
+  /** Los textos de un juego que pregunta antes de pasar el mando. */
+  pide?: { pregunta: (nombre: string) => string; si: string };
+  /** Venía dirigiendo y otra pantalla siguió. */
+  relevada?: boolean;
+  /** Tomar el mando desde aquí: la cuenta ya dirige la sala en otro equipo. */
+  alDirigir: () => void;
+  /** Tras dejar de esperar, entrar otra vez con el mismo apodo. */
+  alVolverASala: (apodo: string) => void;
   alSalir: () => void;
   /** Sin código, para escribirlo de nuevo. */
   alReintentar: (codigo: string | null) => void;
@@ -41,6 +55,12 @@ export function SalaAjena<T extends TiposDeSala, J>({
   alSalir,
   alReintentar,
   alCrear,
+  propia: opcionesPropias,
+  alRelevada,
+  pide,
+  relevada,
+  alDirigir,
+  alVolverASala,
 }: Props<T, J>) {
   const [vista, ponerVista] = useState(() => cliente.vista());
   useEffect(() => {
@@ -55,7 +75,31 @@ export function SalaAjena<T extends TiposDeSala, J>({
     };
   }, [cliente]);
 
-  const { situacion, estado, jugadorId, fin, fallo, ausenteDesde } = vista;
+  const { situacion, estado, jugadorId, fin, fallo, ausenteDesde, puedeDirigir } = vista;
+  const dirigida = vista.anfitrion as AnfitrionDeSala<T> | null;
+  const propia = usePropia(dirigida, { ...opcionesPropias, alRelevada, alSalir });
+  // Quién dirigía la última vez que se supo, para contar el cambio.
+  const nombreDe = (id: string) => estado?.jugadores.find((j) => j.id === id)?.apodo ?? 'El tablero';
+  const dueno = useRef<string | null>(null);
+  const [cambio, ponerCambio] = useAvisoCorto();
+  const anfitrionId = estado?.anfitrionId;
+  useEffect(() => {
+    if (dirigida) {
+      if (dueno.current && dueno.current !== jugadorId)
+        ponerCambio(`${nombreDe(dueno.current)} salió. Ahora tu pantalla dirige la partida: déjala a la vista.`);
+      return;
+    }
+    if (!anfitrionId || situacion !== 'dentro') return;
+    const antes = dueno.current;
+    dueno.current = anfitrionId;
+    if (anfitrionId === jugadorId) return;
+    if (antes && antes !== anfitrionId) ponerCambio(`Ahora dirige ${nombreDe(anfitrionId)}.`);
+    else if (!antes && relevada)
+      ponerCambio(
+        `${nombreDe(anfitrionId)} siguió dirigiendo mientras no estabas. ${jugadorId ? 'Estás en tu asiento.' : 'Ahora estás mirando.'}`,
+      );
+  }, [anfitrionId, situacion, dirigida]);
+  const contado = cambio ? [<Pasajero key="relevo" texto={cambio} />] : [];
   const apodo = estado?.jugadores.find((j) => j.id === jugadorId)?.apodo;
   const salta = !!alOtroJuego && vista.rechazo?.motivo === 'version';
   useEffect(() => {
@@ -109,38 +153,81 @@ export function SalaAjena<T extends TiposDeSala, J>({
     alSalir();
   };
 
+  if (fallo === 'sin_cuenta')
+    return (
+      <Aviso titulo="Entra con tu cuenta para volver">
+        <button type="button" className="principal" onClick={volverAEntrar}>
+          Entrar
+        </button>
+      </Aviso>
+    );
+  if (propia) {
+    if (propia.terminada) return <Terminada motivo={propia.terminada} alSalir={alSalir} />;
+    // En el mismo sitio que la mesa de invitado: lo escrito y lo elegido se conservan.
+    return pintar(propia.mesa, [...propia.avisos, ...contado]);
+  }
+  // Quien dirigía y ya no, sin asiento ni nombre: el tablero.
+  const quienDirige = estado ? apodoDe(estado.jugadores, estado.anfitrionId) : '';
+  const pregunta = (nombre: string) => pide?.pregunta(nombre) ?? `${nombre} salió. ¿Quieres dirigir tú?`;
+  const si = pide?.si ?? 'Dirigir yo';
+
   if ((situacion === 'dentro' || situacion === 'reconectando') && estado) {
     const mesa: MesaDeSala<T['vista'], T['negado']> & J = { ...acciones, estado, yo: jugadorId, esAnfitrion: false, salir };
+    // Sin asiento, quien dirige es un tablero.
+    const nombre = estado.jugadores.some((j) => j.id === estado.anfitrionId) ? quienDirige : 'El tablero';
     const corte =
       ausenteDesde === null ? (
         'Se cortó la conexión. Reconectando…'
+      ) : puedeDirigir ? (
+        <Pide
+          key="pide"
+          nombre={nombre}
+          pregunta={pregunta(nombre)}
+          si={si}
+          hasta={ausenteDesde + ESPERA_MS}
+          alAceptar={() => void cliente.dirigir()}
+          alSalir={salir}
+        />
       ) : (
         <Salio
           key="salio"
-          // Sin asiento, quien dirige es un tablero.
-          nombre={estado.jugadores.find((j) => j.id === estado.anfitrionId)?.apodo ?? 'El tablero'}
+          nombre={nombre}
           hasta={ausenteDesde + ESPERA_MS}
           alSalir={salir}
         />
       );
-    return pintar(mesa, situacion === 'reconectando' ? [corte] : []);
+    return pintar(mesa, situacion === 'reconectando' ? [corte, ...contado] : contado);
   }
   if (situacion === 'rechazado' && !salta)
     return (
-      <Corregir cliente={cliente} rechazo={vista.rechazo!} cupo={cupo} admiteMirar={admiteMirar} alSalir={salir} />
+      <Corregir
+        cliente={cliente}
+        rechazo={vista.rechazo!}
+        cupo={cupo}
+        admiteMirar={admiteMirar}
+        alDirigir={alDirigir}
+        alSalir={salir}
+      />
     );
   if (situacion === 'terminado') {
     // Se dejó de esperar a quien dirige, que aún puede volver.
     const sinVolver = fin === 'sin_respuesta' && ausenteDesde !== null;
     const quien = estado?.jugadores.find((j) => j.id === estado.anfitrionId)?.apodo;
     const texto = sinVolver
-      ? `${quien ?? (estado ? 'El tablero' : 'Quien creó la sala')} aún no vuelve. Si vuelve, la sala sigue.`
-      : fin
-        ? FINES[fin]
-        : fallo && FALLOS[fallo];
+      ? `${quien ?? (estado ? 'El tablero' : 'Quien creó la sala')} aún no vuelve. La sala quedó guardada hasta las ${hora(ausenteDesde + GUARDAR_MS)}.`
+      : relevada && fallo === 'sala_inexistente'
+        ? 'La sala terminó.'
+        : fin
+          ? FINES[fin]
+          : fallo && FALLOS[fallo];
     return (
       <Aviso titulo="No estás en la sala" texto={texto ?? undefined}>
-        {(fallo || fin === 'abierto_en_otra_pestana' || fin === 'sin_respuesta') && (
+        {sinVolver && (
+          <button type="button" className="principal" onClick={() => alVolverASala(apodo ?? '')}>
+            Volver a la sala
+          </button>
+        )}
+        {!sinVolver && (fallo || fin === 'abierto_en_otra_pestana' || fin === 'sin_respuesta') && (
           <button type="button" className="principal" onClick={() => alReintentar(fallo === 'sala_inexistente' ? null : codigo)}>
             Volver a intentar
           </button>
@@ -159,8 +246,19 @@ export function SalaAjena<T extends TiposDeSala, J>({
   return (
     <Aviso
       titulo={`Entrando a la sala ${codigo}…`}
-      texto={ausenteDesde === null ? undefined : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.'}
+      texto={
+        puedeDirigir
+          ? pregunta('Quien dirigía')
+          : ausenteDesde === null
+            ? undefined
+            : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.'
+      }
     >
+      {puedeDirigir && (
+        <button type="button" className="principal" onClick={() => void cliente.dirigir()}>
+          {si}
+        </button>
+      )}
       <button type="button" onClick={salir}>
         Cancelar
       </button>
@@ -174,19 +272,22 @@ function Corregir<T extends TiposDeSala>({
   rechazo,
   cupo,
   admiteMirar,
+  alDirigir,
   alSalir,
 }: {
   cliente: ClienteDeSala<T>;
   rechazo: NonNullable<VistaDeCliente<T>['rechazo']>;
   cupo: number;
   admiteMirar?: boolean;
+  alDirigir: () => void;
   alSalir: () => void;
 }) {
   const { motivo, esperaMs } = rechazo;
   const pideClave = motivo.startsWith('clave_');
   const pideApodo = motivo === 'apodo_usado' || motivo === 'apodo_invalido';
   // Los rechazos de asiento: quien solo mira no pasa por ellos.
-  const puedeMirar = admiteMirar && (pideApodo || motivo === 'sala_llena' || motivo === 'muchos_asientos');
+  const enOtra = motivo === 'muchos_asientos';
+  const puedeMirar = admiteMirar && (pideApodo || motivo === 'sala_llena' || enOtra);
   const [valor, ponerValor] = useState('');
   const [espera, ponerEspera] = useState(() => Math.ceil((esperaMs ?? 0) / 1000));
   useEffect(() => {
@@ -204,7 +305,9 @@ function Corregir<T extends TiposDeSala>({
 
   return (
     <main className={estilos.pagina}>
-      <Titulo>{pideClave ? 'Sala con clave' : pideApodo ? 'Elige otro apodo' : 'No se pudo entrar'}</Titulo>
+      <Titulo>
+        {pideClave ? 'Sala con clave' : pideApodo ? 'Elige otro apodo' : enOtra ? 'Ya estás en esta sala' : 'No se pudo entrar'}
+      </Titulo>
       <form className={`panel ${estilos.formulario}`} onSubmit={enviar} noValidate>
         {/* La primera vez no es un error: solo se pide la clave. */}
         <p role={motivo === 'clave_requerida' ? undefined : 'alert'}>
@@ -229,6 +332,11 @@ function Corregir<T extends TiposDeSala>({
           {(pideClave || pideApodo) && (
             <button type="submit" className="principal" disabled={espera > 0}>
               Entrar
+            </button>
+          )}
+          {enOtra && (
+            <button type="button" className="principal" onClick={alDirigir}>
+              Dirigir desde aquí
             </button>
           )}
           {puedeMirar && (

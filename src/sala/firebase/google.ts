@@ -12,7 +12,7 @@ interface GoogleIdentity {
         scope: string;
         include_granted_scopes: boolean;
         callback: (respuesta: { access_token?: string }) => void;
-        error_callback: () => void;
+        error_callback: (error?: { type?: string }) => void;
       }): { requestAccessToken(): void };
     };
   };
@@ -38,7 +38,7 @@ export function prepararGoogle(): Promise<void> {
   return guion;
 }
 
-/** Rechaza con `entrada_fallida`: ventana cerrada o bloqueada, o sin preparar. */
+/** Rechaza con `ventana_bloqueada`, o con `entrada_fallida` si se cerró o falta preparar. */
 export async function entrarEnGoogle(auth: Auth): Promise<void> {
   try {
     const oauth = google()?.accounts.oauth2;
@@ -50,12 +50,12 @@ export async function entrarEnGoogle(auth: Auth): Promise<void> {
           scope: 'openid profile',
           include_granted_scopes: false,
           callback: (r) => (r.access_token ? listo(r.access_token) : fallo(new Error('Sin permiso'))),
-          error_callback: () => fallo(new Error('Ventana cerrada')),
+          error_callback: (e) => fallo(e?.type === 'popup_failed_to_open' ? 'ventana_bloqueada' : new Error('Ventana cerrada')),
         })
         .requestAccessToken();
     });
     await signInWithCredential(auth, GoogleAuthProvider.credential(null, token));
-  } catch {
-    throw 'entrada_fallida';
+  } catch (fallo) {
+    throw fallo === 'ventana_bloqueada' ? fallo : 'entrada_fallida';
   }
 }

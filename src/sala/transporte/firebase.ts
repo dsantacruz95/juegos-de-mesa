@@ -286,10 +286,19 @@ async function guardada({ db, uid }: Sesion): Promise<SalaGuardada | null> {
     return null;
   }
   // Sin copia de esta sala no hay nada que retomar, y las reglas tampoco dejan leerla.
-  const hayCopia = await conPlazo(get(ref(db, `guardadas/${codigo}/t`))).then((s) => s.exists(), () => false);
-  if (!hayCopia) return null;
+  const copia = (await conPlazo(get(ref(db, `guardadas/${codigo}/e`))).catch(() => null))?.val() as string | null;
+  if (!copia) return null;
   const hasta = sala.caida === undefined ? null : Date.now() + GUARDAR_MS - caidaHace(db, sala.caida);
-  return { codigo, hasta };
+  return { codigo, hasta, version: versionDe(copia) };
+}
+
+function versionDe(copia: string): number | undefined {
+  try {
+    const { v } = JSON.parse(copia) as { v?: unknown };
+    return typeof v === 'number' ? v : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function descartar({ db, uid }: Sesion, codigo: string): Promise<void> {

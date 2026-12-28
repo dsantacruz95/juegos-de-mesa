@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { largo } from '../texto';
+import { apodoSugerido, useCuenta } from './cuenta';
 import { validarNombre } from '../sala/nucleo/anfitrion';
 import type { FalloConexion } from '../sala/transporte/tipos';
 import type { Ubicacion } from '../sala/ubicacion';
@@ -44,7 +45,8 @@ export function Crear<A extends { cerrar(): void }>({
   alVolver,
 }: Props<A>) {
   const [titulo, ponerTitulo] = useState('');
-  const [apodo, ponerApodo] = useState('');
+  const cuenta = useCuenta();
+  const [apodo, ponerApodo] = useState(() => apodoSugerido(cuenta));
   const [clave, ponerClave] = useState('');
   const [enLobby, ponerEnLobby] = useState(true);
   const [error, ponerError] = useState('');

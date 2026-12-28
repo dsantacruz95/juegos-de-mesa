@@ -17,6 +17,8 @@ export interface Juego {
 export interface JuegoConSala extends Juego {
   id: IdJuego;
   cupo: number;
+  /** Las centenas de la versión de su protocolo: dicen de qué juego es una sala guardada. */
+  familia: number;
 }
 
 export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
@@ -27,6 +29,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     ruta: './zas/',
     jugadores: `2 a ${CUPO_ZAS} jugadores`,
     cupo: CUPO_ZAS,
+    familia: 0,
     emblema: 'M36 3 11 36h18l-4 25 28-36H34z',
   },
   {
@@ -36,6 +39,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     ruta: './bichos/',
     jugadores: `2 a ${CUPO_BICHOS} jugadores`,
     cupo: CUPO_BICHOS,
+    familia: 2,
     // Cuerpo, antenas y patas; luego ojos, pupilas y sonrisa.
     emblema:
       'M32 15C47 15 54 27 54 39C54 51 44 60 32 60S10 51 10 39C10 27 17 15 32 15Z' +
@@ -59,3 +63,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
 ];
 
 export const juegoDe = (id: IdJuego): JuegoConSala => CATALOGO.find((j): j is JuegoConSala => j.id === id)!;
+
+/** De qué juego es un protocolo; undefined si aquí no se conoce. */
+export const familiaDe = (version: number): IdJuego | undefined =>
+  CATALOGO.find((j): j is JuegoConSala => 'familia' in j && j.familia === Math.floor(version / 100))?.id;

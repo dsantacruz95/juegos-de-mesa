@@ -4,6 +4,7 @@ import type { AnuncioSala } from '../sala/directorio/tipos';
 import { nombreDe, type Ubicacion } from '../sala/ubicacion';
 import { rutaDeSala, type IdJuego } from './enlace';
 import estilos from './Lobby.module.css';
+import { MenuCuenta } from './MenuCuenta';
 import { SelectorUbicacion } from './SelectorUbicacion';
 import { Titulo } from './Titulo';
 import { useSalas } from './useSalas';
@@ -23,13 +24,15 @@ interface Props {
   /** Encima del título: cómo volver, si el juego tiene de dónde. */
   antes?: ReactNode;
   ayuda: ReactNode;
+  /** La sala propia que aún se puede retomar. */
+  pendiente?: ReactNode;
   ubicacion: Ubicacion;
   alCambiarUbicacion: (ubicacion: Ubicacion) => void;
   alCrear: () => void;
   alEntrar: (codigo: string | null) => void;
 }
 
-export function Lobby({ juego, antes, ayuda, ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
+export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
   const lista = useRef<HTMLUListElement>(null);
   const tocando = useRef(false);
   const { salas, servicio } = useSalas(
@@ -63,8 +66,12 @@ export function Lobby({ juego, antes, ayuda, ubicacion, alCambiarUbicacion, alCr
 
   return (
     <main className={estilos.pagina}>
-      {antes}
+      <div className={estilos.arriba}>
+        {antes}
+        <MenuCuenta />
+      </div>
       <Titulo className={estilos.marca}>{juegoDe(juego).nombre}</Titulo>
+      {pendiente}
       <div className={estilos.acciones}>
         <button type="button" className="principal" onClick={alCrear}>
           Crear sala

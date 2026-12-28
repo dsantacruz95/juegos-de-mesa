@@ -22,7 +22,7 @@ export const rechazos = (cupo: number): Record<MotivoRechazo, string> => ({
   sala_llena: `La sala está llena (${cupo} de ${cupo}).`,
   apodo_invalido: 'Ese apodo no sirve: usa de 1 a 16 caracteres.',
   apodo_usado: 'Ese apodo ya está en la sala. Elige otro.',
-  muchos_asientos: 'Esta cuenta ya juega en la pantalla que dirige la sala.',
+  muchos_asientos: 'Con esta cuenta ya diriges la sala desde otro equipo o pestaña.',
   sin_lugar_para_mirar: 'Ya no hay lugar para mirar esta sala.',
 });
 
@@ -35,3 +35,8 @@ export const FINES: Record<MotivoFin | 'sin_respuesta', string> = {
 
 export const apodoDe = (jugadores: readonly JugadorDeSala[], id: string | null | undefined) =>
   jugadores.find((j) => j.id === id)?.apodo ?? 'Alguien';
+
+/** Una hora del reloj de este equipo. */
+export const hora = (fecha: number) =>
+  // Sin el punto de «p. m.»: la frase que la usa pone el suyo.
+  new Date(fecha).toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' }).replace(/\.$/, '');

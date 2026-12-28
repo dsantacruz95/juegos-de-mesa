@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Confirmar } from './Confirmar';
 import { Copiar } from './Copiar';
+import { Foto } from './Foto';
 import estilos from './Espera.module.css';
 import type { JuegoEnPantalla, MesaDeSala, VistaDeJuego } from './mesa';
 import { apodoDe } from './textos';
@@ -54,6 +55,7 @@ export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
         <ul className={estilos.jugadores}>
           {jugadores.map((jugador) => (
             <li key={jugador.id}>
+              <Foto foto={estado.fotos?.[jugador.id]} nombre={jugador.apodo} className="foto" />
               <span className={estilos.apodo}>{jugador.apodo}</span>
               <span className="suave">
                 {[jugador.id === yo && 'tú', jugador.id === anfitrionId && 'creó la sala', !jugador.conectado && 'desconectado']
@@ -92,7 +94,8 @@ export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
             {conectados < 2 ? 'Faltan jugadores: se necesitan al menos 2.' : `Listos: ${conectados} conectados.`}
           </p>
           <p className="suave">
-            Tu pestaña dirige la partida. Si sales un momento, te esperamos 10 minutos. No la recargues.
+            Tu pantalla dirige la sala. Si sales un momento, te esperamos 10 minutos; si se cierra, puedes retomarla en
+            menos de 1 hora.
           </p>
         </>
       ) : (

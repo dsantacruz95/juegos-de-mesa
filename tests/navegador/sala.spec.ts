@@ -164,10 +164,13 @@ test('si la pestaña del anfitrión desaparece, la sala queda en pausa y sale de
 
 test('con el servicio caído se avisa y nada se queda cargando', async ({ persona }) => {
   const p = await persona();
+  // Se entra antes de cortar: la sesión queda en el navegador.
+  await irAlLobby(p);
+  await expect(boton(p, 'Crear sala')).toBeVisible();
   await p.context().route(/127\.0\.0\.1:(9000|9099)/, (ruta) => ruta.abort());
   await p.context().routeWebSocket(/:9000/, (ws) => void ws.close());
-  await irAlLobby(p);
-  await expect(p.getByRole('alert')).toContainText('No podemos cargar la lista');
+  await p.reload();
+  await expect(p.getByRole('alert')).toContainText('No podemos cargar la lista', { timeout: 40_000 });
   await expect(boton(p, 'Entrar con código')).toBeEnabled();
   await boton(p, 'Crear sala').click();
   await p.getByLabel('Título de la sala').fill('Nada');

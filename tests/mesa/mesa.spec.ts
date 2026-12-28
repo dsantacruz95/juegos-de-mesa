@@ -247,19 +247,23 @@ test('el selector presenta los dos modos y lleva a cada uno', async ({ page, vig
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 
   expect(vigia).toEqual([]);
+  // Las salas piden cuenta.
+  const puerta = page.getByRole('heading', { level: 1, name: 'Entra para jugar en salas' });
   // Con el teclado: la segunda tarjeta lleva a las salas, y Esc también.
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(boton(page, 'Crear sala')).toBeVisible();
+  await expect(puerta).toBeVisible();
   expect(new URL(page.url()).hash).toBe('#salas');
   await page.evaluate(() => (location.hash = '#modos'));
   await page.keyboard.press('Escape');
-  await expect(boton(page, 'Crear sala')).toBeVisible();
+  await expect(puerta).toBeVisible();
 
   await page.evaluate(() => (location.hash = '#modos'));
   await page.getByRole('button', { name: /En la mesa/ }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'En la mesa' })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('#mesa');
+  // Solo las salas intentan cargar el script de Google, que aquí no sale.
+  expect(new Set(vigia.splice(0))).toEqual(new Set(['https://accounts.google.com/gsi/client']));
   await boton(page, 'Volver').click();
   await expect(modal).toBeVisible();
   // El lobby sí intenta conectarse a Firebase: se cortó y no cuenta como fallo.
@@ -537,3 +541,17 @@ test('accesibilidad de preparación, cuenta, turno, pausa y eliminación', async
   await correr(page, 200);
   await sinFallos(page, 'eliminación');
 });
+
+for (const ruta of ['zas/#mesa', 'impostor/']) {
+  test(`${ruta} no pide cuenta ni descarga Firebase ni el script de Google (CI1)`, async ({ page, vigia }) => {
+    const codigo: Promise<string>[] = [];
+    page.on('response', (r) => r.url().endsWith('.js') && codigo.push(r.text()));
+    await page.goto(ruta);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('button', { name: 'Continuar con Google' })).toHaveCount(0);
+    for (const texto of await Promise.all(codigo)) expect(texto).not.toMatch(/firebaseio|identitytoolkit|accounts\.google\.com/);
+    expect(codigo.length).toBeGreaterThan(0);
+    expect(vigia).toEqual([]);
+  });
+}

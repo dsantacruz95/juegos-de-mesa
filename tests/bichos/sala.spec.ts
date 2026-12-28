@@ -339,3 +339,34 @@ test('cada lobby dice el juego y el cupo de cada sala, y al tocarla abre el suyo
   await expect(lalo).toHaveURL(new RegExp(`/zas/#sala=${zas}`));
   await expect(lalo.getByLabel('Tu apodo')).toBeVisible();
 });
+
+test('si el tablero se cae, un celular sigue dirigiendo sin perder las cartas, y el tablero vuelve a mirar (CR10)', async ({ persona }) => {
+  const { tablero, codigo, celulares } = await empezarPartida(persona, ['Ana', 'Beto']);
+  const manos = [await mano(celulares[0]!), await mano(celulares[1]!)];
+  const cdp = await tablero.context().newCDPSession(tablero);
+  void cdp.send('Page.crash').catch(() => {});
+
+  const [ana, beto] = celulares;
+  await expect(ana!.getByText('El tablero salió. Ahora tu pantalla dirige la partida: déjala a la vista.')).toBeVisible({ timeout: 30_000 });
+  await expect(beto!.getByText('Ahora dirige Ana.')).toBeVisible({ timeout: 30_000 });
+  for (const [i, p] of celulares.entries()) expect(await mano(p)).toEqual(manos[i]);
+  await jugarTurno(await deQuienEsElTurno(celulares));
+
+  const vuelta = await tablero.context().newPage();
+  // El equipo recuerda que ya miraba: se ofrece volver.
+  await vuelta.goto(`bichos/#sala=${codigo}`);
+  await boton(vuelta, 'Volver a mirar').click();
+  await expect(cuerpos(vuelta)).toBeVisible();
+  await expect(vuelta.locator('[data-carta]')).toHaveCount(0);
+});
+
+test('recargar el tablero a media partida no la termina: la retoma y sigue siendo tablero', async ({ persona }) => {
+  const { tablero, celulares } = await empezarPartida(persona, ['Ana', 'Beto']);
+  const antes = await mano(celulares[0]!);
+  await tablero.reload();
+  await expect(boton(tablero, 'Sala')).toBeVisible();
+  await expect(cuerpos(tablero)).toBeVisible();
+  await expect(tablero.locator('[data-carta]')).toHaveCount(0);
+  expect(await mano(celulares[0]!)).toEqual(antes);
+  await jugarTurno(await deQuienEsElTurno(celulares));
+});

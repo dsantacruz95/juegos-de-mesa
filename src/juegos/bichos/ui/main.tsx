@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../../estilos/base.css';
-import { Bichos, pantallaInicial } from './Bichos';
+import { Bichos } from './Bichos';
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
-    <Bichos inicial={pantallaInicial()} />
+    <Bichos />
   </StrictMode>,
 );

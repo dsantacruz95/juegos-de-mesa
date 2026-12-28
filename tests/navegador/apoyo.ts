@@ -1,5 +1,7 @@
 // Cada persona es un contexto aparte: su sesión, su almacenamiento y su pantalla.
-import { expect, test as base, type BrowserContext, type BrowserContextOptions, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from '@playwright/test';
+
+import { elegirCuenta, entrarAlSalirLaPuerta, fotoDePrueba, type CuentaDePrueba } from './cuentas-apoyo';
 
 const LOCALES = new Set(['127.0.0.1', 'localhost']);
 const BASE = 'http://127.0.0.1:9000';
@@ -9,7 +11,15 @@ const NS = 'demo-zas-default-rtdb';
  * `disco3d` obliga a usar la escena 3D también en GitHub. Con `sinInterceptar`, sus WebSocket son los del navegador:
  * interceptados, lo que envía una página al irse se pierde.
  */
-type Persona = (opciones?: BrowserContextOptions & { disco3d?: boolean; sinInterceptar?: boolean }) => Promise<Page>;
+type Persona = (
+  opciones?: BrowserContextOptions & {
+    disco3d?: boolean;
+    sinInterceptar?: boolean;
+    cuenta?: CuentaDePrueba;
+    /** Deja la puerta a la vista para probarla. */
+    sinEntrar?: boolean;
+  },
+) => Promise<Page>;
 
 /** Sin tarjeta gráfica, varias personas en 3D agotan el procesador y los turnos se pasan antes de jugar. */
 const LIGERO = !!process.env.GITHUB_ACTIONS;
@@ -29,10 +39,11 @@ export const test = base.extend<{ persona: Persona }>({
     const contextos: BrowserContext[] = [];
     const fuera: string[] = [];
     const errores: string[] = [];
-    await usar(async ({ disco3d = !LIGERO, sinInterceptar, ...opciones } = {}) => {
+    await usar(async ({ disco3d = !LIGERO, sinInterceptar, cuenta, sinEntrar, ...opciones } = {}) => {
       const contexto = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, ...opciones });
       contextos.push(contexto);
       if (!disco3d) await contexto.addInitScript(quitarWebgl);
+      if (cuenta) await elegirCuenta(contexto, cuenta);
       // Primera barrera, y además deja constancia: nada sale de este equipo.
       await contexto.route(
         (url) => url.protocol.startsWith('http') && !LOCALES.has(url.hostname),
@@ -41,6 +52,7 @@ export const test = base.extend<{ persona: Persona }>({
           return ruta.abort();
         },
       );
+      await contexto.route('https://lh3.googleusercontent.com/**', fotoDePrueba);
       // Sin esta, queda la barrera del propio Chrome, que no resuelve nombres de fuera.
       if (!sinInterceptar) {
         await contexto.routeWebSocket(
@@ -52,7 +64,9 @@ export const test = base.extend<{ persona: Persona }>({
         );
       }
       contexto.on('page', (p) => p.on('pageerror', (e) => errores.push(e.message)));
-      return contexto.newPage();
+      const pagina = await contexto.newPage();
+      if (!sinEntrar) await entrarAlSalirLaPuerta(pagina);
+      return pagina;
     });
     for (const contexto of contextos) await contexto.close();
     expect(fuera, 'peticiones fuera del equipo').toEqual([]);
@@ -65,7 +79,7 @@ export { expect };
 /** Sin animaciones: varias personas en el mismo equipo alcanzan a impugnar en sus 5 s. */
 export const quieto = { reducedMotion: 'reduce' as const };
 
-export const boton = (p: Page, nombre: string | RegExp) => p.getByRole('button', { name: nombre, exact: typeof nombre === 'string' });
+export const boton = (p: Page | Locator, nombre: string | RegExp) => p.getByRole('button', { name: nombre, exact: typeof nombre === 'string' });
 
 /** Como cualquiera: abre el juego y elige las salas. */
 export async function irAlLobby(p: Page) {

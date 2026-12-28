@@ -32,6 +32,8 @@ export interface SalaGuardada {
   codigo: string;
   /** Hasta cuándo (`Date.now`); null si alguien la está dirigiendo desde otra página. */
   hasta: number | null;
+  /** La del protocolo con que se guardó: dice de qué juego es. */
+  version?: number;
 }
 
 export interface Enlace {

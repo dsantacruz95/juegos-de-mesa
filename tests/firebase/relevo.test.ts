@@ -207,7 +207,7 @@ it('terminar la sala guardada sin retomarla: nadie vuelve, y una cuenta sin sala
   const { a, b, ana, beto, cuentas, codigo } = await mesa();
   expect(await via(beto).guardada()).toBeNull();
   const tele = via(await nuevaSesion(cuentas[0]));
-  expect(await tele.guardada()).toEqual({ codigo, hasta: null });
+  expect(await tele.guardada()).toEqual({ codigo, hasta: null, version: 3 });
   await tele.descartar(codigo);
   await hasta(() => a.vista().terminada !== null, 'quien dirigía se entera');
   await hasta(() => b.vista().situacion === 'terminado', 'los demás también');

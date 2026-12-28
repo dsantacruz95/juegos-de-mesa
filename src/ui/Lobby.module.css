@@ -2,6 +2,22 @@
   max-width: 52rem;
 }
 
+.arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.arriba p {
+  margin: 0;
+}
+
+.pagina > section[aria-label] {
+  margin-bottom: 16px;
+}
+
 .marca {
   font-size: clamp(2.6rem, 10vw, 4rem);
   font-style: italic;

@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { validarNombre } from '../sala/nucleo/anfitrion';
 import { leerAsiento, type Asiento } from '../sala/asiento';
 import { normalizarCodigo } from '../sala/codigo';
+import { apodoSugerido, useCuenta } from './cuenta';
 import estilos from './Formulario.module.css';
 import { Titulo } from './Titulo';
 
@@ -12,11 +13,14 @@ interface Props {
   /** Entrar sin asiento; sin esto no se ofrece mirar. */
   alMirar?: (codigo: string) => void;
   alVolver: () => void;
+  /** Encima del formulario, como la tarjeta de la sala propia. */
+  antes?: ReactNode;
 }
 
-export function Entrar({ codigo, alEntrar, alMirar, alVolver }: Props) {
+export function Entrar({ codigo, alEntrar, alMirar, alVolver, antes }: Props) {
   const [escrito, ponerEscrito] = useState('');
-  const [apodo, ponerApodo] = useState('');
+  const cuenta = useCuenta();
+  const [apodo, ponerApodo] = useState(() => apodoSugerido(cuenta));
   const [otra, ponerOtra] = useState(false);
   const [error, ponerError] = useState('');
   const final = codigo ?? normalizarCodigo(escrito);
@@ -39,6 +43,7 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver }: Props) {
   return (
     <main className={estilos.pagina}>
       <Titulo>{codigo ? `Entrar a la sala ${codigo}` : 'Entrar con código'}</Titulo>
+      {antes}
       <form className={`panel ${estilos.formulario}`} onSubmit={entrar} noValidate>
         {!codigo && (
           <label>
@@ -69,7 +74,7 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver }: Props) {
         ) : (
           <label>
             Tu apodo
-            <input value={apodo} onChange={(e) => ponerApodo(e.target.value)} autoComplete="nickname" />
+            <input value={apodo} onChange={(e) => ponerApodo(e.target.value)} autoComplete="nickname" autoFocus={otra} />
           </label>
         )}
         {error && (

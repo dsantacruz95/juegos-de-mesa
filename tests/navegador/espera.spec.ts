@@ -56,7 +56,7 @@ test('quien dirige sale y vuelve: cuenta regresiva, llegada nueva y «Seguir sin
   const red = await conCorte(ana);
   const redDeBeto = await conCorte(beto);
   const codigo = await crearSala(ana);
-  await expect(ana.getByText('te esperamos 10 minutos. No la recargues.', { exact: false })).toBeVisible();
+  await expect(ana.getByText('puedes retomarla en menos de 1 hora', { exact: false })).toBeVisible();
   await entrarPorEnlace(beto, codigo, 'Beto');
   await enSala(beto);
   await boton(ana, 'Empezar partida').click();
@@ -117,16 +117,15 @@ test('pasados los 10 minutos se deja de esperar y se puede volver a intentar', a
   await expect(beto.getByText('La sala espera: 0:')).toBeVisible();
   await expect(beto.getByRole('status').filter({ hasText: 'queda menos de un minuto' })).toBeAttached();
 
-  await expect(beto.getByRole('alert')).toContainText('Ana aún no vuelve. Si vuelve, la sala sigue.', { timeout: 40_000 });
-  await expect(beto.getByRole('button')).toHaveText(['Volver a intentar', 'Ir al lobby']);
+  await expect(beto.getByRole('alert')).toContainText(/Ana aún no vuelve\. La sala quedó guardada hasta las \d/, { timeout: 40_000 });
+  await expect(beto.getByRole('button')).toHaveText(['Volver a la sala', 'Ir al lobby']);
   // Mientras se ve el aviso no se ocupa conexión.
   await expect.poll(() => abiertas.size).toBe(0);
 
   await red.volver();
   // La marca de la hora la puso la prueba: se quita como la quita quien dirige al volver.
   await expect(ana.getByText('Sin conexión con el servicio', { exact: false })).toHaveCount(0, { timeout: 40_000 });
-  await boton(beto, 'Volver a intentar').click();
-  await boton(beto, 'Volver como Beto').click();
+  await boton(beto, 'Volver a la sala').click();
   await enSala(beto);
 });
 
@@ -169,45 +168,24 @@ test('tras dejar de esperar se vuelve al lobby y se entra a otra sala', async ({
   expect(codigo).not.toBe('ABCDEF');
 });
 
-const IRSE: Record<string, (p: Page) => Promise<unknown>> = {
-  recargar: (p) => p.reload(),
-  'cerrar la pestaña': (p) => p.close({ runBeforeUnload: true }),
-};
-
-for (const [como, irse] of Object.entries(IRSE)) {
-  test(`al ${como}, la sala queda cerrada y no en pausa`, async ({ persona }) => {
-    const real = { ...quieto, sinInterceptar: true };
-    const [ana, beto, caro] = [await persona(real), await persona(real), await persona(real)];
-    ana.on('dialog', (dialogo) => void dialogo.accept());
-    const codigo = await crearSala(ana);
-    await entrarPorEnlace(beto, codigo, 'Beto');
-    await enSala(beto);
-    // El navegador solo pide confirmar a quien ya tocó la página.
-    await ana.locator('body').click();
-    await irse(ana);
-    const marcas = async () => {
-      const respuesta = await fetch(`http://127.0.0.1:9000/salas/${codigo}.json?ns=demo-zas-default-rtdb`, {
-        headers: { Authorization: 'Bearer owner' },
-      });
-      const sala = (await respuesta.json()) as { caida?: number; cerrada?: true };
-      return sala.cerrada ? 'cerrada' : sala.caida === undefined ? 'viva' : 'en pausa';
-    };
-    await expect.poll(marcas).toBe('cerrada');
-    await expect(beto.getByRole('alert')).toContainText('La sala terminó: quien la creó salió.');
-    await entrarPorEnlace(caro, codigo, 'Caro');
-    await expect(caro.getByRole('alert')).toContainText('No encontramos esa sala');
-    expect(await marcas()).toBe('cerrada');
+test('recargar ya no termina la sala: quien dirige la retoma sola y nadie pierde su asiento', async ({ persona }) => {
+  const real = { ...quieto, sinInterceptar: true };
+  const [ana, beto] = [await persona(real), await persona(real)];
+  const dialogos: string[] = [];
+  ana.on('dialog', (d) => {
+    dialogos.push(d.type());
+    void d.dismiss();
   });
-}
-
-test('una página que queda guardada para volver atrás no cierra la sala', async ({ persona }) => {
-  const [ana, beto] = [await persona(quieto), await persona(quieto)];
   const codigo = await crearSala(ana);
   await entrarPorEnlace(beto, codigo, 'Beto');
   await enSala(beto);
-  // El navegador de pruebas no guarda páginas con conexiones abiertas: el aviso se imita.
-  await ana.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
-  await ana.waitForTimeout(1_500);
-  await expect(beto.getByRole('alert')).toHaveCount(0);
+  await expect(ana).toHaveURL(new RegExp(`#sala=${codigo}$`));
+  await ana.locator('body').click();
+  await ana.reload();
+  await expect(boton(ana, 'Cerrar sala')).toBeVisible();
   await expect(ana.getByRole('heading', { name: 'Jugadores (2/8)' })).toBeVisible();
+  await expect(beto.getByText('desconectado')).toHaveCount(0);
+  await enSala(beto);
+  await expect(beto.getByText('salió un momento', { exact: false })).toHaveCount(0);
+  expect(dialogos).toEqual([]);
 });

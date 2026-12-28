@@ -1,5 +1,6 @@
 import { PUNTOS_PARA_GANAR } from '../motor';
 import { Confirmar } from '../../../ui/Confirmar';
+import { Foto } from '../../../ui/Foto';
 import type { Mesa } from './mesa';
 import estilos from './Partida.module.css';
 
@@ -24,6 +25,7 @@ export function Marcador({ mesa }: { mesa: Mesa }) {
           ].filter(Boolean);
           return (
             <li key={j.id} className={enJuego && p.turno?.jugadorId === j.id ? estilos.activo : undefined}>
+              <Foto foto={estado.fotos?.[j.id]} nombre={j.apodo} className="foto" />
               <span className={estilos.apodo}>
                 {j.apodo}
                 {j.id === yo && ' (tú)'}

@@ -1,0 +1,43 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 60%;
+  margin-left: auto;
+  padding: 4px 12px 4px 6px;
+}
+
+.nombre {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu {
+  width: min(24rem, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  color: var(--texto);
+}
+
+.menu::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.quien {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.acciones p {
+  margin: 0;
+}

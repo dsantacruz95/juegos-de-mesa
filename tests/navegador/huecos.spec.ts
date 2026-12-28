@@ -180,14 +180,12 @@ test('atrás, adelante y dos salas seguidas', async ({ persona }) => {
   await enSala(beto);
   await expect(ana.getByRole('heading', { name: 'Jugadores (2/8)' })).toBeVisible();
 
-  const dialogos: string[] = [];
-  ana.on('dialog', (d) => {
-    dialogos.push(d.type());
-    void d.dismiss();
-  });
+  // Salir de la página ya no termina la sala: al volver se retoma.
   await ana.goBack({ timeout: 3_000 }).catch(() => {});
   await ana.waitForTimeout(1_000);
-  console.log('anfitrión atrás con sala viva: diálogos', dialogos, ana.url());
+  console.log('anfitrión atrás con sala viva:', ana.url());
+  await ana.goForward();
+  await expect(boton(ana, 'Cerrar sala')).toBeVisible();
 
   await boton(ana, 'Cerrar sala').click();
   await boton(ana, 'Sí').click();

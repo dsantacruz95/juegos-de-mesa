@@ -49,12 +49,13 @@ test('portada, juego y enlace de sala cargan y se recargan bajo una subruta', as
   await page.reload();
   await page.getByRole('link', { name: 'Jugar a ¡Zas!' }).click();
   await page.getByRole('button', { name: /Cada quien en su pantalla/ }).click();
-  await expect(page.getByRole('button', { name: 'Crear sala', exact: true })).toBeVisible();
+  // En el build real las salas piden entrar; aquí Google está cortado.
+  await expect(page.getByRole('heading', { name: 'Entra para jugar en salas' })).toBeVisible();
   expect(page.url()).toBe(`${base}zas/#salas`);
   await page.reload();
   await page.goto(`${base}zas/#sala=ABCDEF`);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Entrar a la sala ABCDEF' })).toBeVisible();
+  await expect(page.getByText('Después de entrar vuelves a la sala ABCDEF.')).toBeVisible();
   // Con los estilos aplicados el fondo deja de ser transparente.
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(7, 6, 15)');
 

@@ -2,6 +2,8 @@
 // Las pruebas corren a la vez contra el mismo emulador: cada una crea su sala y nadie borra la base.
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
 
+import { entrarAlSalirLaPuerta, fotoDePrueba } from '../navegador/cuentas-apoyo';
+
 const LOCALES = new Set(['127.0.0.1', 'localhost']);
 /** Con `FRENO=4` la CPU va cuatro veces más lenta, para parecerse a una máquina de GitHub. */
 const FRENO = Number(process.env.FRENO ?? 0);
@@ -31,6 +33,7 @@ export const test = base.extend<{ persona: Persona }>({
           return ruta.abort();
         },
       );
+      await contexto.route('https://lh3.googleusercontent.com/**', fotoDePrueba);
       await contexto.routeWebSocket(
         (url) => !LOCALES.has(url.hostname),
         (ws) => {
@@ -39,6 +42,7 @@ export const test = base.extend<{ persona: Persona }>({
         },
       );
       const pagina = await contexto.newPage();
+      await entrarAlSalirLaPuerta(pagina);
       pagina.on('pageerror', (e) => errores.push(e.message));
       if (FRENO) await (await contexto.newCDPSession(pagina)).send('Emulation.setCPUThrottlingRate', { rate: FRENO });
       return pagina;

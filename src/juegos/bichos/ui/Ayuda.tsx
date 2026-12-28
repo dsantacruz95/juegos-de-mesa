@@ -69,7 +69,8 @@ export function Ayuda() {
 
       <p className="suave">
         El equipo que crea la sala lleva las cuentas y quien lo maneje podría llegar a ver todas las cartas: juega con gente
-        de confianza. Si ese equipo sale un momento, la sala espera 10 minutos; si cierra o recarga la página, termina.
+        de confianza. Si ese equipo sale, otra persona de la sala puede seguir dirigiendo, y entonces es su equipo el que lleva
+        las cuentas.
       </p>
     </details>
   );

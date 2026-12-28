@@ -1,7 +1,9 @@
-import { boton, expect, test } from './apoyo';
+import { boton, expect, irAlLobby, test } from './apoyo';
 
 test('CA23: quien no logra conectarse al unirse recibe la sugerencia de cambiar de red', async ({ persona }) => {
   const p = await persona();
+  await irAlLobby(p);
+  await expect(boton(p, 'Crear sala')).toBeVisible();
   await p.context().route(/127\.0\.0\.1:(9000|9099)/, (ruta) => ruta.abort());
   await p.context().routeWebSocket(/:9000/, (ws) => void ws.close());
   await p.goto('zas/#sala=ABCDEF');
