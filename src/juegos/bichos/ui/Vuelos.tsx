@@ -65,7 +65,7 @@ export class Vuelos extends Component<Props, Estado> {
       const planes = jugadas.map((s) => planear(s, escenario, s === autor ? sacadas : 0)).filter((p) => p.piezas.length || p.reales.length);
       if (planes.length) this.setState((x) => ({ jugadas: [...x.jugadas, ...planes].slice(-MAX_JUGADAS) }));
     }
-    if (meToca && ancha && estado.mano) this.setState({ turno: miTurnoCruza(turno.id) });
+    if (meToca && estado.mano) this.setState({ turno: miTurnoCruza(turno.id) });
   }
 
   alOcultar = () => {

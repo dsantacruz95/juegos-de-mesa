@@ -9,7 +9,10 @@
   overflow: hidden;
 }
 
+/* El turno, el tiempo y la mano quedan por encima de todo lo que vuela. */
 .cabecera {
+  position: relative;
+  z-index: 41;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -70,6 +73,10 @@
   }
 }
 
+.sucedido:empty {
+  display: none;
+}
+
 .sucedido > :global(.alerta) {
   margin: 0 0 4px;
   padding: 4px 8px;
@@ -107,6 +114,7 @@
 }
 
 .centro {
+  container-type: size;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -121,37 +129,96 @@
   list-style: none;
 }
 
-/* Con alto de sobra las filas crecen un poco y quedan centradas. */
+/* Los paneles se reparten todo el alto libre. */
 .rivales {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(52px, 84px);
-  align-content: safe center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(52px, 1fr);
   height: 100%;
   gap: 4px;
 }
 
+.rivales[data-n='4'],
+.rivales[data-n='5'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* El quinto no deja media fila vacía. */
+.rivales[data-n='5'] li:last-child {
+  grid-column: span 2;
+}
+
+.rivales li {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
 .partida button.rival {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 2px;
   width: 100%;
-  height: 100%;
-  min-height: 52px;
-  padding: 3px 6px;
+  padding: 2px 5px;
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 50%, transparent);
+  border-radius: 14px;
+  background:
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--jugador) 24%, transparent), transparent 75%),
+    linear-gradient(170deg, rgb(33 27 72 / 90%), rgb(13 10 32 / 90%));
   text-align: left;
 }
 
 .partida button.enTurno {
   border: 2px solid var(--neon-lima);
-  box-shadow: 0 0 10px rgb(182 255 59 / 40%);
+  box-shadow:
+    0 0 12px rgb(182 255 59 / 55%),
+    inset 0 0 12px rgb(182 255 59 / 22%);
+}
+
+/* Un solo destello al pasarle el turno. */
+.enTurno::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(182 255 59 / 25%);
+  opacity: 0;
+  pointer-events: none;
+  animation: asoma 900ms ease-out;
+}
+
+@keyframes asoma {
+  30% {
+    opacity: 1;
+  }
 }
 
 .quien {
   display: flex;
+  flex: none;
   gap: 4px;
-  align-items: baseline;
-  font-size: 0.85rem;
+  align-items: center;
+  font-size: 0.82rem;
+  line-height: 1.15;
+}
+
+.partida .foto {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  font-weight: 800;
+  line-height: 1;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--jugador);
+  background: var(--fondo);
+  font-size: 0.65rem;
 }
 
 .apodo {
@@ -165,36 +232,225 @@
 
 .dato {
   flex: none;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--texto-suave);
+}
+
+/* El hueco de los órganos mide lo que sobre: lo de dentro no lo estira. */
+.zona {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 .minis {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: flex;
-  gap: 2px;
-  min-height: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
 }
 
-.mazo {
-  display: flex;
+.minis > span {
+  display: block;
+  width: var(--ancho);
+}
+
+.minis > .hueco,
+.minis > .huecoMini {
+  aspect-ratio: 6 / 7;
+  border: 1.5px dashed color-mix(in srgb, var(--jugador) 40%, transparent);
+  border-radius: 8px;
+}
+
+.minis > .huecoMini {
+  aspect-ratio: 1;
+}
+
+/* Ancho y bajo: el nombre en su columna y los órganos al lado. */
+.partida button.lado {
+  flex-direction: row;
+  gap: 6px;
+}
+
+.lado .quien {
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  min-height: 52px;
-  border: 1px dashed var(--borde);
-  border-radius: var(--radio);
-  font-size: 0.85rem;
-  color: var(--texto-suave);
+  width: 5.2rem;
+  text-align: center;
 }
 
-.mazo b {
+.lado .apodo {
+  flex: none;
+  max-width: 100%;
+}
+
+.partida .lado .foto {
+  width: 22px;
+  height: 22px;
+}
+
+/* Con alto de sobra: la cara grande, la mano en abanico y los órganos debajo. */
+.partida button.alto {
+  gap: 6px;
+  padding: 8px 6px;
+}
+
+.alto .quien {
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.15rem;
+}
+
+.partida .alto .foto {
+  width: var(--cara);
+  height: var(--cara);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--jugador) 60%, transparent);
+  font-size: calc(var(--cara) * 0.45);
+}
+
+.alto .apodo {
+  flex: 0 1 auto;
+}
+
+.abanico {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 0 0 4px calc(var(--naipe) * 0.3);
+}
+
+.abanico > * {
+  --ancho: var(--naipe);
+  margin-left: calc(var(--naipe) * -0.2);
+  transform-origin: 50% 120%;
+}
+
+.abanico > :nth-child(1) {
+  transform: rotate(-9deg);
+}
+
+.abanico > :nth-child(3) {
+  transform: rotate(9deg);
+}
+
+.lleva {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--texto-suave);
+  font-size: 0.7rem;
+}
+
+.lleva .avance {
+  width: 70%;
+}
+
+.lleva .avance i {
+  flex: 1;
+  height: 5px;
+}
+
+.falta {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  z-index: 1;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--neon-ambar);
+  box-shadow: 0 0 8px var(--neon-ambar);
+  color: var(--fondo);
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* La mesa: una franja luminosa entre ellos y yo. */
+.franja {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: clamp(58px, 9.4dvh, 96px);
+  padding: 2px 10px;
+  border: 1px solid rgb(34 230 255 / 40%);
+  border-radius: 22px;
+  background:
+    radial-gradient(70% 120% at 50% 50%, rgb(34 230 255 / 20%), transparent 70%),
+    linear-gradient(180deg, #1b1f52, #100f2e);
+  box-shadow:
+    0 0 14px rgb(34 230 255 / 22%),
+    inset 0 0 18px rgb(34 230 255 / 12%);
+}
+
+.pila {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 3.5rem;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.66rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.pila > span {
+  --ancho: calc((clamp(58px, 9.4dvh, 96px) - 20px) / 1.24);
+  display: block;
+}
+
+.pila figcaption b {
   color: var(--texto);
+}
+
+.pila > .grueso {
+  border-radius: 6px;
+  box-shadow:
+    2px 2px 0 #2a1f5c,
+    4px 3px 0 #171238;
+}
+
+.vacia {
+  display: block;
+  width: var(--ancho);
+  aspect-ratio: 100 / 124;
+  border: 1.5px dashed var(--borde);
+  border-radius: 6px;
+}
+
+.partida .franja button.ultima {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 7px;
+  border: 0;
+  background: none;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.franja .ultima span:first-child {
+  flex: none;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
 }
 
 .mia {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .cuerpo {
@@ -202,22 +458,40 @@
   container-type: inline-size;
 }
 
-.rivales li {
-  position: relative;
-}
-
 .cuerpo h2 {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 2px;
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--texto-suave);
 }
 
+.avance {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  gap: 4px;
+}
+
+.avance i {
+  width: min(34px, 20%);
+  height: 6px;
+  border-radius: 3px;
+  background: #2b2558;
+}
+
+.avance i.lleno {
+  background: var(--neon-lima);
+  box-shadow: 0 0 8px var(--neon-lima);
+}
+
 .cuerpo ul {
-  --ancho: min(60px, calc((100cqw - 24px) / 5));
+  --ancho: min(72px, calc((100cqw - 24px) / 5), max(56px, 8.6dvh));
   display: flex;
   justify-content: center;
   gap: 6px;
@@ -238,7 +512,7 @@
   border-radius: 10px;
 }
 
-/* El contenedor es la fila; cada carta toma un tercio, hasta 100 px. */
+/* El contenedor es la fila; cada carta toma un tercio, según el alto que quede. */
 .mano {
   container-type: inline-size;
   display: flex;
@@ -247,8 +521,22 @@
 }
 
 .mano li {
-  --ancho: min(100px, calc((100cqw - 28px) / 3));
   display: flex;
+}
+
+/* Cada carta, por encima de lo que vuela: lo que sale de la mano sale de debajo. */
+.partida .mano li {
+  --ancho: min(120px, calc((100cqw - 28px) / 3), max(84px, 14.4dvh));
+  position: relative;
+  z-index: 41;
+}
+
+.partida .mano li:nth-child(1):not(:only-child) {
+  transform: translateY(3px) rotate(-3.5deg);
+}
+
+.partida .mano li:nth-child(3) {
+  transform: translateY(3px) rotate(3.5deg);
 }
 
 .partida .mano button {
@@ -297,6 +585,21 @@
 .barra p {
   margin: 0;
   text-align: center;
+}
+
+.partida .barra {
+  height: clamp(94px, 14dvh, 100px);
+}
+
+/* Con letras anchas la explicación llega a tres líneas. */
+.partida .barra p {
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+/* Sin botones, el texto no queda pegado arriba de un hueco. */
+.partida .barra:has(.botones:empty) {
+  justify-content: center;
 }
 
 .efecto {
@@ -362,21 +665,81 @@
   margin-bottom: 6px;
 }
 
-/* El nombre a la izquierda y sus órganos en dos columnas. */
-.grupo {
-  display: grid;
-  grid-template-columns: 4.5rem repeat(2, minmax(0, 1fr));
-  align-items: center;
+/* Solo en el celular: la mesa de PC reusa esta lista para el Estornudo. */
+.partida .objetivos {
+  --organo: 58px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 100%;
+}
+
+/* Con pocos para elegir, los dibujos crecen con el alto libre. */
+.partida .objetivos[data-n='2'] {
+  --organo: clamp(50px, 20cqh, 84px);
+}
+
+.partida .objetivos[data-n='1'] {
+  --organo: clamp(58px, 30cqh, 110px);
+}
+
+.partida .objetivos h2 {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgb(34 230 255 / 40%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1b1f52, #100f2e);
+  text-align: center;
+}
+
+/* Lo que se elige crece con el alto que haya. */
+.partida .objetivos > .grupo {
+  flex: 1 0 auto;
+}
+
+.partida .objetivos > button.objetivo {
+  flex: 1 0 auto;
+  max-height: 7rem;
+}
+
+.resumen {
+  --ancho: 38px;
+  display: flex;
   gap: 4px;
-  margin-bottom: 4px;
+  min-height: 46px;
+  align-items: center;
+}
+
+/* El nombre a la izquierda y sus órganos en dos columnas, con el color de esa persona. */
+.grupo {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 50%, transparent);
+  border-radius: 14px;
+  background:
+    radial-gradient(90% 90% at 0% 50%, color-mix(in srgb, var(--jugador) 24%, transparent), transparent 75%),
+    linear-gradient(170deg, rgb(33 27 72 / 90%), rgb(13 10 32 / 90%));
 }
 
 .grupo > .apodo {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  align-self: start;
-  padding-top: 14px;
+  flex: none;
+  align-self: center;
+  width: 4.4rem;
   font-size: 0.85rem;
+  text-align: center;
+}
+
+.suyos {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  min-width: 0;
+}
+
+.suyos > :only-child {
+  grid-column: span 2;
 }
 
 .partida button.objetivo {
@@ -396,16 +759,23 @@
 }
 
 .partida .grupo button {
-  --ancho: 34px;
+  --ancho: var(--organo);
+  flex-direction: column;
+  justify-content: center;
   gap: 4px;
-  padding: 2px 4px;
+  padding: 4px;
+  text-align: center;
   font-size: 0.75rem;
   line-height: 1.15;
 }
 
+.partida .objetivos > button.objetivo:not([aria-pressed='true']) {
+  border-color: color-mix(in srgb, var(--jugador) 50%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--jugador) 22%, #14102f), #14102f 60%);
+}
+
 .objetivos > button.objetivo {
   width: 100%;
-  margin-bottom: 4px;
 }
 
 .propio {
@@ -473,22 +843,24 @@
   font-size: 0.9rem;
 }
 
-/* Mientras se elige, la mano y mi cuerpo se encogen para que la lista tenga más alto. */
-.eligiendo .mano li {
-  --ancho: min(68px, calc((100cqw - 28px) / 3));
-}
+/* En un celular bajo, mientras se elige la mano y mi cuerpo se encogen: la lista necesita el alto. */
+@media (max-height: 719px) {
+  .partida.eligiendo .mano li {
+    --ancho: min(68px, calc((100cqw - 28px) / 3));
+  }
 
-.eligiendo .cuerpo ul {
-  --ancho: min(44px, calc((100cqw - 24px) / 5));
+  .eligiendo .cuerpo ul {
+    --ancho: min(44px, calc((100cqw - 24px) / 5));
+  }
 }
 
 /* Celular alto de menos: cartas algo menores. */
 @media (max-height: 599px) {
-  .mano li {
+  .partida .mano li {
     --ancho: min(80px, calc((100cqw - 28px) / 3));
   }
 
-  .barra {
+  .partida .barra {
     height: 96px;
   }
 }
@@ -498,21 +870,30 @@
   .partida {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     column-gap: 12px;
     max-width: 60rem;
   }
 
   .cabecera {
-    grid-column: 1;
+    grid-area: 1 / 1;
   }
 
   .sucedido {
-    grid-column: 1;
+    grid-area: 2 / 1;
   }
 
   .centro {
-    grid-column: 1;
+    grid-area: 3 / 1;
+  }
+
+  .franja {
+    grid-area: 4 / 1;
+    height: 58px;
+  }
+
+  .pila > span {
+    --ancho: 31px;
   }
 
   .mia {
@@ -523,7 +904,7 @@
     overflow-y: auto;
   }
 
-  .mano li {
+  .partida .mano li {
     --ancho: min(66px, calc((100cqw - 28px) / 3));
   }
 
@@ -531,7 +912,7 @@
     --ancho: min(48px, calc((100cqw - 24px) / 5));
   }
 
-  .barra {
+  .partida .barra {
     height: 100px;
   }
 

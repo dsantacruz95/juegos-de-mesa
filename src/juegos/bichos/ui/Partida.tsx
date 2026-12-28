@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BarraAccion } from './BarraAccion';
 import { Cuerpo } from './Cuerpo';
 import { BotonSonido } from './efectos';
+import { Franja } from './Franja';
+import { useGestos } from './gestos';
 import { Mano } from './Mano';
 import { MenuSala } from './MenuSala';
 import { Objetivos } from './Objetivos';
 import estilos from './Partida.module.css';
 import { PartidaPC } from './PartidaPC';
-import { Registro } from './Registro';
 import { Rivales } from './Rivales';
 import type { MesaBichos } from './Sala';
 import { apodoDe } from './textos';
@@ -34,6 +35,7 @@ function PartidaMovil({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & { co
   const { miTurno } = eleccion;
   const centro = useRef<HTMLDivElement>(null);
   const [hayMas, ponerHayMas] = useState(false);
+  useGestos(raiz);
 
   // Si la lista sigue por debajo, se dice.
   const medir = () => {
@@ -69,11 +71,7 @@ function PartidaMovil({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & { co
         </button>
       </header>
 
-      {/* Mientras se elige, la última jugada deja su sitio a la lista. */}
-      <div className={estilos.sucedido}>
-        {alertas}
-        {!eligiendo && <Registro mesa={mesa} ultimo={ultimo} />}
-      </div>
+      <div className={estilos.sucedido}>{alertas}</div>
 
       <div ref={centro} className={estilos.centro} onScroll={medir}>
         {eligiendo ? <Objetivos mesa={mesa} eleccion={eleccion} /> : <Rivales mesa={mesa} />}
@@ -83,6 +81,9 @@ function PartidaMovil({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & { co
           </div>
         )}
       </div>
+
+      {/* Mientras se elige, la mesa deja su sitio a la lista. */}
+      {!eligiendo && <Franja mesa={mesa} ultimo={ultimo} />}
 
       <div className={estilos.mia}>
         <Cuerpo jugador={mio.id} cuerpo={mio.cuerpo} />

@@ -226,15 +226,17 @@ test('ninguna carta ajena oculta aparece en descartes ni en robos', async ({ pag
   }
 });
 
-test('en el celular la versión es corta y sin carta al centro', async ({ page }) => {
+test('en el celular la carta se muestra en la franja y el fondo está quieto', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await abrir(page, 'turno=j1');
   await hacer(page, jugar(3));
   await expect.poll(async () => (await vistos(page)).length).toBeGreaterThan(0);
   const [jugada] = await vistos(page);
-  expect(Math.max(...jugada!.anchos.filter((_, i) => jugada!.piezas[i] === 'carta'))).toBeLessThan(80);
-  await expect(page.locator('[data-fondo]')).toHaveCount(0);
+  // Ni ícono ni la carta grande de la mesa de PC.
+  expect(jugada!.anchos.filter((_, i) => jugada!.piezas[i] === 'carta')).toEqual([110]);
+  await expect(page.locator('[data-fondo]')).toHaveCount(1);
   await limpio(page);
+  expect(await page.evaluate(() => document.querySelector('[data-fondo]')!.getAnimations({ subtree: true }).length)).toBe(0);
 });
 
 test('con «reducir movimiento» nada se mueve', async ({ page }) => {
@@ -288,4 +290,15 @@ test('cada ancla aparece una sola vez, en el tablero y en el celular', async ({ 
   await page.setViewportSize({ width: 390, height: 780 });
   await abrir(page, '');
   expect(await repetidas()).toEqual([]);
+});
+
+test('en un tablero angosto la carta vuela directa y no hay fondo', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await abrir(page, 'vista=tablero&turno=j1');
+  await hacer(page, jugar(3));
+  await expect.poll(async () => (await vistos(page)).length).toBeGreaterThan(0);
+  const [jugada] = await vistos(page);
+  expect(jugada!.anchos.filter((_, i) => jugada!.piezas[i] === 'carta')).toEqual([56]);
+  await expect(page.locator('[data-fondo]')).toHaveCount(0);
+  await limpio(page);
 });

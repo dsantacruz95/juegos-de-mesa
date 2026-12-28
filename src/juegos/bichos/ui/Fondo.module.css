@@ -89,3 +89,15 @@
     transform: translate(-10px, -108vh) scale(1.15);
   }
 }
+
+/* En el celular se ven tres; los otros dos, solo cuando saltan. */
+@media not all and (min-width: 900px) and (min-height: 560px) {
+  .bicho {
+    opacity: 0.11;
+  }
+
+  .bicho[data-bicho='amarillo'],
+  .bicho[data-bicho='multi'] {
+    opacity: 0;
+  }
+}

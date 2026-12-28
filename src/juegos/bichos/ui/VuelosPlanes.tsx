@@ -5,6 +5,7 @@ import { Organo } from '../arte/Organo';
 import { NEON } from '../arte/pincel';
 import { cartaDe, colorDe, TOTAL_CARTAS, type Carta as DatosCarta, type CartaId, type Pila, type Suceso } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
+import { ANCHA } from './efectos';
 import * as sonido from './sonido';
 import estilos from './Vuelos.module.css';
 
@@ -330,6 +331,15 @@ function pedazos(c: Caja, pila: Pila, t: number): Pieza[] {
   });
 }
 
+/** La partida en el celular, que se reconoce por su franja. */
+const enCelular = (e: Escenario) => !e.ancha && e.ahora.cajas.has('franja');
+
+/** En el celular los órganos ajenos son chicos: el golpe se dibuja algo más grande para que se vea. */
+function golpeEn(e: Escenario, c: Caja): Caja {
+  if (!enCelular(e) || c.w >= 54) return c;
+  return caja(centro(c).x, centro(c).y, 54, 63);
+}
+
 /** El órgano como estaba, quieto y temblando hasta que le llega la carta. */
 function fantasma(c: Caja, pila: Pila, t: number): Pieza {
   return {
@@ -375,16 +385,16 @@ interface Tiempos {
 }
 
 /**
- * La carta sale de quien juega, se planta en el centro y viaja al objetivo.
- * En el celular va directa y pequeña.
+ * La carta sale de quien juega, se planta en el centro el tiempo de leerla y viaja al objetivo.
  */
 function lanzamiento(e: Escenario, de: Caja | null, id: CartaId, destino: Caja | null): [Pieza[], Tiempos] {
-  const medio = e.ancha ? e.ahora.cajas.get('centro') : undefined;
+  const medio = e.ahora.cajas.get(e.ancha ? 'centro' : 'franja');
   if (!de || (!medio && !destino)) return [[], { impacto: 0 }];
   if (e.ancha) sonido.soplo();
   const golpe = e.ancha ? sonido.caer : undefined;
   const origen = caja(centro(de).x, centro(de).y, 0);
 
+  // Sin sitio donde plantarse (un tablero angosto), va directa y pequeña.
   if (!medio) {
     const sitio = caja(centro(destino!).x, centro(destino!).y, 56, 70);
     return [
@@ -393,19 +403,23 @@ function lanzamiento(e: Escenario, de: Caja | null, id: CartaId, destino: Caja |
     ];
   }
 
-  const w = Math.round(Math.min(200, Math.max(110, Math.min(innerWidth, innerHeight) * 0.22)));
+  // En el celular se planta en la franja, sin llegar a mi mano.
+  const w = e.ancha ? Math.round(Math.min(200, Math.max(110, Math.min(innerWidth, innerHeight) * 0.22))) : 110;
   const h = w * 1.24;
   const m = centro(medio);
+  const mano = e.ancha || !e.yo ? undefined : e.ahora.cajas.get(`mano:${e.yo}`);
+  const suelo = mano && mano.y > h ? mano.y : innerHeight;
   const grande = caja(
     Math.min(innerWidth - w / 2 - 8, Math.max(w / 2 + 8, m.x)),
-    Math.min(innerHeight - h / 2 - 8, Math.max(h / 2 + 8, m.y)),
+    Math.min(suelo - h / 2 - 8, Math.max(h / 2 + 8, m.y)),
     w,
     h,
   );
+  const [pasa, ms] = e.ancha ? [1.14, 1150] : [1.06, 1300];
   const fin = destino ?? grande;
   const llega: Keyframe = destino
     ? { opacity: 0.9, transform: hacia(grande, fin, 'rotate(0deg)', Math.min(0.55, (fin.w * 0.8) / w)) }
-    : { opacity: 0, transform: hacia(grande, grande, 'rotate(0deg)', 1.25) };
+    : { opacity: 0, transform: hacia(grande, grande, 'rotate(0deg)', e.ancha ? 1.25 : 1.08) };
   return [
     [
       {
@@ -414,18 +428,18 @@ function lanzamiento(e: Escenario, de: Caja | null, id: CartaId, destino: Caja |
         contenido: carta(id, w),
         cuadros: [
           { offset: 0, opacity: 0.2, transform: hacia(grande, origen, 'rotate(-18deg)', 0.25), easing: 'cubic-bezier(0.3, -0.35, 0.5, 1)' },
-          { offset: 0.27, opacity: 1, transform: hacia(grande, grande, 'rotate(4deg)', 1.14), easing: 'ease-out' },
+          { offset: 0.27, opacity: 1, transform: hacia(grande, grande, 'rotate(4deg)', pasa), easing: 'ease-out' },
           { offset: 0.37, opacity: 1, transform: hacia(grande, grande, 'rotate(-1deg)', 0.97) },
           { offset: 0.45, opacity: 1, transform: hacia(grande, grande, 'rotate(0deg)', 1) },
-          { offset: 0.66, opacity: 1, transform: hacia(grande, grande, 'rotate(0deg)', 1.03), easing: 'cubic-bezier(0.6, -0.25, 0.8, 0.5)' },
+          { offset: e.ancha ? 0.66 : 0.76, opacity: 1, transform: hacia(grande, grande, 'rotate(0deg)', 1.03), easing: 'cubic-bezier(0.6, -0.25, 0.8, 0.5)' },
           { offset: 1, ...llega },
         ],
-        ms: 1150,
+        ms,
         curva: 'linear',
         alLlegar: golpe,
       },
     ],
-    { impacto: 1130 },
+    { impacto: ms - 20 },
   ];
 }
 
@@ -534,7 +548,9 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
   const lanza = (destino: Caja | null): number => {
     const jugada = cartaJugada(s, e);
     if (jugada === null || !('jugadorId' in s)) return 0;
-    const [p, t] = lanzamiento(e, sitioDe(s.jugadorId) ?? ahora.cajas.get('centro') ?? null, jugada, destino);
+    // En el celular lo mío sale de mi cuerpo, para no pasar por encima de mi mano.
+    const de = !e.ancha && s.jugadorId === e.yo ? ahora.cajas.get(`cuerpo:${s.jugadorId}`) : sitioDe(s.jugadorId);
+    const [p, t] = lanzamiento(e, de ?? ahora.cajas.get('centro') ?? null, jugada, destino);
     piezas.push(...p);
     return t.impacto;
   };
@@ -567,26 +583,31 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
         ms: 420,
         espera: t,
       });
-      piezas.push(onda(sitio, NEON[colorDe(s.organo)], t + 170, 1.9), ...estallido(sitio, 'chispa', NEON[colorDe(s.organo)], 7, t + 170, sitio.w * 0.2, sitio.w * 0.8));
+      const zona = golpeEn(e, sitio);
+      piezas.push(onda(zona, NEON[colorDe(s.organo)], t + 170, 1.9), ...estallido(zona, 'chispa', NEON[colorDe(s.organo)], 7, t + 170, zona.w * 0.2, zona.w * 0.8));
       break;
     }
     case 'bicho': {
       const viejo = buscar(antes.estado, s.organo)?.pila;
       const el = e.elementos.get(`organo:${s.organo}`);
-      const sitio = organoEn(s.efecto === 'destruye' ? antes : ahora, s.organo);
+      let sitio = organoEn(s.efecto === 'destruye' ? antes : ahora, s.organo);
+      // Si el órgano no estaba a la vista (tenía abierta la lista), se golpea el cuerpo.
+      const panel = ahora.cajas.get(`cuerpo:${s.duenoId}`);
+      if (!sitio && enCelular(e) && panel) sitio = caja(centro(panel).x, centro(panel).y, 48, 56);
       const t = (fin = lanza(sitio));
       if (!sitio) break;
       const bicho = cartaJugada(s, e)!;
       const tono = NEON[colorDe(bicho)];
       if (viejo && t) piezas.push(fantasma(sitio, viejo, s.efecto === 'destruye' ? t + 150 : t));
       if (el && s.efecto !== 'destruye') reales.push(oculto(el, t), temblor(el, t), brinco(el, t, 1.2));
-      piezas.push(onda(sitio, tono, t), ...estallido(sitio, 'gota', tono, 11, t, sitio.w * 0.24, sitio.w * 1.05));
+      const zona = golpeEn(e, sitio);
+      piezas.push(onda(zona, tono, t), ...estallido(zona, 'gota', tono, 11, t, zona.w * 0.24, zona.w * 1.05));
       if (s.efecto === 'quita') {
         // Sin fogonazo, para que se vea partirse el anillo.
-        piezas.push(...anillo(sitio, '#fff', t, true));
-      } else piezas.push(fogonazo(sitio, tono, t));
+        piezas.push(...anillo(zona, '#fff', t, true));
+      } else piezas.push(fogonazo(zona, tono, t));
       if (s.efecto === 'destruye' && viejo) {
-        piezas.push(...pedazos(sitio, viejo, t + 150), onda(sitio, '#fff', t + 150, 2.6));
+        piezas.push(...pedazos(zona, viejo, t + 150), onda(zona, '#fff', t + 150, 2.6));
         const cuerpo = e.elementos.get(`cuerpo:${s.duenoId}`);
         if (cuerpo) reales.push(temblor(cuerpo, t + 150, 5));
       }
@@ -601,11 +622,12 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
       const tono = NEON[colorDe(cartaJugada(s, e)!)];
       if (viejo && t) piezas.push(fantasma(sitio, viejo, t));
       reales.push(oculto(el, t), brinco(el, t));
-      if (s.efecto === 'vacuna') piezas.push(...anillo(sitio, tono, t, false), fogonazo(sitio, tono, t + 400), onda(sitio, tono, t + 420, 1.7));
-      else if (s.efecto === 'cura') piezas.push(fogonazo(sitio, tono, t), ...cruces(sitio, t), onda(sitio, NEON.verde, t, 1.8));
+      const zona = golpeEn(e, sitio);
+      if (s.efecto === 'vacuna') piezas.push(...anillo(zona, tono, t, false), fogonazo(zona, tono, t + 400), onda(zona, tono, t + 420, 1.7));
+      else if (s.efecto === 'cura') piezas.push(fogonazo(zona, tono, t), ...cruces(zona, t), onda(zona, NEON.verde, t, 1.8));
       else {
-        piezas.push(fogonazo(sitio, tono, t));
-        piezas.push(escudo(sitio, tono, t), onda(sitio, tono, t + 270), ...estallido(sitio, 'chispa', '#fff', 8, t + 270, sitio.w * 0.22, sitio.w));
+        piezas.push(fogonazo(zona, tono, t));
+        piezas.push(escudo(zona, tono, t), onda(zona, tono, t + 270), ...estallido(zona, 'chispa', '#fff', 8, t + 270, zona.w * 0.22, zona.w));
       }
       break;
     }
@@ -654,7 +676,7 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
       if (cuerpo) {
         // El estornudo: una nube que se infla sobre quien lo suelta.
         const { x, y } = centro(cuerpo);
-        const lado = Math.min(220, Math.max(70, cuerpo.h));
+        const lado = Math.min(enCelular(e) ? 120 : 220, Math.max(70, cuerpo.h));
         [-0.55, 0, 0.5, -0.2, 0.3].forEach((dx, i) =>
           piezas.push({
             tipo: 'nube',
@@ -697,7 +719,8 @@ export function planear(s: Suceso, e: Escenario, robadas: number): Plan {
           antes: false,
           curva: SUAVE,
         });
-        piezas.push(...estallido(sitio, 'gota', NEON[colorDe(bicho)], 7, espera + 640, sitio.w * 0.2, sitio.w * 0.85));
+        const zona = golpeEn(e, sitio);
+        piezas.push(...estallido(zona, 'gota', NEON[colorDe(bicho)], 7, espera + 640, zona.w * 0.2, zona.w * 0.85));
         reales.push(oculto(el, espera + 650), temblor(el, espera + 650));
         fin = Math.max(fin, espera + 650);
       });
@@ -800,7 +823,8 @@ export function miTurnoCruza(id: number): Plan {
     piezas: [
       {
         tipo: 'letrero',
-        caja: { x: 0, y: innerHeight * 0.36, w: innerWidth, h: 0 },
+        // Más arriba en el celular, para no cruzarse con la carta de la franja.
+        caja: { x: 0, y: innerHeight * (matchMedia(ANCHA).matches ? 0.36 : 0.2), w: innerWidth, h: 0 },
         contenido: <span className={estilos.turno} data-texto="¡Tu turno!" />,
         cuadros: [
           { offset: 0, opacity: 0, transform: 'translateX(-100%) skewX(-18deg)', easing: 'cubic-bezier(0.2, 1.3, 0.5, 1)' },

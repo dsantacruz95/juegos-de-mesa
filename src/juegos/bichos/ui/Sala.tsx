@@ -41,7 +41,10 @@ export function Sala(props: Props) {
     // Los navegadores no dejan sonar nada antes del primer toque.
     <div style={{ display: 'contents' }} onPointerDown={sonido.activar} onKeyDown={sonido.activar}>
       <Definiciones />
-      <Fondo sucesos={estado.sucesos} />
+      <Fondo
+        sucesos={estado.sucesos}
+        jugando={estado.partida?.fase !== 'finPartida' && !!estado.mano && !!estado.partida?.puestos.some((p) => p.id === yo)}
+      />
       <ContextoEfectos value={efectos}>
         <ContextoYo value={yo}>
           <Pantalla {...props} />

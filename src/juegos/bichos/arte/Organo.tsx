@@ -91,7 +91,7 @@ function Grande({ color, estado, encima }: Vista) {
           )}
         </svg>
       </span>
-      <span className={`${estilos.capa} ${estilos.vida}`}>
+      <span className={`${estilos.capa} ${estilos.vida}`} data-capa="vida">
         <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
           <svg x={6} y={8} width={48} height={48} viewBox="0 0 100 100" overflow="visible">
             <use href={`#bx-organo-${color}`} width="100" height="100" />
@@ -120,7 +120,7 @@ function Grande({ color, estado, encima }: Vista) {
         )}
       </svg>
       {estado === 'infectado' && (
-        <span className={`${estilos.capa} ${estilos.salta}`}>
+        <span className={`${estilos.capa} ${estilos.salta}`} data-capa="bicho">
           <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
             <circle cx={43} cy={53} r={15} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
             <use href={`#bx-bicho-${arriba!.color}`} x={27} y={37} width={32} height={32} />

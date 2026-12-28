@@ -13,16 +13,75 @@ const BICHOS: [Color, number, number, number, number][] = [
   ['multi', 44, 34, 30, 29],
 ];
 const BURBUJAS = 14;
+const QUIETOS: [Color, number, number, number][] = [
+  ['rojo', 2, 14, 30],
+  ['verde', 72, 8, 26],
+  ['azul', 66, 48, 34],
+  ['amarillo', 6, 52, 28],
+  ['multi', 36, 26, 32],
+];
 
-export function Fondo({ sucesos }: { sucesos: readonly Suceso[] }) {
-  const vivo = useMedia(`${ANCHA} and (prefers-reduced-motion: no-preference)`);
-  return vivo ? <Ambiente sucesos={sucesos} /> : null;
+export function Fondo({ sucesos, jugando }: { sucesos: readonly Suceso[]; jugando: boolean }) {
+  const ancha = useMedia(ANCHA);
+  const movimiento = useMedia('(prefers-reduced-motion: no-preference)');
+  if (!movimiento) return null;
+  if (ancha) return <Ambiente sucesos={sucesos} />;
+  // En pantallas angostas, solo en la partida de quien juega.
+  return jugando ? <Quietos sucesos={sucesos} /> : null;
 }
 
-function Ambiente({ sucesos }: { sucesos: readonly Suceso[] }) {
+/** El del color que infecta salta. */
+function useBrinco(sucesos: readonly Suceso[]) {
   const capa = useRef<HTMLDivElement>(null);
   const ultimo = sucesos.at(-1)?.id ?? 0;
   const visto = useRef(ultimo);
+
+  useEffect(() => {
+    const nuevos = sucesos.filter((s) => s.id > visto.current);
+    visto.current = ultimo;
+    const infeccion = nuevos.findLast((s) => s.tipo === 'bicho' || s.tipo === 'contagio');
+    if (!infeccion || document.hidden) return;
+    const colores = infeccion.tipo === 'contagio' ? infeccion.movidos.map((m) => colorDe(m.bicho)) : [colorDe(infeccion.organo)];
+    for (const color of colores) {
+      const bicho = capa.current?.querySelector(`[data-bicho="${color}"]`);
+      if (!bicho) continue;
+      const opacity = Number(getComputedStyle(bicho).opacity);
+      bicho.animate(
+        [
+          { transform: 'none', opacity },
+          { offset: 0.2, transform: 'translateY(6%) scale(1.15, 0.85)', opacity: 0.45 },
+          { offset: 0.5, transform: 'translateY(-32%) scale(0.95, 1.12) rotate(-12deg)', opacity: 0.6 },
+          { offset: 0.75, transform: 'translateY(4%) scale(1.12, 0.9) rotate(4deg)', opacity: 0.4 },
+          { transform: 'none', opacity },
+        ],
+        { duration: 1100, delay: 900, easing: 'ease-in-out' },
+      );
+    }
+  }, [ultimo]);
+
+  return capa;
+}
+
+/** En el celular, quietos: solo se mueven cuando pasa algo. Los que no caben se ven al saltar. */
+function Quietos({ sucesos }: { sucesos: readonly Suceso[] }) {
+  const capa = useBrinco(sucesos);
+  return (
+    <div className={estilos.fondo} aria-hidden="true" data-fondo="">
+      <div ref={capa} className={estilos.capa}>
+        {QUIETOS.map(([color, x, y, lado]) => (
+          <span key={color} className={estilos.bicho} data-bicho={color} style={{ left: `${x}%`, top: `${y}%`, width: `${lado}vmin`, height: `${lado}vmin` }}>
+            <svg viewBox="0 0 100 100">
+              <use href={`#bx-bicho-${color}`} width="100" height="100" />
+            </svg>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Ambiente({ sucesos }: { sucesos: readonly Suceso[] }) {
+  const capa = useBrinco(sucesos);
 
   // Se mueve un poco en contra del puntero, como si tuviera fondo.
   useEffect(() => {
@@ -60,27 +119,6 @@ function Ambiente({ sucesos }: { sucesos: readonly Suceso[] }) {
       clearTimeout(cierre);
     };
   }, []);
-
-  // El del color que infecta salta.
-  useEffect(() => {
-    const nuevos = sucesos.filter((s) => s.id > visto.current);
-    visto.current = ultimo;
-    const infeccion = nuevos.findLast((s) => s.tipo === 'bicho' || s.tipo === 'contagio');
-    if (!infeccion || document.hidden) return;
-    const colores = infeccion.tipo === 'contagio' ? infeccion.movidos.map((m) => colorDe(m.bicho)) : [colorDe(infeccion.organo)];
-    for (const color of colores) {
-      capa.current?.querySelector(`[data-bicho="${color}"]`)?.animate(
-        [
-          { transform: 'none', opacity: 0.17 },
-          { offset: 0.2, transform: 'translateY(6%) scale(1.15, 0.85)', opacity: 0.45 },
-          { offset: 0.5, transform: 'translateY(-32%) scale(0.95, 1.12) rotate(-12deg)', opacity: 0.6 },
-          { offset: 0.75, transform: 'translateY(4%) scale(1.12, 0.9) rotate(4deg)', opacity: 0.4 },
-          { transform: 'none', opacity: 0.17 },
-        ],
-        { duration: 1100, delay: 900, easing: 'ease-in-out' },
-      );
-    }
-  }, [ultimo]);
 
   return (
     <div className={estilos.fondo} aria-hidden="true" data-fondo="">

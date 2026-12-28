@@ -701,3 +701,187 @@ test('mientras anima: no tapa turno, tiempo ni mano, no bloquea toques ni alarga
   await page.locator('[data-carta]').first().tap({ timeout: 1_000 });
   await expect(page.locator('[data-carta]').first()).toHaveAttribute('aria-pressed', 'true');
 });
+
+// --- La distribución del celular: sin huecos, nada recortado y órganos que se ven ---
+
+/** Ancho mínimo del órgano ajeno según cuántos rivales hay. */
+const MINIMOS = [56, 44, 38, 28, 28];
+
+/** Lo que está mal en la pantalla: huecos entre zonas, cosas fuera de su sitio u órganos chicos. */
+const revisar = (page: Page, minimo: number) =>
+  page.evaluate((minimo) => {
+    const mal: string[] = [];
+    const caja = (e: Element) => e.getBoundingClientRect();
+    const partes: [string, string][] = [
+      ['cabecera', 'header'],
+      ['rivales', '[aria-label="Los demás"]'],
+      ['mesa', '[data-ancla="franja"]'],
+      ['mi cuerpo', 'section[aria-labelledby="mi-cuerpo"]'],
+      ['mano', '[aria-label="Tu mano"]'],
+      ['acción', '[class*="_barra_"]'],
+    ];
+    let abajo = 0;
+    for (const [nombre, selector] of partes) {
+      const c = caja(document.querySelector(selector)!);
+      const hueco = c.top - abajo;
+      if (hueco > 48 || hueco < -1) mal.push(`hueco de ${Math.round(hueco)} antes de ${nombre}`);
+      abajo = c.bottom;
+    }
+    if (innerHeight - abajo > 48) mal.push(`hueco de ${Math.round(innerHeight - abajo)} al final`);
+
+    const dentro = (selector: string, contenedor: (e: Element) => Element | null) => {
+      for (const e of document.querySelectorAll(selector)) {
+        const [a, b] = [caja(e), contenedor(e) ? caja(contenedor(e)!) : new DOMRect(0, 0, innerWidth, innerHeight)];
+        if (a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1) mal.push(`se sale: ${selector}`);
+      }
+    };
+    dentro('[data-carta]', () => null);
+    dentro('[aria-label="Los demás"] li [data-ancla^="organo:"]', (e) => e.closest('li'));
+    dentro('[aria-label="Los demás"] li button > span:not(.oculto)', (e) => e.closest('li'));
+    dentro('[data-ancla="franja"] figure', (e) => e.parentElement);
+    dentro('[data-ancla="franja"] button > span', (e) => e.closest('[data-ancla="franja"]'));
+    dentro('#mi-cuerpo + ul li', () => null);
+    dentro('#mi-cuerpo > span', (e) => e.parentElement);
+    for (const e of document.querySelectorAll('h1, [class*="_barra_"]')) {
+      if (e.scrollWidth > e.clientWidth || (e.tagName !== 'H1' && e.scrollHeight > e.clientHeight)) mal.push(`recortado: ${e.tagName}`);
+    }
+
+    // Dentro de cada panel tampoco queda un vacío grande.
+    for (const panel of document.querySelectorAll('[aria-label="Los demás"] > li')) {
+      let fin = caja(panel).top;
+      for (const parte of panel.querySelectorAll('button > span:not(.oculto)')) {
+        const hijo = parte.matches('[data-zona]') ? parte.firstElementChild! : parte;
+        const c = caja(hijo);
+        if (getComputedStyle(parte).position === 'absolute') continue;
+        if (c.top - fin > 80) mal.push(`vacío de ${Math.round(c.top - fin)} en un panel`);
+        fin = Math.max(fin, c.bottom);
+      }
+      if (caja(panel).bottom - fin > 80) mal.push(`vacío de ${Math.round(caja(panel).bottom - fin)} al pie de un panel`);
+    }
+
+    for (const organo of document.querySelectorAll('[aria-label="Los demás"] [data-ancla^="organo:"]')) {
+      if (caja(organo).width < minimo - 0.5) mal.push(`órgano de ${caja(organo).width}px`);
+    }
+    const centro = document.querySelector('[class*="_centro_"]')!;
+    if (centro.scrollHeight - centro.clientHeight > 1) mal.push('los rivales no caben');
+    if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight) mal.push('la página se desplaza');
+    return mal;
+  }, minimo);
+
+for (const [width, height] of [
+  [360, 640],
+  [390, 780],
+  [412, 915],
+  [430, 932],
+] as const) {
+  for (const n of [2, 3, 4, 6]) {
+    test(`${width} × ${height} con ${n} jugadores: sin huecos, nada recortado y órganos visibles`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const minimo = MINIMOS[n - 2]!;
+      const largo = n < 6 ? '&cinco&anchos' : '&anchos';
+      // Verdana es la letra de algunos Android; separada, mide como la de Linux (DejaVu), con holgura.
+      const verdana = 'body, button { font-family: Verdana, sans-serif !important }';
+      for (const [extra, letra] of [
+        ['', ''],
+        [largo, verdana],
+        [largo, `${verdana} body, button { letter-spacing: 0.045em } #mi-cuerpo { letter-spacing: 0.125em }`],
+      ] as const) {
+        await abrir(page, `jugadores=${n}${extra}`);
+        if (letra) await page.addStyleTag({ content: letra });
+        await expect.poll(() => revisar(page, minimo), { message: extra + letra }).toEqual([]);
+        await tocables(page);
+      }
+    });
+  }
+}
+
+test('al elegir, ningún dibujo se monta sobre otro ni se corta, tampoco con cinco órganos', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [360, 640], [390, 780], [430, 932], [740, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [mano, carta] of [['29,10,60', 29], ['46,10,29', 46], ['63,11,29', 63], ['67,10,29', 67], ['58,10,29', 58]] as const) {
+      await abrir(page, `cinco&anchos&mano=${mano}`);
+      await page.addStyleTag({ content: 'body, button { font-family: Verdana, sans-serif !important; letter-spacing: 0.045em }' });
+      await page.locator(`[data-carta="${carta}"]`).tap();
+      const lista = page.locator('section[aria-labelledby="objetivos"]');
+      await expect(lista).toBeVisible();
+      const mal = await lista.evaluate((s) => {
+        const mal: string[] = [];
+        const marco = s.parentElement!.getBoundingClientRect();
+        for (const e of s.querySelectorAll('h2, p, button, [role="group"]')) {
+          const c = e.getBoundingClientRect();
+          const nombre = (e.getAttribute('aria-label') ?? e.textContent!).slice(0, 30);
+          if (c.left < marco.left - 1 || c.right > marco.right + 1) mal.push(`se sale: ${nombre}`);
+          if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) mal.push(`recorta: ${nombre}`);
+          if (e.tagName === 'BUTTON' && c.height < 44) mal.push(`bajo: ${nombre}`);
+        }
+        return mal;
+      });
+      expect(mal, `${width} × ${height}, carta ${carta}`).toEqual([]);
+    }
+  }
+});
+
+test('en reposo no queda ninguna animación permanente y los gestos son cortos', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = Element.prototype.animate;
+    Object.assign(window, { gestos: [] as number[] });
+    Element.prototype.animate = function (cuadros, opciones) {
+      const a = real.call(this, cuadros, opciones);
+      if (this.closest('[data-organo]')) (window as unknown as { gestos: number[] }).gestos.push(Number(a.effect!.getComputedTiming().endTime));
+      return a;
+    };
+  });
+  await abrir(page);
+  const gestos = () => page.evaluate(() => (window as unknown as { gestos: number[] }).gestos);
+  const permanentes = () =>
+    page.evaluate(() => document.getAnimations().filter((a) => a.effect!.getComputedTiming().iterations === Infinity).length);
+  expect(await permanentes()).toBe(0);
+  // Los personajes hacen algo cada pocos segundos; los parpadeos no son animaciones y no se anotan.
+  await expect.poll(async () => (await gestos()).length, { timeout: 60_000 }).toBeGreaterThan(0);
+  expect(Math.max(...(await gestos()))).toBeLessThanOrEqual(1000);
+  expect(await permanentes()).toBe(0);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 20_000 }).toBe(0);
+});
+
+test('la carta jugada y «¡Tu turno!» no tapan el turno, el tiempo ni la mano (CB34)', async ({ page }) => {
+  await abrir(page, 'turno=j5');
+  // Con todo detenido se recorre la animación a saltos: no depende de la velocidad del equipo.
+  await page.evaluate(() => {
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (cuadros, opciones) {
+      const a = real.call(this, cuadros, opciones);
+      a.pause();
+      return a;
+    };
+    banco.estado!.privado.manos['j5']![0] = 67 as never;
+    banco.hacer({ tipo: 'jugar', jugadorId: 'j5', turnoId: 100, carta: 67 as never, objetivo: { jugador: 'j2' } });
+  });
+  await expect(page.locator('[data-pieza="carta"]')).toBeAttached();
+  await expect(page.locator('[data-pieza="letrero"]')).toBeAttached();
+  const { tapados, anchos, encima } = await page.evaluate(() => {
+    const protegidos = ['h1', '[role="timer"]', '[aria-label="Tu mano"]'].map((s) => [s, document.querySelector(s)!.getBoundingClientRect()] as const);
+    const tapados = new Set<string>();
+    const anchos: number[] = [];
+    for (let t = 0; t <= 2000; t += 50) {
+      document.getAnimations().forEach((a) => (a.currentTime = t));
+      for (const pieza of document.querySelectorAll('[data-pieza="carta"], [data-pieza="letrero"]')) {
+        if (getComputedStyle(pieza).opacity === '0') continue;
+        const a = (pieza.firstElementChild ?? pieza).getBoundingClientRect();
+        if (pieza.getAttribute('data-pieza') === 'carta') anchos.push(a.width);
+        for (const [nombre, b] of protegidos) {
+          if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) tapados.add(`${t}ms sobre ${nombre}`);
+        }
+      }
+    }
+    // Lo demás que vuela pasa por debajo del turno y de las cartas.
+    const capa = Number(getComputedStyle(document.querySelector('[data-vuelo]')!.parentElement!).zIndex);
+    const encima = ['header', '[aria-label="Tu mano"] li'].every((s) => Number(getComputedStyle(document.querySelector(s)!).zIndex) > capa);
+    return { tapados: [...tapados], anchos, encima };
+  });
+  expect(tapados).toEqual([]);
+  // Se lee: llega a unos 110 px.
+  expect(Math.max(...anchos)).toBeGreaterThan(100);
+  expect(encima).toBe(true);
+  await page.locator('[data-carta]').first().tap({ timeout: 2_000 });
+  await expect(page.locator('[data-carta]').first()).toHaveAttribute('aria-pressed', 'true');
+});

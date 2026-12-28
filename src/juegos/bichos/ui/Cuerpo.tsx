@@ -11,6 +11,11 @@ export function Cuerpo({ jugador, cuerpo }: { jugador: string; cuerpo: readonly 
     <section className={estilos.cuerpo} aria-labelledby="mi-cuerpo" data-ancla={`cuerpo:${jugador}`}>
       <h2 id="mi-cuerpo">
         <span>Mi cuerpo</span>
+        <span className={estilos.avance} aria-hidden="true">
+          {Array.from({ length: SANOS_PARA_GANAR }, (_, i) => (
+            <i key={i} className={i < sanos(cuerpo) ? estilos.lleno : undefined} />
+          ))}
+        </span>
         <span>
           {sanos(cuerpo)} de {SANOS_PARA_GANAR} sanos
         </span>

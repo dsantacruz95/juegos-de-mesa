@@ -5,6 +5,7 @@ import estilos from './Partida.module.css';
 import { Reparto } from './Reparto';
 import type { MesaBichos } from './Sala';
 import { apodoDe, nombreDePila, organoDe } from './textos';
+import { tonoDe } from './tonos';
 import type { Eleccion } from './useSeleccion';
 
 const duenoDe = (mesa: MesaBichos, id: string) => (id === mesa.yo ? 'Tú' : apodoDe(mesa.estado, id));
@@ -95,9 +96,9 @@ export function Objetivos({ mesa, eleccion }: { mesa: MesaBichos; eleccion: Elec
   if (opciones.tipo === 'jugador') {
     const mio = puestos.find((p) => p.id === yo)!;
     const resumen = (p: PuestoPublico) => (
-      <span className={estilos.minis}>
+      <span className={estilos.resumen}>
         {p.cuerpo.map((pila) => (
-          <Organo key={pila[0]} pila={pila} mini />
+          <Organo key={pila[0]} pila={pila} />
         ))}
         {p.cuerpo.length === 0 && <span className={estilos.dato}>sin órganos</span>}
       </span>
@@ -113,6 +114,7 @@ export function Objetivos({ mesa, eleccion }: { mesa: MesaBichos; eleccion: Elec
               key={p.id}
               type="button"
               className={estilos.objetivo}
+              style={tonoDe(puestos, p.id)}
               aria-pressed={jugador === p.id}
               aria-label={nombreDeCuerpo(mesa, p)}
               onClick={() => eleccion.elegir({ jugador: p.id })}
@@ -127,15 +129,17 @@ export function Objetivos({ mesa, eleccion }: { mesa: MesaBichos; eleccion: Elec
 
   if (opciones.tipo !== 'organo' && opciones.tipo !== 'pareja') return null;
 
+  const grupos = puestos
+    .map((puesto) => ({ puesto, pilas: puesto.cuerpo.filter((pila) => organos.has(pila[0]!)) }))
+    .filter(({ pilas }) => pilas.length);
+
   return (
-    <section className={estilos.objetivos} aria-labelledby="objetivos">
+    <section className={estilos.objetivos} aria-labelledby="objetivos" data-n={grupos.length}>
       <h2 id="objetivos">{titulo}</h2>
-      {puestos.map((puesto) => {
-        const pilas = puesto.cuerpo.filter((pila) => organos.has(pila[0]!));
-        if (!pilas.length) return null;
-        return (
-          <div key={puesto.id} className={estilos.grupo} role="group" aria-label={dueno(puesto.id)}>
-            <span className={estilos.apodo}>{dueno(puesto.id)}</span>
+      {grupos.map(({ puesto, pilas }) => (
+        <div key={puesto.id} className={estilos.grupo} role="group" aria-label={dueno(puesto.id)} style={tonoDe(puestos, puesto.id)}>
+          <span className={estilos.apodo}>{dueno(puesto.id)}</span>
+          <div className={estilos.suyos}>
             {pilas.map((pila) => (
               <button
                 key={pila[0]}
@@ -150,8 +154,8 @@ export function Objetivos({ mesa, eleccion }: { mesa: MesaBichos; eleccion: Elec
               </button>
             ))}
           </div>
-        );
-      })}
+        </div>
+      ))}
     </section>
   );
 }

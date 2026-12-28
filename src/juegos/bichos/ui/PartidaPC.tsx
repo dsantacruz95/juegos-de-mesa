@@ -18,12 +18,11 @@ import { Reparto } from './Reparto';
 import type { MesaBichos } from './Sala';
 import { apodoDe, nombreDePila } from './textos';
 import { Tiempo } from './Tiempo';
+import { tonoDe } from './tonos';
 import type { Comun } from './useMesa';
 
 /** Huecos que se dibujan siempre: los sanos que hacen falta. */
 const HUECOS = SANOS_PARA_GANAR;
-/** Un color por asiento, para reconocer cada lado de la mesa. */
-const TONOS = ['var(--neon-cian)', 'var(--neon-magenta)', 'var(--neon-ambar)', '#a78bfa', '#3db8ff', '#ff8a3d'];
 /** Cartas del mazo por cada capa de grosor que se dibuja. */
 const POR_CAPA = 8;
 
@@ -154,7 +153,7 @@ export function PartidaPC({ mesa, alertas, qr, ayuda, comun }: PropsDePartida & 
   const objetivos = objetivosDe(eleccion);
   const reparto = eligiendo && opciones?.tipo === 'reparto' ? opciones : null;
   const { arriba, total } = p.descarte;
-  const tono = (id: string) => ({ '--jugador': TONOS[p.puestos.findIndex((x) => x.id === id) % TONOS.length] }) as CSSProperties;
+  const tono = (id: string) => tonoDe(p.puestos, id);
 
   const elegidas: string[] =
     !eligiendo || !objetivo
