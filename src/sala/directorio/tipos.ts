@@ -8,7 +8,7 @@ export interface AnuncioSala {
   fase: 'esperando' | 'jugando';
   conClave: boolean;
   /** Ausente es ¡Zas!, para que su anuncio no cambie. */
-  juego?: 'bichos';
+  juego?: 'bichos' | 'bingo';
 }
 
 export interface Publicacion {

@@ -70,6 +70,8 @@ export interface JuegoDeSala<T extends TiposDeJuego> {
   readonly version: number;
   readonly maxJugadores: number;
   readonly maxMirando: number;
+  /** Conexiones que aún no saludan. Un cupo grande entra casi a la vez y necesita más; por defecto, 6. */
+  readonly maxSinAsiento?: number;
   readonly hola: v.GenericSchema<unknown, Saludo>;
   readonly deAsiento: v.GenericSchema<unknown, Saludo | Ping | Salir | T['accion']>;
   readonly deAnfitrion: v.GenericSchema<unknown, DeAnfitrion<T>>;

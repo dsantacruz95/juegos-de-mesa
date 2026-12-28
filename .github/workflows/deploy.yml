@@ -13,7 +13,7 @@ jobs:
     # En paralelo y hasta el final, para ver todos los fallos de una vez.
     strategy:
       fail-fast: false
-      matrix: { prueba: [tipos, test, 'test:firebase', 'test:navegador', 'test:mesa', 'test:bichos', 'test:impostor'] }
+      matrix: { prueba: [tipos, test, 'test:firebase', 'test:navegador', 'test:mesa', 'test:bichos', 'test:bingo', 'test:impostor'] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

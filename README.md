@@ -4,6 +4,7 @@ Juegos para jugar en grupo, juntos o a distancia, sin instalación. Para las sal
 
 - **¡Zas!** (de 2 a 8): escribe a tiempo una palabra de la categoría y apaga su letra del disco.
 - **BICHOS** (de 2 a 6): junta cuatro órganos sanos de colores distintos mientras sueltas tus bichos a los demás.
+- **BINGO** (de 2 a 20): quien crea la sala canta las bolillas y los demás marcan su cartilla.
 - **El Impostor** (de 3 a 20): un solo celular que pasa de mano en mano. Todos ven la misma palabra, menos uno.
 
 Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby usan Firebase Realtime Database con cuenta de Google (solo nombre y foto, sin correo). El navegador de quien crea la sala lleva las reglas del juego, así que es para grupos de confianza.
@@ -15,6 +16,14 @@ Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby
 3. Cada quien ve sus cartas en su celular. Las reglas están en «¿Cómo se juega?».
 
 El **tablero** es una pantalla grande al centro (PC, tablet o TV): muestra el QR, los cuerpos y las jugadas, sin manos. Dirige la sala, así que déjala encendida y a la vista: si se bloquea o sales un momento, la sala espera 10 minutos; si se cierra, quien la creó puede retomarla en menos de 1 hora, y si hay partida, otra persona de la sala sigue dirigiendo.
+
+## Jugar BINGO
+
+1. En `/bingo/`, **Crear sala**: elige si además juegas y la figura que hay que completar.
+2. Los demás entran con el código, el enlace o el QR, hasta 20 cartillas; también pueden solo mirar (hasta 4).
+3. Quien canta saca las bolillas y acepta o rechaza cada BINGO. Cada quien marca a mano y solo ve la bolilla del momento.
+
+Si quien canta se va a mitad de partida, se le pregunta a otra persona si quiere cantar.
 
 ## Jugar El Impostor
 
@@ -59,6 +68,7 @@ $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$($HOME -replace '\\','/')/.
 | `npm run test:impostor` | El Impostor en Chrome, sin emuladores |
 | `npm run test:navegador` | Partidas de ¡Zas! en Chrome, accesibilidad y publicación bajo una subruta |
 | `npm run test:bichos` | BICHOS en Chrome: la pantalla de partida y salas completas, con emuladores |
+| `npm run test:bingo` | BINGO en Chrome: la escena 3D, las pantallas y salas completas, con emuladores |
 | `npm run build` | Sitio final en `dist/` |
 
 Ninguna prueba toca el proyecto real.

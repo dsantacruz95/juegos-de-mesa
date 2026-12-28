@@ -1,0 +1,91 @@
+.capa {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgb(58 38 140 / 92%), rgb(7 6 15 / 94%) 68%);
+  color: var(--texto);
+  text-align: center;
+}
+
+.capa[open] {
+  display: grid;
+  grid-template: 1fr auto 1fr / minmax(0, 1fr);
+  justify-items: center;
+  gap: 24px;
+}
+
+.capa > button {
+  grid-row: 3;
+  align-self: start;
+  z-index: 2;
+  min-width: 10rem;
+}
+
+.lienzo,
+.lienzo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rayos {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 220vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(rgb(255 201 59 / 11%) 0 9deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(circle, #000, transparent 45%);
+  animation: girar 40s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.centro {
+  grid-row: 2;
+  position: relative;
+  z-index: 1;
+  width: min(100%, 60rem);
+}
+
+.que {
+  margin: 0;
+  font-size: clamp(1.3rem, 5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--neon-lima);
+}
+
+/* Una sola línea, o dos si el nombre tiene espacios. */
+.nombre {
+  display: grid;
+  place-items: center;
+  height: clamp(5.5rem, 26vh, 14rem);
+  font-size: clamp(5rem, 20vw, 11rem);
+  font-weight: 900;
+  line-height: 1.02;
+  color: #fff;
+  text-shadow: 0 0 18px var(--neon-magenta), 0 0 60px rgb(255 59 212 / 70%);
+  animation: llegar 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes llegar {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-6deg);
+  }
+}

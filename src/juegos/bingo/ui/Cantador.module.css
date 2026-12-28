@@ -1,0 +1,525 @@
+/* Celular, solo canta: bombo, sacar y las 75 enteras. */
+.cantador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 44px auto minmax(150px, 1fr) 60px auto;
+  grid-template-areas: 'cab' 'avisos' 'bombo' 'sacar' 'abajo';
+  gap: 6px;
+  max-width: 80rem;
+  height: 100vh;
+  height: 100dvh;
+  min-height: max-content;
+  padding: 8px;
+}
+
+.cantador > header {
+  grid-area: cab;
+}
+
+.avisos {
+  grid-area: avisos;
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.avisos p {
+  margin: 0;
+}
+
+.avisos [data-fuerte] {
+  color: var(--neon-ambar);
+  font-weight: 700;
+}
+
+.bombo {
+  grid-area: bombo;
+  position: relative;
+  min-height: 0;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 50% 80%, rgb(255 59 212 / 22%), transparent 60%),
+    linear-gradient(160deg, #1b1440, var(--superficie));
+}
+
+.jaula {
+  position: absolute;
+  inset: 6px 6px 17%;
+}
+
+.sale {
+  position: absolute;
+  inset: auto 0 24px;
+  height: 34%;
+}
+
+.dice {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 4px;
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.objetivo {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: clamp(52px, 17%, 130px);
+  text-align: center;
+}
+
+.zona {
+  aspect-ratio: 1;
+}
+
+.objetivo p {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sacar {
+  grid-area: sacar;
+  display: grid;
+  align-content: center;
+  justify-items: stretch;
+  min-width: 0;
+}
+
+.sacar > button {
+  height: 100%;
+  min-height: 52px;
+  font-size: 1.3rem;
+}
+
+.sacar > :global(.fila) {
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.tabla {
+  grid-area: abajo;
+}
+
+/* Una fila por letra. */
+.historial {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  padding: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.historial p {
+  margin: 0 0 2px;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.historial > div {
+  display: grid;
+  gap: 3px;
+}
+
+.historial ul {
+  display: grid;
+  grid-template-columns: 14px repeat(15, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial li {
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 4%);
+  color: var(--texto-suave);
+  line-height: 24px;
+  text-align: center;
+  letter-spacing: -0.04em;
+}
+
+.historial li:first-child {
+  background: none;
+  font-weight: 900;
+}
+
+.historial li[data-salio] {
+  color: #07060f;
+  font-weight: 900;
+}
+
+.historial li[data-ultima] {
+  outline: 2px solid #fff;
+}
+
+/* --- Canta y juega --- */
+
+.juega {
+  --casilla: clamp(44px, 7.4dvh, 60px);
+  grid-template-rows: 44px auto minmax(128px, 1fr) 52px auto 52px;
+  grid-template-areas: 'cab' 'avisos' 'bombo' 'sacar' 'carton' 'gritar';
+  max-width: 34rem;
+}
+
+.juega .jaula {
+  inset: 4px 31% 4px 19%;
+}
+
+.juega .sale {
+  inset: 4px 2px 24px 68%;
+  height: auto;
+}
+
+.juega .dice {
+  left: 68%;
+}
+
+.juega .objetivo {
+  width: clamp(60px, 19%, 110px);
+}
+
+@media (max-width: 340px) {
+  .objetivo p {
+    font-size: 0.6rem;
+    letter-spacing: -0.02em;
+  }
+}
+
+.juega .sacar {
+  display: flex;
+  gap: 6px;
+  margin-right: 0;
+}
+
+.juega .sacar > button {
+  flex: 1;
+}
+
+.abrir {
+  grid-area: sacar;
+  justify-self: end;
+  width: 6.5rem;
+  padding: 4px;
+  font-size: 0.85rem !important;
+}
+
+.juega .sacar {
+  margin-right: calc(6.5rem + 6px);
+}
+
+.mia {
+  grid-area: carton;
+  align-self: center;
+}
+
+.juega > button:last-of-type {
+  grid-area: gritar;
+}
+
+/* --- Cola de BINGO: tapa la parte de abajo; el bombo sigue a la vista --- */
+
+.hayCola {
+  grid-template-rows: 44px auto minmax(96px, 1fr) auto;
+  grid-template-areas: 'cab' 'avisos' 'bombo' 'abajo';
+}
+
+.cola {
+  grid-area: abajo;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid var(--neon-magenta);
+  border-radius: 16px;
+  background: #171238;
+  box-shadow: 0 0 24px rgb(255 59 212 / 50%);
+  text-align: center;
+}
+
+.cola h2 {
+  margin: 0;
+  color: var(--neon-magenta);
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  text-shadow: var(--halo-magenta);
+}
+
+.cola h2:focus {
+  outline: none;
+}
+
+.cola ol {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-height: 104px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.cola li {
+  min-width: 0;
+}
+
+.cola li button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.cola li button[aria-pressed='true'] {
+  border-color: var(--neon-magenta);
+  background: rgb(255 59 212 / 25%);
+  font-weight: 800;
+}
+
+.revisa {
+  --casilla: clamp(28px, 4.6dvh, 40px);
+}
+
+.decidir {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.decidir p {
+  width: 100%;
+  margin: 0;
+  font-weight: 700;
+}
+
+.decidir button {
+  flex: 1;
+  min-width: 7rem;
+  min-height: 48px;
+}
+
+.decidir button:first-of-type {
+  flex: 2;
+  overflow-wrap: anywhere;
+}
+
+/* --- PC y tablet --- */
+
+@media (min-width: 700px) {
+  .cantador {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-rows: 48px auto minmax(0, 1fr) 72px;
+    grid-template-areas: 'cab cab' 'avisos avisos' 'bombo abajo' 'sacar sacar';
+    column-gap: 12px;
+    padding: 12px;
+    height: 100dvh;
+  }
+
+  .historial {
+    align-self: stretch;
+    padding: 10px;
+    font-size: 0.95rem;
+    overflow: auto;
+  }
+
+  /* Una columna por letra. */
+  .historial > div {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .historial ul {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 3px;
+  }
+
+  .historial li {
+    border-radius: 999px;
+    border-color: var(--borde);
+    line-height: clamp(20px, 3.4dvh, 30px);
+  }
+
+  .historial li:first-child {
+    border-color: transparent;
+  }
+
+  .juega {
+    --casilla: clamp(48px, 9dvh, 76px);
+    grid-template-rows: 48px auto 44px minmax(0, 1fr) 72px;
+    grid-template-areas: 'cab cab' 'avisos avisos' 'bombo abrir' 'bombo carton' 'sacar gritar';
+    max-width: 72rem;
+    min-height: max-content;
+  }
+
+  .juega .jaula {
+    inset: 6px 6px 17%;
+  }
+
+  .juega .sale {
+    inset: auto 0 24px;
+    height: 34%;
+  }
+
+  .juega .dice {
+    left: 0;
+  }
+
+  .juega .abrir {
+    grid-area: abrir;
+    width: auto;
+    padding: 4px 16px;
+  }
+
+  .juega .sacar {
+    margin-right: 0;
+  }
+
+  .juega > button:last-of-type {
+    height: 100%;
+  }
+
+  .hayCola {
+    grid-template-rows: 48px auto minmax(0, 1fr);
+    grid-template-areas: 'cab cab' 'avisos avisos' 'bombo abajo';
+    min-height: max-content;
+  }
+
+  /* La cartilla es lo que se compara: crece hasta donde den el alto y el ancho. */
+  .cola {
+    container-type: inline-size;
+  }
+
+  .hayCola .revisa {
+    --casilla: clamp(34px, min((100dvh - 360px) / 5, 19cqi), 110px);
+    max-width: min(100%, calc(var(--casilla) * 6.5));
+  }
+}
+
+/* Celular echado. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cantador {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    grid-template-rows: 44px auto minmax(0, 1fr) 48px;
+    grid-template-areas: 'cab cab' 'avisos avisos' 'bombo abajo' 'sacar sacar';
+    column-gap: 8px;
+    padding: 6px 8px;
+    height: 100dvh;
+  }
+
+  .historial {
+    font-size: 0.7rem;
+    padding: 4px;
+  }
+
+  .historial p {
+    display: none;
+  }
+
+  .historial li {
+    line-height: 14px;
+  }
+
+  .historial ul {
+    gap: 1px;
+  }
+
+  .juega {
+    --casilla: max(44px, calc((100dvh - 128px) / 5));
+    grid-template-rows: 44px auto minmax(0, 1fr) 48px;
+    grid-template-areas: 'cab carton' 'avisos carton' 'bombo carton' 'sacar gritar';
+    max-width: none;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .juega .jaula {
+    inset: 4px 31% 4px 19%;
+  }
+
+  .juega .sale {
+    inset: 4px 2px 24px 68%;
+    height: auto;
+  }
+
+  .juega .dice {
+    left: 68%;
+  }
+
+  .juega .abrir {
+    grid-area: sacar;
+    width: 6.5rem;
+  }
+
+  .juega .sacar {
+    margin-right: calc(6.5rem + 6px);
+  }
+
+  .hayCola {
+    grid-template-rows: 44px auto minmax(0, 1fr);
+    grid-template-areas: 'cab abajo' 'avisos abajo' 'bombo abajo';
+    height: auto;
+  }
+
+  /* La cartilla a un lado y las decisiones al otro. */
+  .cola {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'carta titulo' 'carta orden' 'carta decidir';
+    column-gap: 8px;
+    align-self: start;
+  }
+
+  .cola h2 {
+    grid-area: titulo;
+    font-size: 1.2rem;
+  }
+
+  .cola ol {
+    grid-area: orden;
+    min-width: 0;
+  }
+
+  .hayCola .revisa {
+    grid-area: carta;
+    --casilla: 30px;
+    max-width: 100%;
+    border-spacing: 2px;
+  }
+
+  .decidir {
+    grid-area: decidir;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .decidir button:first-of-type,
+  .decidir button {
+    flex: none;
+    min-width: 0;
+    padding: 6px 8px;
+  }
+}

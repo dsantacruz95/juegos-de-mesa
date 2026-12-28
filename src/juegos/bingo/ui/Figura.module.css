@@ -1,0 +1,127 @@
+.figuras {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.figuras legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rejilla label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 6px 1px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--fondo);
+  font-size: clamp(0.66rem, 3.2vw, 0.8rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+
+.rejilla label.otra {
+  grid-column: span 3;
+}
+
+.rejilla input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.rejilla label:has(:checked) {
+  border-color: var(--neon-magenta);
+  background: rgb(255 59 212 / 18%);
+  box-shadow: 0 0 12px rgb(255 59 212 / 45%);
+}
+
+.rejilla label:has(:checked)::after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  color: #fff;
+}
+
+.rejilla label:has(:focus-visible) {
+  outline: 3px solid var(--neon-ambar);
+  outline-offset: 2px;
+}
+
+.mini {
+  display: grid;
+  grid-template-columns: repeat(5, 8px);
+  grid-auto-rows: 8px;
+  gap: 2px;
+}
+
+.mini i {
+  border-radius: 2px;
+  background: #2b2560;
+}
+
+.mini i[data-pedida] {
+  background: var(--neon-lima);
+}
+
+.mini i[data-centro] {
+  background: var(--neon-ambar);
+}
+
+.dibujo {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.dibujo p {
+  margin: 0 0 8px;
+  justify-content: center;
+}
+
+.dibujo > div {
+  display: grid;
+  grid-template-columns: repeat(5, 48px);
+  grid-auto-rows: 48px;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.dibujo button {
+  min-height: 0;
+  padding: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.dibujo button[aria-pressed='true'] {
+  background: var(--neon-lima);
+  border-color: var(--neon-lima);
+  color: var(--fondo);
+}
+
+.dibujo > div span {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio);
+  background: var(--neon-ambar);
+  color: var(--fondo);
+  font-size: 1.3rem;
+}

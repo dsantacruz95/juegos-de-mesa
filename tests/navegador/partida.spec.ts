@@ -50,6 +50,13 @@ test('dos personas juegan una partida completa y empiezan otra', async ({ person
 
   await expect(beto.getByRole('heading', { name: '¡Ana gana la partida!' })).toBeVisible();
   await expect(beto.getByText('3 puntos', { exact: true })).toBeVisible();
+  // La capa del ganador sale en los dos; a una se la cierra y la otra se va sola.
+  const capa = (p: Page) => p.getByRole('dialog', { name: /^(¡Ganaste!|Gana)/ });
+  await expect(capa(ana)).toContainText('¡Ganaste!');
+  await expect(capa(beto)).toContainText('Ana');
+  await capa(beto).getByRole('button', { name: 'Cerrar' }).click();
+  await expect(capa(beto)).toHaveCount(0);
+  await expect(capa(ana)).toHaveCount(0);
   const { violations } = await new AxeBuilder({ page: beto }).analyze();
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   await boton(ana, 'Cerrar sala').click();

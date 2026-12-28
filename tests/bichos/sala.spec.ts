@@ -51,6 +51,10 @@ test('tablero y tres celulares: partida completa y otra más', async ({ persona 
 
   await jugarHastaElFinal(tablero, celulares);
   for (const p of celulares) await expect(titulo(p, /^¡(Gana|Ganaste)/)).toBeVisible();
+  // La capa del ganador sale también en el tablero, que no tiene quién la cierre: se va sola.
+  const capa = tablero.getByRole('dialog', { name: /^Gana/ });
+  await expect(capa).toBeVisible();
+  await expect(capa).toHaveCount(0);
 
   await boton(tablero, 'Jugar otra partida').click();
   for (const p of celulares) await expect(p.locator('[data-carta]')).toHaveCount(3);
@@ -241,10 +245,10 @@ test('un código del otro juego lleva a su página, una sola vez', async ({ pers
   await expect(mia).toHaveURL(/\/zas\/#sala=/);
   await expect(mia.getByRole('heading', { name: 'Jugadores (2/8)' })).toBeVisible();
 
-  // Quien ya vino de la otra página no rebota: se le avisa.
+  // Quien ya pasó por las demás páginas no rebota: se le avisa.
   for (const [ruta, codigo] of [
-    [`bichos/#sala=${zas}&de=zas`, zas],
-    [`zas/#sala=${bichos}&de=bichos`, bichos],
+    [`bichos/#sala=${zas}&de=zas,bingo`, zas],
+    [`zas/#sala=${bichos}&de=bichos,bingo`, bichos],
   ] as const) {
     const p = await persona();
     await p.goto(ruta);

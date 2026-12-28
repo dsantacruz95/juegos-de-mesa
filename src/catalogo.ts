@@ -1,3 +1,4 @@
+import { MAX_JUGADORES as CUPO_BINGO } from './juegos/bingo/motor/constantes';
 import { MAX_JUGADORES as CUPO_BICHOS } from './juegos/bichos/motor/constantes';
 import { MAX_JUGADORES as CUPO_ZAS } from './juegos/zas/motor/constantes';
 import type { IdJuego } from './ui/enlace';
@@ -48,6 +49,20 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
       'M23 26a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM41 26a8 8 0 1 0 0 16 8 8 0 0 0 0-16z' +
       'M25 31a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM39 31a4 4 0 1 1 0 8 4 4 0 0 1 0-8z' +
       'M22 47Q32 59 42 47Q32 52 22 47Z',
+  },
+  {
+    id: 'bingo',
+    nombre: 'BINGO',
+    resumen: 'Uno canta las bolillas y los demás marcan su cartilla. Completa la figura y grita ¡BINGO!',
+    ruta: './bingo/',
+    jugadores: `2 a ${CUPO_BINGO} jugadores`,
+    cupo: CUPO_BINGO,
+    familia: 1,
+    // Bolilla; luego la B.
+    emblema:
+      'M32 3a29 29 0 1 1 0 58 29 29 0 0 1 0-58zM32 13a19 19 0 1 0 0 38 19 19 0 0 0 0-38z' +
+      'M23 19H34a7 7 0 0 1 4.6 12.3A7.3 7.3 0 0 1 35 45H23zM29.5 24.5V29.5H33a2.5 2.5 0 0 0 0-5z' +
+      'M29.5 34.5V39.5H34a2.5 2.5 0 0 0 0-5z',
   },
   {
     id: 'impostor',

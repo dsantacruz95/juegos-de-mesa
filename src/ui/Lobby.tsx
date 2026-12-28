@@ -65,7 +65,7 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
   };
 
   return (
-    <main className={estilos.pagina}>
+    <main className={estilos.pagina} data-juego={juego}>
       <div className={estilos.arriba}>
         {antes}
         <MenuCuenta />
@@ -124,7 +124,7 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
             const llena = sala.jugadores >= cupo;
             const estado = llena ? 'Llena' : sala.fase === 'esperando' ? 'Esperando' : 'Jugando';
             return (
-              <li key={sala.codigo} className={`${estilos.fila} ${llena ? estilos.llena : estilos[sala.fase]}`}>
+              <li key={sala.codigo} data-juego={sala.juego} className={`${estilos.fila} ${llena ? estilos.llena : estilos[sala.fase]}`}>
                 <button type="button" className={estilos.sala} disabled={llena} onClick={() => entrar(sala)}>
                   <span className={estilos.nombre}>{sala.titulo}</span>
                   <span className={estilos.datos}>

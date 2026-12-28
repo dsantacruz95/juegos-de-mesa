@@ -241,15 +241,16 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     // Quien llega a su propia sala la retoma al instante. Si ya estaba dentro, puede ser un corte breve del otro
     // equipo de su cuenta: espera como los demás.
     const retoma = mia && !this.actual.estado;
+    // Los demás, en su turno y solo si el juego lo permite: en la sala de espera nadie releva. Antes de la
+    // gracia las reglas no dejan tomar el mando, así que tampoco se pregunta.
+    const falta = retoma ? 0 : GRACIA_MS + (relevo === 'solo' ? this.puesto() * ENTRE_CANDIDATOS_MS : 0) - pausadaHace;
     this.cambiar({
       situacion: 'reconectando',
       ausenteDesde: Date.now() - pausadaHace,
-      puedeDirigir: puede && !retoma && relevo === 'pide',
+      puedeDirigir: puede && !retoma && relevo === 'pide' && falta <= 0,
     });
-    // Los demás, en su turno y solo si el juego lo permite: en la sala de espera nadie releva.
-    if (puede && (retoma || relevo === 'solo')) {
-      const falta = retoma ? 0 : GRACIA_MS + this.puesto() * ENTRE_CANDIDATOS_MS - pausadaHace;
-      if (falta <= 0 && this.puedeIntentar()) return void this.dirigir();
+    if (puede && (retoma || relevo !== null)) {
+      if (falta <= 0 && (retoma || relevo === 'solo') && this.puedeIntentar()) return void this.dirigir();
       if (falta > 0 && falta < ENTRE_INTENTOS_MS) return void (this.espera = setTimeout(() => this.conectar(), falta));
     }
     if (pausadaHace >= ESPERA_MS) this.terminar({ fin: 'sin_respuesta' });
