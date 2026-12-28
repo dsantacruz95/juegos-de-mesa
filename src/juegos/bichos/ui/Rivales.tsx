@@ -28,7 +28,7 @@ export function Rivales({ mesa }: { mesa: MesaBichos }) {
             const fuera = !estado.jugadores.find((j) => j.id === puesto.id)?.conectado;
             const cuerpo = puesto.cuerpo.map(nombreDePila).join('; ') || 'sin órganos';
             return (
-              <li key={puesto.id}>
+              <li key={puesto.id} data-ancla={`cuerpo:${puesto.id}`}>
                 <button
                   type="button"
                   className={[estilos.rival, juega && estilos.enTurno].filter(Boolean).join(' ')}
@@ -37,13 +37,17 @@ export function Rivales({ mesa }: { mesa: MesaBichos }) {
                   <span className={estilos.quien}>
                     {juega && <span aria-hidden="true">▶</span>}
                     <span className={estilos.apodo}>{apodo}</span>
-                    <span className={estilos.dato}>{fuera ? 'sin señal' : `${puesto.cartas} c.`}</span>
+                    <span className={estilos.dato} data-ancla={`mano:${puesto.id}`}>
+                      {fuera ? 'sin señal' : `${puesto.cartas} c.`}
+                    </span>
                   </span>
                   <span className={estilos.minis}>
                     {puesto.cuerpo.map((pila) => (
-                      <Afectado key={pila[0]} organo={pila[0]!} mini>
-                        <Organo pila={pila} mini />
-                      </Afectado>
+                      <span key={pila[0]} data-ancla={`organo:${pila[0]}`}>
+                        <Afectado organo={pila[0]!} mini>
+                          <Organo pila={pila} mini />
+                        </Afectado>
+                      </span>
                     ))}
                     {puesto.cuerpo.length === 0 && <span className={estilos.dato}>sin órganos</span>}
                   </span>
@@ -57,10 +61,10 @@ export function Rivales({ mesa }: { mesa: MesaBichos }) {
             );
           })}
         <li className={estilos.mazo}>
-          <span>
+          <span data-ancla="mazo">
             Mazo <b>{p.mazo}</b>
           </span>
-          <span>
+          <span data-ancla="descarte">
             Descarte <b>{total}</b>{' '}
             {arriba !== null && cartaDe(arriba).tipo !== 'tratamiento' && (
               <Simbolo color={colorDe(arriba)} nombre={`arriba: ${nombreDeCarta(cartaDe(arriba))}`} />

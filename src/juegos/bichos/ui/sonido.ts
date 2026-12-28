@@ -51,6 +51,17 @@ export function jugada(s: Suceso): void {
   }
 }
 
+/** La carta que sale volando. */
+export function soplo(): void {
+  nota('sine', 300, 1100, 0.22, 0.12);
+}
+
+/** La carta que cae donde iba. */
+export function caer(): void {
+  golpe(0.09, 0.35);
+  nota('sine', 170, 60, 0.18, 0.5);
+}
+
 export function miTurno(): void {
   [587, 880].forEach((hz, i) => nota('triangle', hz, hz, 0.2, 0.55, i * 0.13));
   vibrar(80);

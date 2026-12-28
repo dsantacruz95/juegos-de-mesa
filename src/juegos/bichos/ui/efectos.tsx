@@ -1,11 +1,25 @@
 // Animaciones y sonidos que disparan los sucesos nuevos. Al entrar o reconectar no se repite nada.
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { TRATAMIENTOS } from '../arte/nombres';
 import type { CartaId, Suceso } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
 import estilos from './efectos.module.css';
 import * as sonido from './sonido';
 import { apodoDe } from './textos';
+
+/** La misma pantalla ancha de la mesa de PC: en ella todo se ve y se oye. */
+export const ANCHA = '(min-width: 900px) and (min-height: 560px)';
+
+export function useMedia(consulta: string): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      const lista = matchMedia(consulta);
+      lista.addEventListener('change', avisar);
+      return () => lista.removeEventListener('change', avisar);
+    },
+    () => matchMedia(consulta).matches,
+  );
+}
 
 /** Lo que dura a la vista el nombre de quien lo hizo. */
 const DURA_MS = 2_500;
@@ -27,6 +41,8 @@ interface Efectos {
 const NINGUNO: Efectos = { organos: new Map(), puestos: new Map(), tratamiento: null, victoria: false };
 
 export const ContextoEfectos = createContext(NINGUNO);
+/** Quién mira esta pantalla, para que la mano diga de quién es. */
+export const ContextoYo = createContext<string | null>(null);
 export const useEfectosActivos = () => useContext(ContextoEfectos);
 
 function efectosDe(nuevos: Suceso[], estado: VistaBichos): Efectos {
@@ -91,7 +107,7 @@ export function useEfectos(estado: VistaBichos, yo: string | null): Efectos {
   const visto = useRef(ultimo);
   const turno = estado.partida?.turno ?? null;
   const turnoVisto = useRef(turno?.id);
-  /** La pantalla que mira la mesa suena con cada jugada; el celular, solo con lo suyo. */
+  /** El celular de quien juega suena solo con lo suyo; las pantallas anchas, con cada jugada. */
   const juego = estado.mano !== null && !!estado.partida?.puestos.some((p) => p.id === yo);
 
   useLayoutEffect(() => {
@@ -102,9 +118,9 @@ export function useEfectos(estado: VistaBichos, yo: string | null): Efectos {
 
     const gana = nuevos.find((s) => s.tipo === 'gana');
     if (gana) sonido.victoria();
-    else if (juego) {
-      if (nuevos.some((s) => meAfecta(s, yo!))) sonido.teAfecta();
-    } else {
+    else {
+      if (juego && nuevos.some((s) => meAfecta(s, yo!))) sonido.teAfecta();
+      else if (juego && !matchMedia(ANCHA).matches) return;
       const jugada = nuevos.findLast((s) => s.tipo !== 'volteo' && s.tipo !== 'empieza');
       if (jugada) sonido.jugada(jugada);
     }

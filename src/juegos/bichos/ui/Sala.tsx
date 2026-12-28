@@ -7,14 +7,16 @@ import type { Avisos, MesaDeSala } from '../../../ui/mesa';
 import { Definiciones } from '../arte/Definiciones';
 import type { CartaId, MotivoLocal, MotivoNegado, Objetivo } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
-import { ContextoEfectos, useEfectos } from './efectos';
+import { ContextoEfectos, ContextoYo, useEfectos } from './efectos';
 import estilos from './Espera.module.css';
 import { Final } from './Final';
+import { Fondo } from './Fondo';
 import { Partida } from './Partida';
 import { QrPlegado } from './Qr';
 import * as sonido from './sonido';
 import { Sentarme, Tablero } from './Tablero';
 import { apodoDe, BICHOS, nombreDeTiempo } from './textos';
+import { Vuelos } from './Vuelos';
 
 export interface MesaBichos extends MesaDeSala<VistaBichos, MotivoNegado | MotivoLocal> {
   jugar(turnoId: number, carta: CartaId, objetivo?: Objetivo): void;
@@ -39,8 +41,12 @@ export function Sala(props: Props) {
     // Los navegadores no dejan sonar nada antes del primer toque.
     <div style={{ display: 'contents' }} onPointerDown={sonido.activar} onKeyDown={sonido.activar}>
       <Definiciones />
+      <Fondo sucesos={estado.sucesos} />
       <ContextoEfectos value={efectos}>
-        <Pantalla {...props} />
+        <ContextoYo value={yo}>
+          <Pantalla {...props} />
+        </ContextoYo>
+        <Vuelos estado={estado} yo={yo} />
         <Ganador
           fin={gana?.id ?? null}
           nombres={gana?.ganadores.map((id) => apodoDe(estado, id)) ?? []}

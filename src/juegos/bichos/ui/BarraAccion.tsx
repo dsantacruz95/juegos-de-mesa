@@ -6,7 +6,15 @@ import { apodoDe, porQueNo, queHace, vaAPasar } from './textos';
 import type { Eleccion } from './useSeleccion';
 
 /** Abajo, siempre en el mismo sitio: qué pasa y el botón para hacerlo. */
-export function BarraAccion({ mesa, eleccion, error }: { mesa: MesaBichos; eleccion: Eleccion; error: string }) {
+interface Props {
+  mesa: MesaBichos;
+  eleccion: Eleccion;
+  error: string;
+  /** Lo que dice el botón mientras falta el objetivo: en la mesa de PC no siempre está arriba. */
+  falta?: string;
+}
+
+export function BarraAccion({ mesa, eleccion, error, falta = 'Elige arriba' }: Props) {
   const { estado, yo } = mesa;
   const { seleccion, opciones, objetivo, listo, miTurno, enviando } = eleccion;
   const turno = estado.partida!.turno;
@@ -47,7 +55,7 @@ export function BarraAccion({ mesa, eleccion, error }: { mesa: MesaBichos; elecc
         )}
         {miTurno && !sinJugada && (
           <button type="button" className="principal" data-confirmar disabled={!listo} onClick={eleccion.confirmar}>
-            {listo ? 'Confirmar' : 'Elige arriba'}
+            {listo ? 'Confirmar' : falta}
           </button>
         )}
       </>

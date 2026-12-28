@@ -155,3 +155,351 @@
   height: var(--ancho, 24px);
   flex: none;
 }
+
+/* Las capas del órgano puesto, una sobre otra. */
+.capas {
+  position: relative;
+  display: block;
+}
+
+.anillos {
+  display: block;
+}
+
+.capa {
+  position: absolute;
+  inset: 0;
+}
+
+.orbita {
+  display: none;
+}
+
+/*
+ * Los ojos viven dentro de los símbolos y heredan estas variables. En los órganos las cambia `Fondo` de vez
+ * en cuando: una animación continua ahí dentro obliga a redibujar todo en cada cuadro.
+ */
+.ojo,
+.pupila {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ojo {
+  transform: scaleY(var(--ojo, 1));
+  animation: var(--parpadeo, none);
+}
+
+.pupila {
+  transform: translate(var(--pupila, 0%), 0);
+  animation: var(--mirada, none);
+}
+
+:global(:root[data-oculta]) {
+  --pausa: paused;
+}
+
+:global([data-gesto='parpadea']) {
+  --ojo: 0.08;
+}
+
+:global([data-gesto='izquierda']) {
+  --pupila: -22%;
+}
+
+:global([data-gesto='derecha']) {
+  --pupila: 22%;
+}
+
+/* --- Personajes vivos: solo pantallas anchas y con movimiento. --- */
+@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .vida,
+  .salta,
+  .anillos,
+  .inmunizado.organo::after {
+    animation-delay: var(--fase, 0s);
+    animation-iteration-count: infinite;
+    animation-play-state: var(--pausa, running);
+  }
+
+  .vida {
+    transform-origin: 50% 70%;
+    animation-timing-function: ease-in-out;
+  }
+
+  .rojo.organo .vida {
+    animation-name: latido;
+    animation-duration: 1.5s;
+  }
+
+  .verde.organo .vida {
+    animation-name: meneo;
+    animation-duration: 2.8s;
+  }
+
+  .azul.organo .vida {
+    animation-name: palpito;
+    animation-duration: 2.2s;
+  }
+
+  .amarillo.organo .vida {
+    transform-origin: 50% 46%;
+    animation-name: balanceo;
+    animation-duration: 3.4s;
+  }
+
+  .multi.organo .vida {
+    transform-origin: 50% 90%;
+    animation-name: mecerse;
+    animation-duration: 4s;
+  }
+
+  .infectado.organo .vida {
+    animation-name: tiritar;
+    animation-duration: 1.3s;
+    animation-timing-function: linear;
+  }
+
+  .salta {
+    transform-origin: 72% 76%;
+    animation-name: saltar;
+    animation-duration: 1.8s;
+  }
+
+  .vacunado .anillos,
+  .inmunizado .anillos {
+    transform-origin: 50% 45.7%;
+    animation-name: girar;
+    animation-duration: 5s;
+    animation-timing-function: linear;
+    will-change: transform;
+  }
+
+  .orbita {
+    display: inline;
+  }
+
+  .inmunizado.organo {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .inmunizado.organo::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: 0;
+    width: 34%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent);
+    opacity: 0;
+    animation-name: cruzar;
+    animation-duration: 3.6s;
+  }
+}
+
+/* En la mano, el dibujo despierta al pasar el puntero. */
+@media (hover: hover) and (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  :global(button):is(:hover, :focus-visible) .cara {
+    --parpadeo: bx-parpadear 2.4s infinite;
+    --mirada: bx-mirar 2.8s ease-in-out infinite;
+    --fase: 0s;
+  }
+
+  :global(button):is(:hover, :focus-visible) .cara .arte {
+    animation: despertar 1.1s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+    animation-play-state: var(--pausa, running);
+  }
+}
+
+@keyframes :global(bx-parpadear) {
+  0%,
+  91%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  94% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes :global(bx-mirar) {
+  0%,
+  18%,
+  50%,
+  68%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  24%,
+  44% {
+    transform: translate(-22%, 4%);
+  }
+
+  74%,
+  92% {
+    transform: translate(22%, -4%);
+  }
+}
+
+/* Late doble, como un corazón. */
+@keyframes latido {
+  0%,
+  42%,
+  100% {
+    transform: scale(1);
+  }
+
+  10% {
+    transform: scale(1.13);
+  }
+
+  20% {
+    transform: scale(0.98);
+  }
+
+  30% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes meneo {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  25% {
+    transform: rotate(-7deg) scale(1.06, 0.94);
+  }
+
+  50% {
+    transform: scale(0.96, 1.05);
+  }
+
+  75% {
+    transform: rotate(7deg) scale(1.06, 0.94);
+  }
+}
+
+@keyframes palpito {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  45% {
+    transform: scale(1.08, 1.05);
+  }
+
+  55% {
+    transform: scale(1.05, 1.08);
+  }
+}
+
+@keyframes balanceo {
+  0%,
+  100% {
+    transform: rotate(-11deg);
+  }
+
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+@keyframes mecerse {
+  0%,
+  100% {
+    transform: rotate(-6deg) translateX(-3%);
+  }
+
+  50% {
+    transform: rotate(6deg) translate(3%, -2%);
+  }
+}
+
+/* Escalofrío a ratos, no un temblor continuo. */
+@keyframes tiritar {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+
+  5%,
+  15%,
+  25%,
+  35% {
+    transform: translateX(-3%) rotate(-2deg);
+  }
+
+  10%,
+  20%,
+  30%,
+  40% {
+    transform: translateX(3%) rotate(2deg);
+  }
+}
+
+@keyframes saltar {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+
+  62% {
+    transform: scale(1.15, 0.82);
+  }
+
+  74% {
+    transform: translateY(-13%) scale(0.92, 1.12) rotate(-9deg);
+  }
+
+  86% {
+    transform: scale(1.12, 0.86);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cruzar {
+  0%,
+  65% {
+    opacity: 1;
+    transform: translateX(-140%) skewX(-18deg);
+  }
+
+  88%,
+  100% {
+    opacity: 1;
+    transform: translateX(330%) skewX(-18deg);
+  }
+}
+
+@keyframes despertar {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  30% {
+    transform: scale(1.12, 0.94);
+  }
+
+  55% {
+    transform: translateY(-5%) scale(0.95, 1.08) rotate(-3deg);
+  }
+
+  80% {
+    transform: scale(1.04) rotate(2deg);
+  }
+}

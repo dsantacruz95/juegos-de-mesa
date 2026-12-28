@@ -2,6 +2,7 @@
 // Solo lo sirve Vite en desarrollo; no entra en lo publicado.
 // Parámetros: mano=29,16,60 · turno=j0 · jugadores=6 · anchos · vacios · sinlimite · pasado=55000
 // vista=tablero|mira|tarde (sin ella, quien juega) · final=j1 (gana j1) · salio (el ganador ya no está) · cerrada · casi (me falta un órgano para ganar)
+// cinco: tengo cinco órganos (usar con 5 jugadores o menos)
 // lento: la respuesta llega después, como por la red
 import { useCallback, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -48,7 +49,8 @@ function preparar(): EstadoBichos {
   const usar = (cartas: number[]) => cartas.map((c) => (usadas.add(c), c as CartaId));
   p.puestos.forEach((puesto, i) => {
     const casi = q.has('casi') && i === 0;
-    puesto.cuerpo = q.has('vacios') ? [] : (casi ? [[0], [10], [18], [5, 25]] : CUERPOS[i]!).map(usar);
+    const propio = q.has('cinco') && i === 0 ? [[0], [5, 25], [15, 37], [10], [20]] : casi ? [[0], [10], [18], [5, 25]] : CUERPOS[i]!;
+    puesto.cuerpo = q.has('vacios') ? [] : propio.map(usar);
     const mano = i === 0 ? (q.get('mano')?.split(',').map(Number) ?? MANOS[0]!) : MANOS[i]!;
     e.privado.manos[puesto.id] = usar(mano) as number[] as Oculta[];
   });

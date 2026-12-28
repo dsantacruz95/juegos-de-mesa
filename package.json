@@ -20,7 +20,9 @@
     "test:bingo-escena": "playwright test -c tests/bingo/playwright.config.ts",
     "test:bingo-banco": "playwright test -c tests/bingo/banco.config.ts",
     "test:bingo-salas": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bingo/salas.config.ts\"",
-    "test:bichos": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bichos/playwright.config.ts\"",
+    "test:bichos": "npm run test:bichos-pantallas && npm run test:bichos-salas",
+    "test:bichos-pantallas": "playwright test -c tests/bichos/playwright.config.ts --project=banco --project=pc",
+    "test:bichos-salas": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/bichos/playwright.config.ts --project=salas\"",
     "test:navegador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test\""
   },
   "dependencies": {

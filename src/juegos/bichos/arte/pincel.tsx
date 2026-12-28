@@ -1,6 +1,7 @@
 // Piezas comunes de los dibujos. Todos se dibujan en un lienzo de 100 × 100.
 import type { ReactNode } from 'react';
 import type { Color } from '../motor/cartas';
+import estilos from './arte.module.css';
 
 export const TINTA = '#0b0718';
 
@@ -44,12 +45,14 @@ export function Brillo({ d, grosor = 3.5 }: { d: string; grosor?: number }) {
 /** Ojo con brillo. `dx` y `dy` dicen hacia dónde mira. */
 export function Ojo({ x, y, r, p = r * 0.55, dx = 0, dy = 0 }: { x: number; y: number; r: number; p?: number; dx?: number; dy?: number }) {
   return (
-    <>
+    <g className={estilos.ojo}>
       <circle cx={x} cy={y} r={r} fill="#fff" stroke={TINTA} strokeWidth={1.8} />
-      <circle cx={x + dx} cy={y + dy} r={p} fill={TINTA} />
-      <circle cx={x + dx + p * 0.35} cy={y + dy - p * 0.4} r={p * 0.38} fill="#fff" />
-      <circle cx={x + dx - p * 0.4} cy={y + dy + p * 0.4} r={p * 0.18} fill="#fff" />
-    </>
+      <g className={estilos.pupila}>
+        <circle cx={x + dx} cy={y + dy} r={p} fill={TINTA} />
+        <circle cx={x + dx + p * 0.35} cy={y + dy - p * 0.4} r={p * 0.38} fill="#fff" />
+        <circle cx={x + dx - p * 0.4} cy={y + dy + p * 0.4} r={p * 0.18} fill="#fff" />
+      </g>
+    </g>
   );
 }
 

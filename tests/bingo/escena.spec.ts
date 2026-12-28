@@ -204,6 +204,8 @@ test('sin WebGL: todo en 2D', async ({ page }) => {
 });
 
 test('entrar y salir varias veces no deja nada en memoria', async ({ page }) => {
+  // Monta el bombo siete veces, y en GitHub lo dibuja el procesador.
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     const ventana = window as Ventana;
     ventana.contextos = [];

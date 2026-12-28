@@ -1,0 +1,930 @@
+/* La mesa de PC: barra, rivales (lo que sobre de alto), centro y lo mío. Nada se desplaza. */
+.mesaPC {
+  --carta: clamp(130px, min(13vw, 21.4vh), 200px);
+  --hueco: clamp(6px, 1.2vh, 14px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hueco);
+  width: 100%;
+  max-width: 125rem;
+  height: 100dvh;
+  padding: var(--hueco) 12px;
+  overflow: hidden;
+}
+
+.barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: var(--toque);
+}
+
+.marca {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+}
+
+.marca b {
+  color: var(--neon-magenta);
+  font-size: 1.25rem;
+  text-shadow: var(--halo-magenta);
+}
+
+.barra h1 {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 4px 30px;
+  text-align: center;
+  font-size: clamp(1.5rem, 4.4vh, 3rem);
+}
+
+.miTurno .barra h1 {
+  color: var(--neon-lima);
+  text-shadow: 0 0 8px var(--neon-lima), 0 0 26px rgb(182 255 59 / 55%);
+}
+
+.mandos {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+}
+
+.alertas > :global(.alerta) {
+  margin: 0;
+  padding: 4px 10px;
+  text-align: center;
+}
+
+/* Rivales */
+.rivales {
+  flex: 1 1 0;
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 0.8vw, 14px);
+  min-height: 0;
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+}
+
+.rival {
+  --r: 20px;
+  position: relative;
+  container: panel / size;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max(62rem, 56vw);
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 45%, transparent);
+  border-radius: 18px;
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--jugador) 22%, transparent), transparent 75%),
+    linear-gradient(170deg, rgb(33 27 72 / 88%), rgb(13 10 32 / 88%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 10%),
+    0 8px 22px rgb(0 0 0 / 45%);
+}
+
+/* El panel es el contenedor: su interior se acomoda según el alto que le toque. */
+.rival::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--neon-lima);
+  border-radius: 19px;
+  box-shadow:
+    0 0 22px rgb(182 255 59 / 60%),
+    inset 0 0 18px rgb(182 255 59 / 30%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.enTurno::before {
+  opacity: 1;
+  animation: respirar 2.4s ease-in-out infinite;
+}
+
+@keyframes respirar {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.encendido {
+  border: 2px solid var(--neon-cian);
+  box-shadow: 0 0 18px rgb(34 230 255 / 55%);
+}
+
+.foto {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(34px, 11cqh, 68px);
+  aspect-ratio: 1;
+  border: 2px solid var(--jugador);
+  border-radius: 50%;
+  background: var(--fondo);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--jugador) 60%, transparent);
+  object-fit: cover;
+  font-size: clamp(1rem, 5cqh, 2rem);
+  font-weight: 800;
+}
+
+.rival > button.nombre {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  left: calc(clamp(34px, 11cqh, 68px) + 14px);
+  display: flex;
+  align-items: center;
+  height: var(--toque);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: clamp(0.95rem, 5.5cqh, 1.7rem);
+  font-weight: 800;
+  text-align: left;
+}
+
+.nombre > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.suMano {
+  position: absolute;
+  top: 40px;
+  right: 6px;
+  left: calc(clamp(34px, 11cqh, 68px) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.abanico {
+  display: flex;
+  min-width: var(--r);
+  min-height: calc(var(--r) * 1.24);
+  padding-right: calc(var(--r) * 0.3);
+}
+
+.abanico > * {
+  --ancho: var(--r);
+  margin-right: calc(var(--r) * -0.3);
+  transform-origin: 50% 120%;
+}
+
+.abanico > :nth-child(1) {
+  transform: rotate(-9deg);
+}
+
+.abanico > :nth-child(3) {
+  transform: rotate(9deg);
+}
+
+.zona {
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rival > .zona {
+  position: absolute;
+  inset: 72px 6px 6px;
+}
+
+/* Con alto de sobra, la mano del rival se ve grande sobre sus órganos. */
+@container panel (min-height: 330px) {
+  .rival > .foto,
+  .rival > button.nombre,
+  .rival > .suMano,
+  .rival > .zona {
+    --r: clamp(34px, 12cqh, 84px);
+  }
+
+  .rival > .suMano {
+    top: calc(clamp(34px, 11cqh, 68px) + 20px);
+    right: 8px;
+    left: 8px;
+    justify-content: center;
+    gap: 16px;
+    height: calc(var(--r) * 1.24);
+    font-size: 1rem;
+  }
+
+  .rival > button.nombre {
+    top: 8px;
+    height: clamp(34px, 11cqh, 68px);
+    font-size: clamp(1rem, 4cqh, 1.6rem);
+    line-height: 1.1;
+  }
+
+  /* Con alto, un apodo largo usa dos líneas antes que cortarse. */
+  .rival > button.nombre > span:first-child {
+    display: -webkit-box;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .rival > .zona {
+    top: calc(clamp(34px, 11cqh, 68px) + var(--r) * 1.24 + 32px);
+  }
+}
+
+/* Un solo rival en un panel ancho: él a un lado, grande, y su cuerpo al otro. */
+@container panel (min-height: 330px) and (min-aspect-ratio: 5 / 4) {
+  .rival > .foto,
+  .rival > button.nombre,
+  .rival > .suMano,
+  .rival > .zona {
+    --r: clamp(60px, min(18cqh, 9cqw), 130px);
+    --cara: clamp(64px, 22cqh, 150px);
+  }
+
+  .rival > .foto {
+    top: 10cqh;
+    left: calc(20cqw - var(--cara) / 2);
+    width: var(--cara);
+    font-size: calc(var(--cara) * 0.45);
+  }
+
+  .rival > button.nombre {
+    top: calc(10cqh + var(--cara) + 8px);
+    right: auto;
+    left: 8px;
+    justify-content: center;
+    width: calc(40cqw - 16px);
+    height: clamp(44px, 11cqh, 80px);
+    font-size: clamp(1.3rem, 4.6cqh, 2.2rem);
+    text-align: center;
+  }
+
+  .rival > .suMano {
+    top: calc(10cqh + var(--cara) + clamp(44px, 11cqh, 80px) + 24px);
+    right: auto;
+    left: 8px;
+    flex-direction: column;
+    width: calc(40cqw - 16px);
+    height: auto;
+  }
+
+  .rival > .zona {
+    inset: 14px 14px 14px 40cqw;
+  }
+}
+
+/* Ancho pero bajo (un solo rival en una pantalla corriente): también de lado, con la mano a la vista. */
+@container panel (max-height: 329px) and (min-width: 700px) {
+  .rival > .foto,
+  .rival > button.nombre,
+  .rival > .suMano,
+  .rival > .zona {
+    --r: clamp(30px, 17cqh, 52px);
+  }
+
+  .rival > .foto {
+    top: 14cqh;
+    left: 16px;
+    width: clamp(44px, 24cqh, 72px);
+    font-size: clamp(1.3rem, 11cqh, 2rem);
+  }
+
+  .rival > button.nombre {
+    top: calc(14cqh + clamp(44px, 24cqh, 72px) / 2 - 22px);
+    right: auto;
+    left: calc(clamp(44px, 24cqh, 72px) + 18px);
+    width: calc(28cqw - clamp(44px, 24cqh, 72px) - 24px);
+    font-size: clamp(1.1rem, 9cqh, 1.8rem);
+  }
+
+  .rival > .suMano {
+    top: auto;
+    right: auto;
+    bottom: 14px;
+    left: 8px;
+    justify-content: center;
+    width: calc(28cqw - 16px);
+    height: calc(var(--r) * 1.24);
+    font-size: 0.95rem;
+  }
+
+  .rival > .zona {
+    inset: 8px 8px 8px 28cqw;
+  }
+}
+
+/* Cuerpos: el órgano crece hasta llenar el sitio, en dos filas o en una según la forma. */
+.organos {
+  --cols: 2;
+  --filas: 2;
+  --g: clamp(4px, 1.4cqmin, 14px);
+  --rotulo: clamp(0.7rem, 6cqmin, 1.15rem);
+  --ancho: clamp(
+    52px,
+    min(
+      (100cqw - (var(--cols) - 1) * var(--g)) / var(--cols),
+      ((100cqh - (var(--filas) - 1) * var(--g)) / var(--filas) - var(--rotulo) * 1.3) * 0.857
+    ),
+    196px
+  );
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--ancho));
+  align-content: center;
+  justify-content: center;
+  gap: var(--g);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.organos[data-n='5'] {
+  --cols: 3;
+}
+
+@container (min-aspect-ratio: 9 / 4) {
+  .organos {
+    --cols: 4;
+    --filas: 1;
+  }
+
+  .organos[data-n='5'] {
+    --cols: 5;
+  }
+}
+
+.organos li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 50%));
+}
+
+.sitio,
+.organos button.objetivo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.estado {
+  font-size: var(--rotulo);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--texto-suave);
+}
+
+.hueco span {
+  width: 100%;
+  height: calc(var(--ancho) * 7 / 6);
+  border: 2px dashed var(--borde);
+  border-radius: 12px;
+  /* Una cruz de botiquín, tenue: ahí falta un órgano. */
+  background:
+    linear-gradient(rgb(185 180 218 / 14%) 0 0) center / 34% 9% no-repeat,
+    linear-gradient(rgb(185 180 218 / 14%) 0 0) center / 10.5% 29% no-repeat;
+}
+
+/* Adonde van los bichos del Estornudo. */
+.organos li.destino .sitio {
+  border-radius: 12px;
+  box-shadow: 0 0 18px var(--neon-cian), 0 0 0 3px var(--neon-cian);
+}
+
+li.apagado,
+section.apagado {
+  opacity: 0.28;
+}
+
+.organos button.objetivo {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  transition: transform 150ms;
+}
+
+.organos button.objetivo::after {
+  content: '';
+  position: absolute;
+  inset: -3px -3px 0;
+  border: 2px solid var(--neon-cian);
+  border-radius: 13px;
+  box-shadow:
+    0 0 16px var(--neon-cian),
+    inset 0 0 12px rgb(34 230 255 / 50%);
+  animation: respirar 1.4s ease-in-out infinite;
+}
+
+.organos button.objetivo:hover,
+.organos button.objetivo:focus-visible {
+  transform: scale(1.06);
+}
+
+.organos button.objetivo[aria-pressed='true']::after {
+  border: 4px solid var(--neon-ambar);
+  box-shadow: 0 0 20px var(--neon-ambar);
+  animation: none;
+}
+
+.mesaPC button.entero {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(34 230 255 / 6%);
+}
+
+.mesaPC button.entero[aria-pressed='true'] {
+  border: 4px solid var(--neon-ambar);
+  background: rgb(255 201 59 / 12%);
+}
+
+.cuerpo > .falta {
+  top: -13px;
+}
+
+.falta {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  z-index: 1;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--neon-ambar);
+  box-shadow: 0 0 12px var(--neon-ambar);
+  color: var(--fondo);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Centro: la placa de laboratorio. */
+.centro {
+  --naipe: clamp(58px, min(8vw, 11.6vh), 158px);
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2.4vw, 40px);
+  width: min(100%, 92rem);
+  margin: 0 auto;
+  padding: 6px clamp(16px, 2vw, 36px);
+  border: 1.5px solid rgb(34 230 255 / 40%);
+  border-radius: 999px;
+  background:
+    radial-gradient(50% 120% at 50% 50%, rgb(34 230 255 / 20%), transparent 70%),
+    radial-gradient(circle, rgb(185 180 218 / 16%) 1px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #1c1747, #0e0b26);
+  box-shadow:
+    0 0 24px rgb(34 230 255 / 22%),
+    inset 0 0 30px rgb(34 230 255 / 14%),
+    0 10px 24px rgb(0 0 0 / 45%);
+}
+
+.pila {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+.pila figcaption {
+  font-size: clamp(0.75rem, 1.7vh, 1.05rem);
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.pila figcaption b {
+  color: var(--texto);
+}
+
+.mazo,
+.descarte {
+  --ancho: var(--naipe);
+  position: relative;
+  display: block;
+  width: var(--naipe);
+}
+
+/* El grosor del mazo: cantos apilados que bajan cuando quedan menos. */
+.mazo {
+  --canto: calc(var(--capas) * 1px);
+  isolation: isolate;
+}
+
+.mazo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 11%;
+  background: #251a55;
+  box-shadow:
+    0 0 0 1px var(--neon-magenta),
+    0 8px 14px rgb(0 0 0 / 60%);
+  transform: translate(var(--canto), var(--canto));
+}
+
+.descarte > * {
+  transform: rotate(4deg);
+  filter: drop-shadow(0 5px 8px rgb(0 0 0 / 60%));
+}
+
+.vacia {
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 124;
+  border: 2px dashed var(--borde);
+  border-radius: 11%;
+}
+
+.placa {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--naipe) * 1.24);
+  aspect-ratio: 1;
+  border: 2px solid rgb(255 59 212 / 55%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 59 212 / 24%), rgb(34 230 255 / 8%) 55%, transparent 70%);
+  box-shadow:
+    0 0 18px rgb(255 59 212 / 35%),
+    inset 0 0 0 7px rgb(7 6 15 / 55%),
+    inset 0 0 0 8px rgb(34 230 255 / 35%);
+}
+
+.placa svg {
+  width: 72%;
+  height: 72%;
+  animation: flotar 4s ease-in-out infinite;
+}
+
+@keyframes flotar {
+  50% {
+    transform: translateY(-5%) rotate(6deg);
+  }
+}
+
+.dicho {
+  flex: 0 1 34rem;
+  min-width: 0;
+}
+
+/* Lo que hay que leer va por encima del rayo que cruza la mesa. */
+.eligiendo .dicho {
+  position: relative;
+  z-index: 4;
+  padding: 6px 12px;
+  border-radius: var(--radio);
+  background: rgb(19 24 66 / 92%);
+}
+
+.dicho > button > span:first-child {
+  flex: none;
+}
+
+.dicho > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: calc(var(--naipe) * 0.9);
+  padding: 6px 14px;
+  border: 1px solid rgb(255 59 212 / 45%);
+  background: rgb(7 6 15 / 55%);
+  font-size: clamp(1rem, 2.5vh, 1.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pregunta {
+  text-align: center;
+}
+
+.pregunta h2 {
+  margin: 0;
+  color: var(--neon-cian);
+  text-shadow: var(--halo-cian);
+  font-size: clamp(1.15rem, 2.9vh, 2rem);
+}
+
+.pregunta p {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: clamp(0.85rem, 1.8vh, 1.05rem);
+}
+
+/* El Estornudo: el reparto de siempre, con un bicho al lado del otro. */
+.centro.eligiendo {
+  border-radius: 32px;
+}
+
+.centro section {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: 2px 10px;
+}
+
+.centro section h2 {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: static;
+  margin: 0;
+  background: none;
+  text-align: center;
+  font-size: clamp(0.95rem, 2.2vh, 1.4rem);
+  color: var(--neon-cian);
+}
+
+.centro section > p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.centro section label {
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.centro section label > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.centro:has(section) {
+  --naipe: clamp(58px, min(7vw, 11.6vh), 120px);
+  width: 100%;
+  max-width: 92rem;
+}
+
+.centro .dicho:has(section) {
+  flex: 1 1 0;
+}
+
+/* Lo mío */
+.mia {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto clamp(236px, 21vw, 380px);
+  align-items: stretch;
+  gap: clamp(10px, 1.4vw, 24px);
+  height: calc(var(--carta) * 1.24 + 26px);
+}
+
+.cuerpo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 45%, transparent);
+  border-radius: 18px;
+  background:
+    radial-gradient(80% 70% at 50% 100%, color-mix(in srgb, var(--jugador) 20%, transparent), transparent 75%),
+    rgb(19 15 44 / 88%);
+}
+
+.miTurno .cuerpo {
+  border: 2px solid var(--neon-lima);
+  box-shadow: 0 0 20px rgb(182 255 59 / 35%);
+}
+
+.cuerpo h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.avance {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  max-width: 18rem;
+}
+
+.avance i {
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  background: #2a2458;
+}
+
+.avance i.lleno {
+  background: var(--neon-lima);
+  box-shadow: 0 0 9px var(--neon-lima);
+}
+
+.cuerpo .zona {
+  flex: 1;
+}
+
+.cuerpo .organos {
+  --filas: 1;
+  --cols: 4;
+}
+
+.cuerpo .organos[data-n='5'] {
+  --cols: 5;
+}
+
+/* La mano, en abanico. Las reglas repiten `.mesaPC` para pesar más que las del celular. */
+.mano {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 6px 6px;
+}
+
+.mesaPC .mano ul {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: normal;
+}
+
+.mesaPC .mano li {
+  --ancho: var(--carta);
+  display: flex;
+  margin: 0 -2px;
+  transform-origin: 50% 140%;
+}
+
+.mesaPC .mano li:nth-child(1):not(:only-child) {
+  transform: translateY(2px) rotate(-3.5deg);
+}
+
+.mesaPC .mano li:nth-child(3) {
+  transform: translateY(2px) rotate(3.5deg);
+}
+
+.mesaPC .mano button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 11%;
+  background: none;
+  box-shadow: 0 8px 16px rgb(0 0 0 / 50%);
+  transition: transform 150ms;
+}
+
+.mesaPC .mano button:hover {
+  transform: translateY(-10px) scale(1.04);
+}
+
+.mesaPC .mano button[aria-pressed='true'] {
+  transform: translateY(-14px) scale(1.04);
+  box-shadow:
+    0 0 0 3px var(--texto),
+    0 0 26px var(--neon-cian);
+}
+
+.accion {
+  min-width: 0;
+  min-height: 0;
+}
+
+.mesaPC .accion > div {
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 8px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 18px;
+  background: rgb(19 15 44 / 88%);
+  font-size: clamp(0.8rem, 1.75vh, 1.15rem);
+  line-height: 1.2;
+}
+
+.mesaPC .accion > div > div {
+  position: static;
+  flex-wrap: wrap;
+  background: none;
+}
+
+.mesaPC .accion button {
+  flex: 1 1 5rem;
+  padding-inline: 8px;
+}
+
+.rayo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.rayoHalo {
+  stroke: var(--neon-cian);
+  stroke-width: 12;
+  opacity: 0.25;
+}
+
+.rayoLuz {
+  stroke: #d9fbff;
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+}
+
+/* Con poco alto, el centro cede sitio a los rivales. */
+@media (max-height: 680px) {
+  .centro {
+    --naipe: 56px;
+    padding-block: 3px;
+  }
+
+  .centro:has(section) {
+    --naipe: 56px;
+  }
+
+  .rival {
+    --r: 16px;
+  }
+
+  .rival > button.nombre {
+    top: 0;
+    height: 32px;
+    min-height: 0;
+  }
+
+  .rival > .foto {
+    top: 6px;
+  }
+
+  .rival > .suMano {
+    top: 30px;
+    height: 20px;
+  }
+
+  .rival > .zona {
+    inset: 52px 4px 4px;
+  }
+
+  .mesaPC .accion > div {
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    line-height: 1.15;
+  }
+
+  .mesaPC .accion button {
+    min-height: 36px;
+  }
+}

@@ -2,7 +2,7 @@
 // El banco de pantalla no usa salas y corre solo: `npx playwright test -c tests/bichos/playwright.config.ts banco`.
 import { defineConfig } from '@playwright/test';
 
-const PUERTO = 5182;
+const PUERTO = Number(process.env.PUERTO ?? 5182);
 
 export default defineConfig({
   testDir: '.',
@@ -22,6 +22,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'banco', testMatch: 'banco.spec.ts', use: { viewport: { width: 360, height: 640 }, hasTouch: true, deviceScaleFactor: 2 } },
+    { name: 'pc', testMatch: ['pc.spec.ts', 'vida.spec.ts'], use: { viewport: { width: 1366, height: 768 } } },
     {
       name: 'salas',
       testMatch: 'sala.spec.ts',
@@ -32,9 +33,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx vite --mode emulador --host 127.0.0.1 --port ${PUERTO} --strictPort`,
+    command: `npx vite --mode emulador --host 127.0.0.1 --port ${PUERTO} --strictPort --bypass-lock`,
     cwd: '../..',
     url: `http://127.0.0.1:${PUERTO}/bichos/`,
+    env: { CACHE_VITE: process.env.CACHE_VITE ?? 'node_modules/.vite-bichos' },
     reuseExistingServer: false,
     timeout: 120_000,
   },

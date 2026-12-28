@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { cartaDe, type Carta, type CartaId, type Color } from '../motor/cartas';
 import estilos from './arte.module.css';
 import { CARAS } from './Carta';
@@ -29,8 +30,12 @@ export function Organo({ pila, mini, nombre, className }: Props) {
   const encima = pila.slice(1).map((id) => cartaDe(id) as DeColor);
   const estado = estadoDe(pila);
   const Vista = mini ? Mini : Grande;
+  // Cada órgano parpadea y late a destiempo de los demás.
+  const fase = { '--fase': `${-((pila[0]! * 0.73) % 5).toFixed(2)}s` } as CSSProperties;
   return (
     <span
+      style={fase}
+      data-organo={mini ? undefined : ''}
       className={[mini ? estilos.mini : estilos.organo, estilos[organo.color], estilos[estado], className].filter(Boolean).join(' ')}
       role={nombre ? 'img' : undefined}
       aria-label={nombre}
@@ -71,42 +76,58 @@ function Grande({ color, estado, encima }: Vista) {
   const arriba = encima.at(-1);
   const cara = estado === 'infectado' ? 'mal' : estado === 'inmunizado' ? 'feliz' : 'bien';
   return (
-    <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
-      {/* Anillos de la vacuna: uno si está vacunado, dos si ya es inmune. */}
-      {(estado === 'vacunado' || estado === 'inmunizado') && (
-        <g fill="none" stroke={NEON[arriba!.color]}>
-          <circle cx={30} cy={32} r={26} strokeWidth={6} opacity={0.22} />
-          <circle cx={30} cy={32} r={26} strokeWidth={2} />
-          {estado === 'inmunizado' && <circle cx={30} cy={32} r={22} strokeWidth={1.5} strokeDasharray="5 3" />}
-        </g>
-      )}
-      <svg x={6} y={8} width={48} height={48} viewBox="0 0 100 100" overflow="visible">
-        <use href={`#bx-organo-${color}`} width="100" height="100" />
-        <use href={`#bx-cara-${cara}`} {...CARAS[color]} height={CARAS[color].width} />
-      </svg>
-      <Marca color={color} x={2} y={2} lado={16} />
-      {(estado === 'infectado' || estado === 'vacunado') && (
-        <>
-          <circle cx={43} cy={53} r={15} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
-          {estado === 'infectado' ? (
-            <use href={`#bx-bicho-${arriba!.color}`} x={27} y={37} width={32} height={32} />
-          ) : (
-            <use href={`#bx-medicina-${arriba!.color}`} x={27} y={37} width={32} height={32} />
+    // En capas HTML, para que el navegador mueva cada una sin volver a dibujarla.
+    <span className={estilos.capas}>
+      <span className={estilos.anillos}>
+        <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
+          {/* Anillos de la vacuna: uno si está vacunado, dos si ya es inmune. */}
+          {(estado === 'vacunado' || estado === 'inmunizado') && (
+            <g fill="none" stroke={NEON[arriba!.color]}>
+              <circle cx={30} cy={32} r={26} strokeWidth={6} opacity={0.22} />
+              <circle cx={30} cy={32} r={26} strokeWidth={2} />
+              {estado === 'inmunizado' && <circle cx={30} cy={32} r={22} strokeWidth={1.5} strokeDasharray="5 3" />}
+              <circle className={estilos.orbita} cx={30} cy={32} r={26} stroke="#fff" strokeWidth={2.4} strokeDasharray="12 69.7" />
+            </g>
           )}
-        </>
+        </svg>
+      </span>
+      <span className={`${estilos.capa} ${estilos.vida}`}>
+        <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
+          <svg x={6} y={8} width={48} height={48} viewBox="0 0 100 100" overflow="visible">
+            <use href={`#bx-organo-${color}`} width="100" height="100" />
+            <use href={`#bx-cara-${cara}`} {...CARAS[color]} height={CARAS[color].width} />
+          </svg>
+        </svg>
+      </span>
+      <svg className={`${estilos.arte} ${estilos.capa}`} viewBox="0 0 60 70" aria-hidden="true">
+        <Marca color={color} x={2} y={2} lado={16} />
+        {estado === 'vacunado' && (
+          <>
+            <circle cx={43} cy={53} r={15} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
+            <use href={`#bx-medicina-${arriba!.color}`} x={27} y={37} width={32} height={32} />
+          </>
+        )}
+        {estado === 'inmunizado' && (
+          <>
+            {/* Las dos medicinas juntas en una esquina, para que se vea el órgano sonriendo. */}
+            <rect x={33} y={50} width={25} height={18} rx={9} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
+            {encima.map((m, i) => (
+              <use key={i} href={`#bx-medicina-${m.color}`} x={i ? 41 : 33} y={50} width={17} height={17} />
+            ))}
+            <circle cx={50} cy={11} r={9} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.8} />
+            <Candado x={50} y={10} escala={0.62} />
+          </>
+        )}
+      </svg>
+      {estado === 'infectado' && (
+        <span className={`${estilos.capa} ${estilos.salta}`}>
+          <svg className={estilos.arte} viewBox="0 0 60 70" aria-hidden="true">
+            <circle cx={43} cy={53} r={15} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
+            <use href={`#bx-bicho-${arriba!.color}`} x={27} y={37} width={32} height={32} />
+          </svg>
+        </span>
       )}
-      {estado === 'inmunizado' && (
-        <>
-          {/* Las dos medicinas juntas en una esquina, para que se vea el órgano sonriendo. */}
-          <rect x={33} y={50} width={25} height={18} rx={9} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.5} />
-          {encima.map((m, i) => (
-            <use key={i} href={`#bx-medicina-${m.color}`} x={i ? 41 : 33} y={50} width={17} height={17} />
-          ))}
-          <circle cx={50} cy={11} r={9} fill={TINTA} stroke={NEON[arriba!.color]} strokeWidth={1.8} />
-          <Candado x={50} y={10} escala={0.62} />
-        </>
-      )}
-    </svg>
+    </span>
   );
 }
 

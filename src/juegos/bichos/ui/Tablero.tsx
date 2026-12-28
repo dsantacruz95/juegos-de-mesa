@@ -30,7 +30,7 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
   const columnas = { '--ancha': n <= 3 ? n : n === 4 ? 2 : 3, '--alta': n <= 3 ? 1 : 2 } as CSSProperties;
 
   return (
-    <ul className={estilos.puestos} style={columnas} aria-label="Cuerpos">
+    <ul className={estilos.puestos} style={columnas} aria-label="Cuerpos" data-ancla="centro">
       {puestos.map((puesto) => {
         const apodo = apodoDe(estado, puesto.id);
         const juega = p.turno?.jugadorId === puesto.id;
@@ -44,6 +44,7 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
               .filter(Boolean)
               .join(' ')}
             aria-current={juega || undefined}
+            data-ancla={`cuerpo:${puesto.id}`}
           >
             <h2>
               <span className={estilos.apodo}>
@@ -51,7 +52,7 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
                 {apodo}
                 {puesto.id === yo && ' (tú)'}
               </span>
-              <span className={estilos.dato}>
+              <span className={estilos.dato} data-ancla={`mano:${puesto.id}`}>
                 {p.fase === 'finPartida'
                   ? `${sanos(puesto.cuerpo)} ${sanos(puesto.cuerpo) === 1 ? 'sano' : 'sanos'}`
                   : !jugador?.conectado
@@ -64,7 +65,7 @@ export function Puestos({ mesa, puestos }: { mesa: MesaBichos; puestos: readonly
             <div className={estilos.organos}>
               <ul style={{ '--n': huecos, '--m': Math.ceil(huecos / 2) } as CSSProperties} aria-label={`Cuerpo de ${apodo}`}>
                 {puesto.cuerpo.map((pila) => (
-                  <li key={pila[0]}>
+                  <li key={pila[0]} data-ancla={`organo:${pila[0]}`}>
                     <Afectado organo={pila[0]!}>
                       <Organo pila={pila} nombre={nombreDePila(pila)} />
                     </Afectado>
@@ -182,13 +183,13 @@ export function Tablero({ mesa, alertas, qr, ayuda }: Props) {
       <Puestos mesa={mesa} puestos={p.puestos} />
 
       <section className={estilos.mesa} aria-label="Mazo y últimas jugadas">
-        <div className={estilos.monton}>
+        <div className={estilos.monton} data-ancla="mazo">
           <Reverso />
           <span>
             Mazo <b>{p.mazo}</b>
           </span>
         </div>
-        <div className={estilos.monton}>
+        <div className={estilos.monton} data-ancla="descarte">
           {arriba === null ? (
             <span className={estilos.vacio} />
           ) : (

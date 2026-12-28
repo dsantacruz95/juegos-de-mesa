@@ -8,7 +8,7 @@ const HUECOS = 5;
 
 export function Cuerpo({ jugador, cuerpo }: { jugador: string; cuerpo: readonly Pila[] }) {
   return (
-    <section className={estilos.cuerpo} aria-labelledby="mi-cuerpo">
+    <section className={estilos.cuerpo} aria-labelledby="mi-cuerpo" data-ancla={`cuerpo:${jugador}`}>
       <h2 id="mi-cuerpo">
         <span>Mi cuerpo</span>
         <span>
@@ -17,7 +17,7 @@ export function Cuerpo({ jugador, cuerpo }: { jugador: string; cuerpo: readonly 
       </h2>
       <ul>
         {cuerpo.map((pila) => (
-          <li key={pila[0]}>
+          <li key={pila[0]} data-ancla={`organo:${pila[0]}`}>
             <Afectado organo={pila[0]!}>
               <Organo pila={pila} nombre={nombreDePila(pila)} />
             </Afectado>
