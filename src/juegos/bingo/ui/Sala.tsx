@@ -31,6 +31,8 @@ export interface MesaBingo extends MesaDeSala<VistaBingo, MotivoNegado | MotivoL
   marcar(partida: number, numero: number): void;
   cantar(partida: number): void;
   cambiarCartilla(cartilla: number): void;
+  /** Quien mira pide una cartilla. */
+  sentarse(apodo: string): void;
   cantador?: Cantar;
 }
 
@@ -48,8 +50,9 @@ export function Sala({ mesa, avisos, qr }: PropsDeSala) {
   const marcas = useMarcas(mesa);
   const narracion = useNarracion(mesa);
   const marco = useFocoSeguro();
-  // Si la pantalla que dirige la sala se apaga, la sala queda en pausa.
-  useDespierto(mesa.esAnfitrion);
+  // Si la pantalla que dirige la sala se apaga, la sala queda en pausa; y quien juega se queda mirando su
+  // cartilla sin tocarla.
+  useDespierto(mesa.esAnfitrion || (jugando && !!mia));
   const alertas = avisos.map((aviso) =>
     typeof aviso === 'string' ? (
       <p key={aviso} className="alerta" role="alert">

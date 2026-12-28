@@ -36,8 +36,16 @@ export function Cantador(props: PropsDePartida & { cabina: Cabina }) {
     mesa.cantador!.sacar(id, van);
   };
   // Con cartilla, la línea dice lo de todos; sin ella, solo lo que acaba de pasar.
-  // Con la cola a la vista, que alguien cantó ya se ve.
-  const { texto, fuerte } = cola.length ? { texto: '', fuerte: false } : mia ? textoDeAviso(props) : { texto: aviso, fuerte: true };
+  // Con la cola a la vista, que alguien cantó ya se ve: queda el castigo o la bolilla que salió.
+  const { texto, fuerte } = !cola.length
+    ? mia
+      ? textoDeAviso(props)
+      : { texto: aviso, fuerte: true }
+    : !mia
+      ? { texto: '', fuerte: false }
+      : marcas.castigo || bolilla === null
+        ? textoDeAviso(props)
+        : { texto: `Salió ${nombreDe(bolilla)}`, fuerte: false };
 
   return (
     <main className={`${estilos.cantador} ${mia ? estilos.juega : ''} ${cola.length ? estilos.hayCola : ''}`}>
@@ -55,40 +63,38 @@ export function Cantador(props: PropsDePartida & { cabina: Cabina }) {
         <Bolilla className={estilos.sale} bolilla={bolilla === null ? null : { clave: `${id}:${van}`, numero: bolilla }} />
         <p className={estilos.dice}>{bolilla === null ? 'Saca la primera' : nombreDe(bolilla)}</p>
       </section>
-      {cola.length ? (
-        <Cola mesa={mesa} cola={cola} />
-      ) : (
-        <>
-          <div className={estilos.sacar}>
-            {sinBolillas ? (
-              <TerminarSinGanador alConfirmar={() => mesa.cantador!.terminarSinGanador(id)} />
-            ) : (
-              <button type="button" className="principal" data-foco aria-disabled={!puede} onClick={sacar}>
-                {enPausa ? 'En pausa' : espera ? 'Espera…' : 'Sacar bolilla'}
-              </button>
-            )}
-          </div>
-          {mia ? (
-            <>
-              <button type="button" className={estilos.abrir} onClick={() => verHistorial(true)}>
-                Salidas: {van}
-              </button>
-              <Cartilla
-                className={estilos.mia}
-                titulo={`Tu cartilla número ${mia.cartilla.id}`}
-                numeros={mia.cartilla.numeros}
-                casillas={objetivo.casillas}
-                marcas={mia.marcas}
-                pendientes={marcas.pendientes}
-                castigada={marcas.castigo ? mia.castigo!.numero : null}
-                alTocar={marcas.tocar}
-              />
-              <Gritar mesa={mesa} />
-            </>
+      {cola.length > 0 && <Cola mesa={mesa} cola={cola} />}
+      {!cola.length && (
+        <div className={estilos.sacar}>
+          {sinBolillas ? (
+            <TerminarSinGanador alConfirmar={() => mesa.cantador!.terminarSinGanador(id)} />
           ) : (
-            <Historial className={estilos.tabla} salidas={salidas} />
+            <button type="button" className="principal" data-foco aria-disabled={!puede} onClick={sacar}>
+              {enPausa ? 'En pausa' : espera ? 'Espera…' : 'Sacar bolilla'}
+            </button>
           )}
+        </div>
+      )}
+      {/* Quien juega no pierde su cartilla mientras revisa: puede marcar y entrar en la cola. */}
+      {mia ? (
+        <>
+          <button type="button" className={estilos.abrir} onClick={() => verHistorial(true)}>
+            Salidas: {van}
+          </button>
+          <Cartilla
+            className={estilos.mia}
+            titulo={`Tu cartilla número ${mia.cartilla.id}`}
+            numeros={mia.cartilla.numeros}
+            casillas={objetivo.casillas}
+            marcas={mia.marcas}
+            pendientes={marcas.pendientes}
+            castigada={marcas.castigo ? mia.castigo!.numero : null}
+            alTocar={marcas.tocar}
+          />
+          <Gritar mesa={mesa} />
         </>
+      ) : (
+        !cola.length && <Historial className={estilos.tabla} salidas={salidas} />
       )}
       {historial && (
         <Dialogo titulo="Bolillas que han salido" alCerrar={() => verHistorial(false)}>

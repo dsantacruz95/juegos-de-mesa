@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { QrPlegado } from '../../bichos/ui/Qr';
 import { Espera } from '../../../ui/Espera';
+import { Sentarme } from '../../../ui/Sentarme';
 import { Ayuda } from './Ayuda';
 import { CartillaFija } from './Cartilla';
 import { Silencio } from './Cabecera';
@@ -28,6 +29,11 @@ export function MiCartilla({ mesa }: { mesa: PropsDeSala['mesa'] }) {
       </button>
     </section>
   );
+}
+
+/** Quien mira o fue relevado pide su cartilla sin salir de la sala; nunca en plena partida. */
+export function SentarmeBingo({ mesa }: { mesa: PropsDeSala['mesa'] }) {
+  return <Sentarme mesa={mesa} cupo={BINGO.cupo} Dialogo={Dialogo} />;
 }
 
 export function CambiarObjetivo({ mesa }: { mesa: PropsDeSala['mesa'] }) {
@@ -88,6 +94,7 @@ export function EsperaBingo({ mesa, alertas, qr }: Omit<PropsDeSala, 'avisos'> &
       }
     >
       {jugadores.some((j) => j.id === anfitrionId) && <p className="panel">El cantador también juega.</p>}
+      <SentarmeBingo mesa={mesa} />
       {qr && mesa.esAnfitrion && <QrPlegado>{qr}</QrPlegado>}
     </Espera>
   );

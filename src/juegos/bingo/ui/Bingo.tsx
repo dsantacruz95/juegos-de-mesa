@@ -11,13 +11,14 @@ export { useCamposDeSala } from './CamposDeSala';
 export { BINGO, NEGADOS } from './textos';
 export type { MesaBingo };
 
-type Jugadas = Pick<MesaBingo, 'marcar' | 'cantar' | 'cambiarCartilla' | 'cantador'>;
+type Jugadas = Pick<MesaBingo, 'marcar' | 'cantar' | 'cambiarCartilla' | 'sentarse' | 'cantador'>;
 
 export function jugadasPropias(anfitrion: Anfitrion, avisar: (motivo: MotivoNegado | MotivoLocal | null) => void): Jugadas {
   return {
     marcar: (partida, numero) => avisar(anfitrion.marcar(partida, numero)),
     cantar: (partida) => avisar(anfitrion.cantar(partida)),
     cambiarCartilla: (cartilla) => avisar(anfitrion.cambiarCartilla(cartilla)),
+    sentarse: () => {},
     cantador: {
       cabina: () => anfitrion.cabina(),
       sacar: (partida, van) => avisar(anfitrion.sacar(partida, van)),
@@ -33,6 +34,7 @@ export function jugadasAjenas(cliente: Cliente): Jugadas {
     marcar: (partida, numero) => cliente.marcar(partida, numero),
     cantar: (partida) => cliente.cantar(partida),
     cambiarCartilla: (cartilla) => cliente.cambiarCartilla(cartilla),
+    sentarse: (apodo) => cliente.sentarse(apodo),
   };
 }
 

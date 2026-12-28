@@ -1,5 +1,5 @@
 // Los BINGO por resolver, en orden de llegada.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apodoDe } from '../../../ui/textos';
 import type { Cabina } from '../red/cabina';
 import { CartillaFija } from './Cartilla';
@@ -16,10 +16,15 @@ export function Cola({ mesa, cola }: { mesa: PropsDeSala['mesa']; cola: Cabina['
   const lista = useTregua(`${actual.canto}:${pregunta}`);
   const apodo = apodoDe(mesa.estado.jugadores, actual.jugadorId);
   const resolver = (vale: boolean) => lista && mesa.cantador!.resolver(actual.canto, vale);
+  // Al aparecer la cola, el foco va a ella aunque lo que lo tenía (la cartilla, el botón) siga a la vista.
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!document.querySelector('dialog[open]')) titulo.current?.focus();
+  }, []);
 
   return (
     <section className={estilos.cola} aria-labelledby="cola">
-      <h2 id="cola" tabIndex={-1} data-foco>
+      <h2 id="cola" ref={titulo} tabIndex={-1} data-foco>
         ¡BINGO!
       </h2>
       <ol>

@@ -138,4 +138,62 @@ describe('sala de BINGO', () => {
     expect(s.gente[0]!.cliente.vista().estado!.partida!.ganador!.jugadorId).toBe(s.anfitrion.anfitrionId);
     s.anfitrion.cerrar();
   });
+
+  it('repetir una marca o un BINGO ya en cola no cuenta como cambio: no se guarda ni se envía', async () => {
+    const s = await montar({ personas: 2, juegaElCantador: true, objetivo: objetivoDe('esquinas') });
+    await s.avanzar(3_000);
+    s.anfitrion.iniciar();
+    const { id } = s.anfitrion.estado().partida!;
+    const esquinas = () => [0, 4, 20, 24].map((i) => s.anfitrion.estado().mia!.cartilla.numeros[i]!);
+    while (esquinas().some((n) => !s.anfitrion.cabina().salidas.includes(n))) {
+      expect(s.anfitrion.sacar(id, s.anfitrion.cabina().salidas.length)).toBeNull();
+      await s.avanzar(2_500);
+    }
+    for (const n of esquinas()) s.anfitrion.marcar(id, n);
+    expect(s.anfitrion.cantar(id)).toBeNull();
+    await s.avanzar(1_000);
+    let avisos = -1; // El primero es el de empezar a observar.
+    s.anfitrion.observar(() => avisos++);
+    expect(s.anfitrion.marcar(id, esquinas()[0]!)).toBeNull();
+    expect(s.anfitrion.cantar(id)).toBeNull();
+    await s.avanzar(1_000);
+    expect(avisos).toBe(0);
+    s.anfitrion.cerrar();
+  });
+
+  it('quien llega con la sala en pausa y no tiene asiento deja de ver «Cantar yo» tras el primer intento', async () => {
+    const s = await montar({ personas: 2 });
+    await s.avanzar(3_000);
+    s.anfitrion.iniciar();
+    await s.avanzar(1_000);
+    s.red.ausentar(s.anfitrion.codigo, true);
+    await s.avanzar(7_000);
+    const llega = (conAsiento: boolean) => {
+      const transport = s.red.transporte();
+      return new Cliente({
+        transport,
+        codigo: s.anfitrion.codigo,
+        apodo: 'Fito',
+        conAsiento,
+        ahora: Date.now,
+        dirigir: () => tomarAnfitrion(s.anfitrion.codigo, { transport, ahora: Date.now, fecha: Date.now }),
+      });
+    };
+    const [nuevo, recarga] = [llega(false), llega(true)];
+    await s.avanzar(1_000);
+    expect(nuevo.vista().puedeDirigir).toBe(true);
+    await nuevo.dirigir();
+    await recarga.dirigir();
+    await s.avanzar(12_000);
+    expect(nuevo.vista()).toMatchObject({ situacion: 'reconectando', puedeDirigir: false, sinMando: true });
+    // Quien dice tener asiento lo sigue viendo: su fallo pudo ser pasajero.
+    expect(recarga.vista()).toMatchObject({ puedeDirigir: true, sinMando: false });
+    // Cuando la sala sigue, entra sin tocar nada.
+    s.red.ausentar(s.anfitrion.codigo, false);
+    await s.avanzar(10_000);
+    expect(nuevo.vista().situacion).toBe('dentro');
+    nuevo.salir();
+    recarga.salir();
+    s.anfitrion.cerrar();
+  });
 });

@@ -187,6 +187,39 @@ test('quien canta se va: se pregunta y quien acepta conserva su cartilla y ve lo
   await expect(beto.getByText('B 3', { exact: true })).toBeVisible();
 });
 
+test('se va quien canta sin jugar: se le nombra, y a quien llega sin asiento se le pide esperar', async ({ persona }) => {
+  const [canta, ana, beto] = [await persona(), await persona(), await persona()];
+  const codigo = await crearSala(canta);
+  await entrar(ana, codigo, 'Ana');
+  await entrar(beto, codigo, 'Beto');
+  await jugadores(canta, 2);
+  await boton(canta, 'Empezar partida').click();
+  await expect(cartilla(ana)).toBeVisible();
+  await enOrden(canta);
+  await sacarHasta(canta, 0, 2);
+  await expect(ana.getByText('B 2', { exact: true })).toBeVisible();
+
+  await canta.close();
+  await expect(ana.getByText('Quien canta salió. ¿Quieres cantar tú?')).toBeVisible({ timeout: 60_000 });
+  await expect(ana.getByText('El tablero')).toHaveCount(0);
+
+  const nuevo = await persona();
+  await entrar(nuevo, codigo, 'Nuevo');
+  await boton(nuevo, 'Cantar yo').click();
+  await expect(nuevo.getByText('Solo puede seguir quien ya juega en la sala.', { exact: false })).toBeVisible();
+  await expect(boton(nuevo, 'Cantar yo')).toHaveCount(0);
+
+  // Quien recarga sí tiene asiento: se le sigue ofreciendo.
+  await beto.reload();
+  await expect(boton(beto, 'Cantar yo')).toBeVisible();
+  await boton(ana, 'Cantar yo').click();
+  await expect(titulo(ana, 'Cantas tú')).toBeVisible();
+  await expect(ana.getByText('Quien canta salió. Ahora tu pantalla dirige la partida: déjala a la vista.')).toBeVisible();
+  // Y quienes esperaban entran sin tocar nada.
+  await expect(beto.getByText('B 2', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(nuevo.getByText('B 2', { exact: true })).toBeVisible({ timeout: 60_000 });
+});
+
 test('retomar la sala desde otro equipo con la misma cuenta', async ({ persona }) => {
   const cuenta = { id: `bingo-${Math.random().toString(36).slice(2, 8)}`, nombre: 'Cantora' };
   const antes = await persona({ cuenta });

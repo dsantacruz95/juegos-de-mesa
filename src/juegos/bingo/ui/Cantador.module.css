@@ -326,6 +326,50 @@
   overflow-wrap: anywhere;
 }
 
+/* Canta y juega, con un BINGO por revisar: la cola arriba y, debajo, la cartilla propia en lugar del bombo. */
+.juega.hayCola {
+  --casilla: 36px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 44px auto auto 44px auto 48px;
+  grid-template-areas: 'cab' 'avisos' 'abajo' 'abrir' 'carton' 'gritar';
+  align-content: start;
+  height: auto;
+  min-height: 100dvh;
+}
+
+.juega.hayCola .bombo {
+  display: none;
+}
+
+.juega.hayCola .abrir {
+  grid-area: abrir;
+  justify-self: center;
+  width: auto;
+  padding: 4px 16px;
+}
+
+@media (max-width: 699px) {
+  .juega.hayCola .cola {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .juega.hayCola .cola h2 {
+    font-size: 1.2rem;
+  }
+
+  .juega.hayCola .cola ol {
+    max-height: 56px;
+    padding: 2px;
+  }
+
+  .juega.hayCola .revisa {
+    --casilla: 24px;
+    max-width: 13rem;
+    border-spacing: 2px;
+  }
+}
+
 /* --- PC y tablet --- */
 
 @media (min-width: 700px) {
@@ -406,6 +450,22 @@
     grid-template-rows: 48px auto minmax(0, 1fr);
     grid-template-areas: 'cab cab' 'avisos avisos' 'bombo abajo';
     min-height: max-content;
+  }
+
+  .juega.hayCola {
+    --casilla: clamp(44px, 9dvh, 76px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 48px auto 44px auto 64px 1fr;
+    grid-template-areas: 'cab cab' 'avisos avisos' 'abrir abajo' 'carton abajo' 'gritar abajo' '. abajo';
+  }
+
+  .juega.hayCola .cola {
+    align-self: start;
+  }
+
+  /* Aquí la línea de aviso sí ocupa alto: la que se revisa cede ese sitio. */
+  .juega.hayCola .revisa {
+    --casilla: clamp(34px, min((100dvh - 400px) / 5, 19cqi), 110px);
   }
 
   /* La cartilla es lo que se compara: crece hasta donde den el alto y el ancho. */
@@ -521,5 +581,24 @@
     flex: none;
     min-width: 0;
     padding: 6px 8px;
+  }
+
+  /* Echado y con un BINGO por revisar: la cartilla propia a la izquierda y la cola a la derecha. */
+  .juega.hayCola {
+    --casilla: clamp(30px, calc((100dvh - 170px) / 5), 56px);
+    grid-template-columns: minmax(0, 0.45fr) minmax(0, 0.55fr) minmax(0, 1.4fr);
+    grid-template-rows: 44px auto auto 48px 1fr;
+    grid-template-areas: 'cab cab abajo' 'avisos avisos abajo' 'carton carton abajo' 'abrir gritar abajo' '. . abajo';
+  }
+
+  .juega.hayCola .abrir {
+    justify-self: stretch;
+    padding: 4px;
+  }
+
+  .juega.hayCola > button:last-of-type {
+    padding: 4px;
+    font-size: 1rem;
+    letter-spacing: 0;
   }
 }

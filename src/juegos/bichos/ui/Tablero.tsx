@@ -1,10 +1,9 @@
 // La pantalla al centro de la mesa. También la ven quien solo mira y quien llegó tarde; nunca enseña una mano.
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { validarNombre } from '../../../sala/nucleo/anfitrion';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Confirmar } from '../../../ui/Confirmar';
-import { apodoSugerido, useCuenta } from '../../../ui/cuenta';
 import { Foto } from '../../../ui/Foto';
 import { useDespierto } from '../../../ui/ganchos';
+import { Sentarme as SentarmeComun } from '../../../ui/Sentarme';
 import { Carta, Reverso } from '../arte/Carta';
 import { nombreDeCarta } from '../arte/nombres';
 import { estadoDe, Organo } from '../arte/Organo';
@@ -135,46 +134,7 @@ export function MenuSala({ mesa, qr, ayuda }: { mesa: MesaBichos; qr?: ReactNode
 
 /** Quien mira ocupa un asiento libre; con la partida empezada, juega la siguiente. */
 export function Sentarme({ mesa }: { mesa: MesaBichos }) {
-  const { estado, yo, esAnfitrion } = mesa;
-  const [abierto, abrir] = useState(false);
-  const cuenta = useCuenta();
-  const [apodo, ponerApodo] = useState(() => apodoSugerido(cuenta));
-  const [error, ponerError] = useState('');
-  if (yo !== null || esAnfitrion || !estado.entradaAbierta || estado.jugadores.length >= MAX_JUGADORES) return null;
-
-  const sentarse = (evento: FormEvent) => {
-    evento.preventDefault();
-    if (!validarNombre(apodo, 16)) return ponerError('Escribe un apodo de 1 a 16 caracteres.');
-    abrir(false);
-    mesa.sentarse(apodo);
-  };
-
-  return (
-    <>
-      <button type="button" className="principal" onClick={() => abrir(true)}>
-        Sentarme
-      </button>
-      {abierto && (
-        <Dialogo titulo="Sentarme" alCerrar={() => abrir(false)}>
-          <form className={estilos.formulario} onSubmit={sentarse} noValidate>
-            {estado.partida?.fase === 'turno' && <p>Hay una partida en curso: jugarás desde la próxima.</p>}
-            <label>
-              Tu apodo
-              <input value={apodo} onChange={(e) => ponerApodo(e.target.value)} autoComplete="nickname" />
-            </label>
-            {error && (
-              <p className="alerta" role="alert">
-                {error}
-              </p>
-            )}
-            <button type="submit" className="principal">
-              Ocupar un asiento
-            </button>
-          </form>
-        </Dialogo>
-      )}
-    </>
-  );
+  return <SentarmeComun mesa={mesa} cupo={MAX_JUGADORES} enCurso={mesa.estado.partida?.fase === 'turno'} Dialogo={Dialogo} />;
 }
 
 interface Props {

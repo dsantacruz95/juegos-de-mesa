@@ -18,6 +18,8 @@ import { bit, completa, objetivoValido, TODAS, type Objetivo } from './figuras';
 import type { Accion, DatosSuceso, EstadoBingo, MotivoLocal, MotivoNegado, Partida, Puesto, Resultado } from './tipos';
 
 type Negado = MotivoNegado | MotivoLocal | null;
+/** La acción repite algo ya hecho: no sube la versión, así no se guarda ni se envía nada. */
+const IGUAL = 'igual';
 
 export function crearEstado(objetivo: Objetivo): EstadoBingo {
   return {
@@ -42,6 +44,7 @@ export function aplicar(estado: EstadoBingo, accion: Accion, contexto: Contexto)
   const e = copiar(nuevo);
   const negado = ejecutar(e, accion, contexto);
   // Con `nuevo`, aunque se niegue: sin su `revisado`, el siguiente hueco contaría dos veces y correría los límites.
+  if (negado === IGUAL) return { estado: nuevo, negado: null };
   if (negado) return { estado: nuevo, negado };
   e.version++;
   return { estado: e, negado: null };
@@ -82,7 +85,7 @@ export const esperaTrasRechazo = (rechazo: Puesto['rechazo'], van: number, ahora
 
 // --- Acciones ---
 
-function ejecutar(e: EstadoBingo, accion: Accion, c: Contexto): Negado {
+function ejecutar(e: EstadoBingo, accion: Accion, c: Contexto): Negado | typeof IGUAL {
   switch (accion.tipo) {
     case 'unir':
       if (e.jugadores.length >= MAX_JUGADORES) return 'sala_llena';
@@ -173,12 +176,12 @@ function sacar(e: EstadoBingo, partida: number, van: number, { ahora, azar, sinR
   return null;
 }
 
-function marcar(e: EstadoBingo, id: string, partida: number, numero: number, { ahora }: Contexto): Negado {
+function marcar(e: EstadoBingo, id: string, partida: number, numero: number, { ahora }: Contexto): Negado | typeof IGUAL {
   if (!enJuego(e, partida)) return 'a_destiempo';
   const puesto = e.privado.puestos[id];
   const casilla = numero > 0 ? (puesto?.cartilla.numeros.indexOf(numero) ?? -1) : -1;
   if (!puesto || casilla < 0) return 'no_juegas';
-  if (puesto.marcas & bit(casilla)) return null;
+  if (puesto.marcas & bit(casilla)) return IGUAL;
   const { castigo } = puesto;
   if (castigo && ahora < castigo.hasta - GRACIA_MS) return 'castigado';
   if (e.privado.salidas.includes(numero)) {
@@ -190,12 +193,12 @@ function marcar(e: EstadoBingo, id: string, partida: number, numero: number, { a
   return null;
 }
 
-function cantar(e: EstadoBingo, id: string, partida: number, { ahora }: Contexto): Negado {
+function cantar(e: EstadoBingo, id: string, partida: number, { ahora }: Contexto): Negado | typeof IGUAL {
   const p = enJuego(e, partida);
   if (!p) return 'a_destiempo';
   const puesto = e.privado.puestos[id];
   if (!puesto) return 'no_juegas';
-  if (p.cantos.some((canto) => canto.jugadorId === id)) return null;
+  if (p.cantos.some((canto) => canto.jugadorId === id)) return IGUAL;
   if (!completa(puesto.marcas, e.objetivo.casillas)) return 'incompleto';
   if (esperaTrasRechazo(puesto.rechazo, e.privado.salidas.length, ahora + GRACIA_MS)) return 'rechazado';
   p.cantos.push({ id: e.privado.siguienteId++, jugadorId: id });

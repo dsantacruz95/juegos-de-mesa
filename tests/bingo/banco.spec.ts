@@ -9,6 +9,11 @@ declare global {
   }
 }
 
+/** Con `CAPTURAS=carpeta` se guardan fotos para revisarlas a ojo. */
+const foto = async (p: Page, nombre: string) => {
+  if (process.env.CAPTURAS) await p.screenshot({ path: `${process.env.CAPTURAS}/${nombre}.png`, fullPage: true });
+};
+
 const errores: string[] = [];
 test.beforeEach(({ page }) => {
   errores.length = 0;
@@ -47,14 +52,18 @@ async function sinDesbordar(page: Page, donde: string) {
   expect(mal, donde).toEqual([]);
 }
 
-/** El ✓ de una casilla marcada no pisa ni un dígito. */
+/** Ni el ✓ ni el marco de una casilla marcada pisan un dígito. */
 async function sinPisar(page: Page, donde: string) {
   const pisados = await page.evaluate(() =>
     [...document.querySelectorAll('td[data-marcada]')].flatMap((td) => {
       const n = td.querySelector('b')!.getBoundingClientRect();
       const v = td.querySelector('i')!.getBoundingClientRect();
       const juntos = v.left < n.right && v.right > n.left && v.top < n.bottom && v.bottom > n.top;
-      return juntos ? [`${td.textContent} (${Math.round(n.width)}×${Math.round(n.height)})`] : [];
+      const c = td.getBoundingClientRect();
+      const bordes = getComputedStyle(td, '::before').boxShadow.matchAll(/0px 0px 0px ([\d.]+)px inset/g);
+      const marco = Math.max(0, ...[...bordes].map((b) => Number(b[1])));
+      const cortado = n.top < c.top + marco || n.bottom > c.bottom - marco;
+      return juntos || cortado ? [`${td.textContent} (${Math.round(n.width)}×${Math.round(n.height)}, marco ${marco})`] : [];
     }),
   );
   expect(pisados, donde).toEqual([]);
@@ -508,3 +517,110 @@ test('CB33: con movimiento reducido no se descarga el confeti', async ({ page })
   await page.waitForTimeout(500);
   expect(pedidos.filter((u) => u.includes('confeti'))).toEqual([]);
 });
+
+test('la pantalla de quien juega no se apaga durante la partida', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { despiertos: number };
+    w.despiertos = 0;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: { request: async () => (w.despiertos++, { release: async () => void w.despiertos-- }) },
+    });
+  });
+  const despiertos = () => page.evaluate(() => (window as unknown as { despiertos: number }).despiertos);
+  await abrir(page);
+  await banco(page, (b) => b.entrar('Mira', true));
+  await ver(page, 'Ana');
+  await expect(page.getByRole('heading', { name: 'Tu cartilla N.º 1' })).toBeVisible();
+  // En la espera el celular se puede apagar.
+  expect(await despiertos()).toBe(0);
+  await banco(page, (b) => b.iniciar());
+  await expect.poll(despiertos).toBe(1);
+  await ver(page, 'Mira');
+  await expect(page.getByText('Estás mirando.')).toBeVisible();
+  await expect.poll(despiertos).toBe(0);
+});
+
+test('quien mira se sienta en la espera y al terminar, nunca en plena partida ni con la sala llena', async ({ page }) => {
+  await abrir(page, 'figura=esquinas');
+  await banco(page, async (b) => {
+    await b.entrar('Mira', true);
+    await b.entrar('Luz', true);
+  });
+  const sentarme = async (apodo: string) => {
+    await boton(page, 'Sentarme').click();
+    await page.getByRole('dialog').getByLabel('Tu apodo').fill(apodo);
+    await foto(page, `sentarme-dialogo-${apodo}`);
+    await boton(page, 'Ocupar un asiento').click();
+  };
+  await ver(page, 'Mira');
+  await foto(page, 'sentarme-espera');
+  await sentarme('Mira');
+  await expect(page.getByRole('heading', { name: /^Tu cartilla N.º/ })).toBeVisible();
+  await expect(boton(page, 'Sentarme')).toHaveCount(0);
+
+  await banco(page, (b) => b.iniciar());
+  await ver(page, 'Luz');
+  await expect(page.getByText('Estás mirando.')).toBeVisible();
+  await expect(boton(page, 'Sentarme')).toHaveCount(0);
+
+  await banco(page, async (b) => {
+    await b.completar('Ana');
+    await b.cantar('Ana');
+    b.aceptar();
+  });
+  await boton(page.getByRole('dialog'), 'Cerrar').click();
+  await expect(boton(page, 'Sentarme')).toBeVisible();
+  await foto(page, 'sentarme-final');
+  await sinDesbordar(page, 'final con Sentarme');
+  await sentarme('Luz');
+  await expect(page.getByRole('heading', { name: /^Tu cartilla N.º/ })).toBeVisible();
+});
+
+test('con 20 cartillas no se ofrece sentarse', async ({ page }) => {
+  await abrir(page, 'jugadores=20');
+  await banco(page, (b) => b.entrar('Mira', true));
+  await ver(page, 'Mira');
+  await expect(page.getByRole('heading', { name: 'Jugadores (20/20)' })).toBeVisible();
+  await expect(boton(page, 'Sentarme')).toHaveCount(0);
+});
+
+for (const [width, height, fuente] of [
+  [320, 568, ''],
+  [320, 568, 'verdana'],
+  [360, 640, ''],
+  [390, 844, ''],
+  [740, 360, ''],
+  [740, 360, 'verdana'],
+  [768, 1024, ''],
+  [1280, 800, ''],
+] as const) {
+  test(`quien canta y juega marca y canta con un BINGO en cola: ${width}×${height} ${fuente}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await abrir(page, `figura=esquinas&juega${fuente && '&verdana'}`);
+    const mios = await banco(page, async (b) => {
+      b.iniciar();
+      for (const n of b.pedidos('cantador')) await b.sacar(n);
+      await b.completar('Ana');
+      await b.cantar('Ana');
+      return b.pedidos('cantador');
+    });
+    const cola = page.getByRole('region', { name: '¡BINGO!' });
+    const mia = page.getByRole('table', { name: /^Tu cartilla número/ });
+    await expect(cola.getByRole('button', { name: 'Aceptar: gana Ana' })).toBeVisible();
+    await expect(mia).toBeVisible();
+    await sinDesbordar(page, 'cola con cartilla');
+    await sinPisar(page, 'la que se revisa, achicada');
+    await sinTapar(page, 'cola con cartilla');
+    await foto(page, `cola-canta-juega-${width}x${height}${fuente && '-verdana'}`);
+    // Echado y en pantallas grandes, las dos cartillas se ven a la vez, sin desplazar.
+    if (width >= 700) {
+      await expect(mia).toBeInViewport({ ratio: 0.99 });
+      await expect(cola.getByRole('button', { name: 'Aceptar: gana Ana' })).toBeInViewport({ ratio: 0.99 });
+    }
+    for (const n of mios) await casilla(page, n).click();
+    await boton(page, '★ ¡BINGO! ★').click();
+    await expect(cola.getByRole('listitem')).toHaveCount(2);
+    await sinDesbordar(page, 'dos en cola');
+  });
+}

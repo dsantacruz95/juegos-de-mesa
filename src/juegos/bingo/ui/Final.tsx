@@ -4,7 +4,7 @@ import { Titulo } from '../../../ui/Titulo';
 import { Ayuda } from './Ayuda';
 import { CartillaFija } from './Cartilla';
 import { Silencio } from './Cabecera';
-import { CambiarObjetivo, MiCartilla } from './EsperaBingo';
+import { CambiarObjetivo, MiCartilla, SentarmeBingo } from './EsperaBingo';
 import type { PropsDeSala } from './Sala';
 import estilos from './Sala.module.css';
 import { FIGURA } from './textos';
@@ -36,6 +36,7 @@ export function Final({ mesa, alertas }: Omit<PropsDeSala, 'avisos'> & { alertas
       ) : (
         <p role="status">Esperando a que el cantador empiece otra partida…</p>
       )}
+      <SentarmeBingo mesa={mesa} />
       <p className="suave">
         Siguiente figura: <strong>{FIGURA[objetivo.figura]}</strong>
       </p>

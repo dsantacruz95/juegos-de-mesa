@@ -11,13 +11,14 @@ import type { TiposBingo } from '../red/juego';
 import { Ayuda } from './Ayuda';
 import { BINGO, jugadasAjenas, jugadasPropias, NEGADOS, pintar, useCamposDeSala, type MesaBingo } from './Bingo';
 
-type Jugadas = Pick<MesaBingo, 'marcar' | 'cantar' | 'cambiarCartilla' | 'cantador'>;
+type Jugadas = Pick<MesaBingo, 'marcar' | 'cantar' | 'cambiarCartilla' | 'sentarse' | 'cantador'>;
 
 const juego: JuegoEnSalas<TiposBingo, Jugadas, Anfitrion, Cliente> = {
   id: 'bingo',
   cupo: BINGO.cupo,
   admiteMirar: true,
   negados: NEGADOS,
+  sinAsiento: 'Quien canta',
   pide: { pregunta: (nombre) => `${nombre} salió. ¿Quieres cantar tú?`, si: 'Cantar yo' },
   cliente: (opciones) => new Cliente(opciones),
   tomar: tomarAnfitrion,

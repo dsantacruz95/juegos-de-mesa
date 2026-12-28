@@ -107,7 +107,7 @@
   font-size: clamp(0.85rem, calc(var(--casilla) * 0.36), 2.2rem);
 }
 
-/* El número va un poco abajo: la esquina de arriba es del ✓. */
+/* El número va un poco abajo: la esquina de arriba es del ✓. En casillas chicas, menos: el marco no lo pisa. */
 .fija b {
   position: relative;
   z-index: 2;
@@ -115,7 +115,7 @@
   padding-top: 0;
   font-weight: 800;
   line-height: 1;
-  translate: 0 3px;
+  translate: 0 clamp(1px, calc(var(--casilla) * 0.08), 3px);
 }
 
 .fija td[data-marcada]::before {
@@ -132,8 +132,8 @@
 .fija td[data-pedida][data-marcada]::before {
   background: var(--neon-lima);
   box-shadow:
-    inset 0 0 0 2px #fff,
-    inset 0 0 0 5px #14102e;
+    inset 0 0 0 clamp(1px, calc(var(--casilla) * 0.05), 2px) #fff,
+    inset 0 0 0 clamp(2.5px, calc(var(--casilla) * 0.125), 5px) #14102e;
 }
 
 .fija i {
