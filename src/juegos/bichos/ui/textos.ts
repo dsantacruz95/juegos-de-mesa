@@ -33,6 +33,7 @@ export const NEGADOS: Record<MotivoNegado | MotivoLocal, string> = {
   faltan_jugadores: 'Faltan jugadores.',
   en_curso: 'La partida ya empezó.',
   no_existe: 'Esa persona ya no está.',
+  sin_senal: 'Sin conexión: espera un momento.',
 };
 
 /** Quien salió ya no está en la lista: su nombre queda en el suceso `salio`. */

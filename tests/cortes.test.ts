@@ -17,7 +17,11 @@ vi.mock('firebase/database', () => {
   return {
     ref: (_db: unknown, ruta = '') => ruta,
     serverTimestamp: () => 0,
-    get: async (ruta: string) => foto(ruta.endsWith('/mando') ? base.mando : null),
+    // La sala solo existe una vez creada.
+    get: async (ruta: string) => {
+      if (ruta.endsWith('/mando')) return foto(base.mando);
+      return foto(ruta === 'salas/AAAAAA' && base.mando ? { mando: base.mando } : null);
+    },
     set: async () => {},
     update: async (_ruta: string, cambios: Record<string, { mando?: string } | null>) => {
       base.mando = cambios['salas/AAAAAA']?.mando ?? base.mando;
@@ -39,6 +43,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   base.oyentes.clear();
   base.colgada = false;
+  base.mando = '';
 });
 afterEach(() => vi.useRealTimers());
 

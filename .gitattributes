@@ -1,2 +1,2 @@
 # La grabacion del protocolo se compara byte a byte: Git no debe tocar sus finales de linea.
-tests/fijos/protocolo-zas-v2.txt -text
+tests/fijos/protocolo-zas-v3.txt -text

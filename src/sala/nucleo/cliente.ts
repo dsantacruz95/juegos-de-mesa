@@ -221,7 +221,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
         if (this.corte !== corte || this.actual.situacion === 'terminado') return;
         this.corte = null;
         if (typeof fallo === 'object' && 'pausadaHace' in fallo) return this.esperarAnfitrion(fallo);
-        if (!reconectando || fallo === 'vetado') return this.terminar({ fallo });
+        if (!reconectando || fallo === 'vetado' || fallo === 'sin_cuenta') return this.terminar({ fallo });
         if (fallo === 'sala_inexistente') return this.terminar({ fin: 'anfitrion_salio' });
         // Puede ser la red de este equipo: se insiste hasta el plazo.
         this.cambiar({ ausenteDesde: null });
@@ -238,14 +238,17 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   private esperarAnfitrion({ pausadaHace, mia, relevo }: SalaEnPausa): void {
     this.plazo = this.ahora() + ESPERA_MS - pausadaHace;
     const puede = !this.mirar && !!this.opciones.dirigir;
+    // Quien llega a su propia sala la retoma al instante. Si ya estaba dentro, puede ser un corte breve del otro
+    // equipo de su cuenta: espera como los demás.
+    const retoma = mia && !this.actual.estado;
     this.cambiar({
       situacion: 'reconectando',
       ausenteDesde: Date.now() - pausadaHace,
-      puedeDirigir: puede && !mia && relevo === 'pide',
+      puedeDirigir: puede && !retoma && relevo === 'pide',
     });
-    // Su propia cuenta la retoma al instante; otro sentado, en su turno y solo si el juego lo permite.
-    if (puede && (mia || relevo === 'solo')) {
-      const falta = mia ? 0 : GRACIA_MS + this.puesto() * ENTRE_CANDIDATOS_MS - pausadaHace;
+    // Los demás, en su turno y solo si el juego lo permite: en la sala de espera nadie releva.
+    if (puede && (retoma || relevo === 'solo')) {
+      const falta = retoma ? 0 : GRACIA_MS + this.puesto() * ENTRE_CANDIDATOS_MS - pausadaHace;
       if (falta <= 0 && this.puedeIntentar()) return void this.dirigir();
       if (falta > 0 && falta < ENTRE_INTENTOS_MS) return void (this.espera = setTimeout(() => this.conectar(), falta));
     }

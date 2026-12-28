@@ -276,6 +276,22 @@ describe('turnos por la red', () => {
     expect(motorDe(tablero).partida!.turno!.id).not.toBe(turno!.id);
   });
 
+  it('quien dirige no juega ni descarta sin señal: se perdería si otro toma el mando', async () => {
+    const tablero = await sala({ segundos: 30, apodo: 'Ana' });
+    await sentados(tablero, 'Beto');
+    tablero.iniciar();
+    await pasar();
+    red.cambiarSenal(tablero.codigo, false);
+    const { turno } = motorDe(tablero).partida!;
+    const mano = [...motorDe(tablero).privado.manos[tablero.anfitrionId]!] as number[] as CartaId[];
+    expect(tablero.descartar(turno!.id, [mano[0]!])).toBe('sin_senal');
+    expect(tablero.jugar(turno!.id, mano[0]!)).toBe('sin_senal');
+    expect(motorDe(tablero).privado.manos[tablero.anfitrionId]).toEqual(mano);
+    red.cambiarSenal(tablero.codigo, true);
+    await pasar(500);
+    expect(tablero.descartar(turno!.id, [mano[0]!])).not.toBe('sin_senal');
+  });
+
   it('un turno que empieza sin red no gana el tiempo de antes de empezar', async () => {
     const tablero = await sala({ segundos: 30, apodo: 'Ana' });
     await sentados(tablero, 'Beto', 'Caro');

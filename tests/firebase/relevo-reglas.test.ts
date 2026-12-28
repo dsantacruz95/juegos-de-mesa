@@ -59,6 +59,10 @@ async function mesa({ caida, latido = 1_000, relevo = 'solo', cerrada }: Mesa = 
       ...(caida === undefined ? {} : { caida: ya - caida }),
       ...(cerrada ? { cerrada } : {}),
     },
+    // Toda cuenta que se sentó tiene límites: los escribió al crear o al entrar.
+    'limites/ana/sala': { t: 1, c: S },
+    'limites/beto/enlace': { t: 1, r: 'x' },
+    'limites/caro/enlace': { t: 1, r: 'x' },
     [`guardadas/${S}`]: { c: creada, m: M0, t: ya - latido, e: '{"secreto":1}', s: { ana: true, beto: true, caro: true } },
   });
   return creada;
@@ -88,6 +92,34 @@ describe('la copia', () => {
     await assertFails(ana.ref(`guardadas/${S}`).set(copia(creada, M1)));
     await assertFails(db('beto').ref(`guardadas/${S}`).set(copia(creada, M0)));
     await assertFails(ana.ref(`guardadas/${S}`).set({ ...copia(creada, M0), otro: 1 }));
+  });
+
+  it('solo sienta a cuentas que existen: no sirve de almacén', async () => {
+    const creada = await mesa();
+    const ana = db('ana');
+    await assertFails(ana.ref(`guardadas/${S}`).set({ ...copia(creada, M0), s: { ana: true, inventada: true } }));
+    await assertFails(ana.ref(`guardadas/${S}/s/inventada`).set(true));
+    await assertSucceeds(ana.ref(`guardadas/${S}`).set({ ...copia(creada, M0), s: { ana: true, beto: true } }));
+  });
+
+  it('reutilizar un código exige una `creada` nueva', async () => {
+    const creada = await mesa({ caida: 90_000_000 });
+    const eva = db('eva');
+    const crear = (valor: unknown) =>
+      eva.ref().update({
+        [`salas/${S}`]: { anfitrion: 'eva', creada: valor, mando: M1 },
+        'limites/eva/sala': { t: AHORA, c: S },
+      });
+    await assertFails(crear(creada));
+    await assertFails(eva.ref(`guardadas/${S}/e`).get());
+    await assertSucceeds(crear(AHORA));
+  });
+
+  it('quien dirige puede vetar a quien solo ha creado salas', async () => {
+    await mesa();
+    await sembrar({ 'limites/dani/sala': { t: 1, c: 'ABCDEF' } });
+    await assertSucceeds(db('ana').ref(`vetados/${S}/dani`).set(true));
+    await assertFails(db('ana').ref(`vetados/${S}/inventada`).set(true));
   });
 
   it('la de una sala anterior no se puede leer al reutilizar el código', async () => {

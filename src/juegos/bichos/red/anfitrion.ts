@@ -14,10 +14,12 @@ export type VistaAnfitrion = VistaDeSala<VistaBichos>;
 
 export class Anfitrion extends AnfitrionDeSala<TiposBichos> {
   jugar(turnoId: number, carta: CartaId, objetivo?: Objetivo) {
+    if (this.sinSenal) return 'sin_senal' as const;
     return this.jugarLocal({ tipo: 'jugar', turnoId, carta, objetivo });
   }
 
   descartar(turnoId: number, cartas: CartaId[]) {
+    if (this.sinSenal) return 'sin_senal' as const;
     return this.jugarLocal({ tipo: 'descartar', turnoId, cartas });
   }
 }

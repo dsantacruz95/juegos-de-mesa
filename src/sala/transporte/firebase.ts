@@ -331,6 +331,9 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
   let alSenal: ((activa: boolean) => void) | null = null;
   let alPerder: (() => void) | null = null;
   let relevoEscrito: Relevo | undefined;
+  /** Lo que hay en `salas`, para dejar dicho el corte en una sola escritura. */
+  let nodo: Record<string, unknown> = {};
+  let cierreMarcado = false;
   let activa = tomado === undefined;
   let cerrado = false;
   /** Sube con cada corte: lo empezado en una conexión anterior se abandona. */
@@ -339,15 +342,25 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
   let reintento: ReturnType<typeof setTimeout> | undefined;
 
   const bandejas = () => ({ [`haciaAnfitrion/${codigo}`]: null, [`haciaInvitado/${codigo}`]: null });
-  const deLaSala = () => [`haciaAnfitrion/${codigo}`, `haciaInvitado/${codigo}`, `lobby/${codigo}`, `vetados/${codigo}`];
 
-  /** Solo valen una vez: hay que registrarlos en cada conexión. */
-  const registrar = () =>
-    Promise.all([
-      // Con el mando: si otra página ya dirige, las reglas la rechazan.
-      onDisconnect(ref(db, `salas/${codigo}`)).update({ caida: serverTimestamp(), mando }),
-      ...deLaSala().map((ruta) => onDisconnect(ref(db, ruta)).remove()),
-    ]);
+  /**
+   * El nodo entero en un `set`, no un `update`: al cortarse, el servidor valida cada campo de un `update` por
+   * separado y el `mando` no protegería de otro equipo de la misma cuenta que ya dirige.
+   */
+  const alCortar = () =>
+    onDisconnect(ref(db, `salas/${codigo}`)).set({
+      ...nodo,
+      caida: serverTimestamp(),
+      ...(cierreMarcado ? { cerrada: true } : {}),
+    });
+  /** Solo vale una vez: hay que registrarlo en cada conexión. Bandejas y vetos los limpia quien vuelve o cierra. */
+  const registrar = async () => {
+    const actual = (await get(ref(db, `salas/${codigo}`))).val() as Record<string, unknown> | null;
+    if (actual?.mando !== mando) throw new Error('otra página dirige');
+    const { caida: _caida, ...resto } = actual;
+    nodo = resto;
+    await alCortar();
+  };
 
   const preparar = async () => {
     await crearSala(sesion, codigo, mando);
@@ -419,9 +432,8 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
       for (const canal of canales.values()) canal.perder(true);
       await paso(update(ref(db), bandejas()));
       await paso(registrar());
-      if (vetadas.size) {
-        await paso(set(ref(db, `vetados/${codigo}`), Object.fromEntries([...vetadas].map((v) => [v, true]))));
-      }
+      // Uno por uno: un veto que las reglas rechacen no puede impedir que la sala vuelva.
+      await paso(Promise.all([...vetadas].map((v) => set(ref(db, `vetados/${codigo}/${v}`), true).catch(ignorar))));
       await paso(remove(ref(db, `salas/${codigo}/caida`)));
       senal(true);
     } catch {
@@ -438,8 +450,13 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
     clearTimeout(reintento);
     for (const salir of dejar) salir();
   };
-  const cancelarAlCortar = () => {
-    for (const ruta of [`salas/${codigo}`, ...deLaSala()]) onDisconnect(ref(db, ruta)).cancel().catch(ignorar);
+  const cancelarAlCortar = () => void onDisconnect(ref(db, `salas/${codigo}`)).cancel().catch(ignorar);
+
+  const perderMando = () => {
+    soltar();
+    cancelarAlCortar();
+    canales.clear();
+    alPerder?.();
   };
 
   dejar.push(
@@ -448,11 +465,9 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
     onValue(ref(db, `salas/${codigo}`), (s) => {
       const sala = s.val() as Sala | null;
       if (cerrado || !sala || (sala.mando === mando && !sala.cerrada)) return;
-      soltar();
-      cancelarAlCortar();
-      canales.clear();
-      alPerder?.();
-    }, ignorar),
+      perderMando();
+      // El servidor corta la escucha si esta página se queda sin sesión (se cerró o se borró en otra pestaña).
+    }, () => !cerrado && perderMando()),
     onValue(ref(db, '.info/connected'), (s) => {
       if (cerrado) return;
       if (s.val() === true) {
@@ -482,8 +497,11 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
       const cambios: Record<string, unknown> = {
         [`guardadas/${codigo}`]: { c: creada, m: mando, t: serverTimestamp(), e: estado, s },
       };
-      if (relevo !== relevoEscrito) cambios[`salas/${codigo}/relevo`] = relevoEscrito = relevo;
+      const otroRelevo = relevo !== relevoEscrito;
+      if (otroRelevo) cambios[`salas/${codigo}/relevo`] = relevoEscrito = nodo.relevo = relevo;
       update(ref(db), cambios).catch(() => (relevoEscrito = undefined));
+      // Lo dejado dicho reescribe el nodo: tiene que llevar el relevo nuevo.
+      if (otroRelevo) alCortar().catch(ignorar);
     },
     alPerderMando: (f) => (alPerder = f),
     alConectar: (f) => (alConectar = f),
@@ -495,7 +513,8 @@ async function abrir(sesion: Sesion, codigo: string, tomado?: { mando: string; c
     marcarCierre: () => {
       if (cerrado) return;
       // Un solo mensaje, que el servidor cumple aunque de la página no salga nada más.
-      onDisconnect(ref(db, `salas/${codigo}`)).update({ cerrada: true, caida: serverTimestamp(), mando }).catch(ignorar);
+      cierreMarcado = true;
+      alCortar().catch(ignorar);
     },
     abandonar: () => {
       if (cerrado) return;

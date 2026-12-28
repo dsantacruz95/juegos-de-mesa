@@ -37,6 +37,8 @@ export const SIN_ASIENTO_MS = 60_000;
 export const LIBERAR_ASIENTO_MS = 30_000;
 /** Al volver el anfitrión, lo que el juego espera quieto a los demás. */
 export const REGRESO_MS = 15_000;
+/** Tras tomar el mando, con la partida en curso, nadie se da aún por ausente: con la mesa llena tardan hasta 8 s. */
+export const GRACIA_REGRESO_MS = 10_000;
 /** Aunque nada cambie se guarda cada tanto: sin este latido, otro puede tomar el mando. */
 export const LATIDO_MS = 15_000;
 export const MAX_SIN_ASIENTO = 6;
@@ -202,6 +204,8 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private seq = 0;
   private readonly faltan = new Set<string>();
   private faltanHasta = 0;
+  /** Hasta cuándo se calla quiénes faltan: 0 sin gracia, infinito mientras no llega la señal. */
+  private graciaHasta = 0;
   private sinSenalDesde = 0;
   /** Con el juego detenido, hasta dónde están corridos sus límites: ahí se ven quietos los relojes. */
   private quietoEn = 0;
@@ -236,6 +240,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
         if (ausencia > GUARDAR_MS) return this.terminar('suspendida');
         this.descontarAusencia(ausencia);
         this.esperarRegreso(ausencia);
+        if (this.graciaHasta === Infinity) this.graciaHasta = this.ahora() + GRACIA_REGRESO_MS;
         // Sin nadie a quien esperar, se sigue ya.
         if (!this.faltan.size) this.correrEspera();
       } else {
@@ -268,7 +273,9 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       const conectado = this.motor.jugadores.find((j) => j.id === id)?.conectado;
       // Quien dirigía hasta ahora se fue: a ese no se le espera.
       if (conectado && !propio && id !== copia.anfitrionId) this.faltan.add(id);
-      if (conectado !== propio) this.actuar({ tipo: 'conexion', jugadorId: id, conectado: propio });
+      // En plena partida, a quien se espera no se le marca desconectado hasta que acabe la gracia.
+      if (this.faltan.has(id) && this.enJuego()) this.graciaHasta = Infinity;
+      else if (conectado !== propio) this.actuar({ tipo: 'conexion', jugadorId: id, conectado: propio });
     }
     this.correrEspera();
   }
@@ -332,6 +339,11 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     return this.ejecutarLocal({ tipo: 'iniciar' });
   }
 
+  /** Sin señal, lo que se haga aquí se perdería si otro toma el mando. */
+  protected get sinSenal(): boolean {
+    return !this.senalActiva;
+  }
+
   protected jugarLocal(accion: T['accion']) {
     return this.ejecutarLocal({ ...accion, jugadorId: this.anfitrionId });
   }
@@ -365,6 +377,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
   /** Reanuda el juego sin esperar a los que faltan. */
   seguir(): void {
+    if (this.graciaHasta) this.acabarGracia();
     this.correrEspera();
     this.faltan.clear();
     this.cambios++;
@@ -388,7 +401,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       senalActiva: this.senalActiva,
       claveBloqueadaHasta: this.bloqueoHasta > this.ahora() ? this.bloqueoHasta : null,
       terminada: this.terminada,
-      faltan: this.senalActiva ? [...this.faltan] : [],
+      faltan: this.senalActiva && !this.graciaHasta ? [...this.faltan] : [],
     };
   }
 
@@ -455,11 +468,21 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     this.faltanHasta = Math.max(this.faltanHasta, this.ahora() + (ausencia < ESPERA_MS ? REGRESO_MS : Infinity));
   }
 
+  /** Quien no volvió a tiempo pasa a estar desconectado, y ya se le puede nombrar. */
+  private acabarGracia(): void {
+    this.graciaHasta = 0;
+    for (const id of this.faltan) {
+      if (!this.asientos.get(id)?.conexion) this.actuar({ tipo: 'conexion', jugadorId: id, conectado: false });
+    }
+    this.cambios++;
+  }
+
   private llego(jugadorId: string): void {
     if (!this.faltan.has(jugadorId)) return;
     // Con el último se sigue: los límites se corren hasta este instante.
     if (this.faltan.size === 1) this.correrEspera();
     this.faltan.delete(jugadorId);
+    if (!this.faltan.size) this.graciaHasta = 0;
     this.cambios++;
   }
 
@@ -796,6 +819,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       this.cambios++;
     }
 
+    if (this.graciaHasta && this.senalActiva && ahora >= this.graciaHasta) this.acabarGracia();
     if (this.faltan.size && this.senalActiva && ahora >= this.faltanHasta) {
       this.correrEspera();
       this.faltan.clear();

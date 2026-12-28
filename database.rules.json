@@ -5,7 +5,7 @@
     "salas": {
       "$codigo": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.child('anfitrion').val() === auth.uid && $codigo.matches(/^[A-HJ-NP-Z2-9]{6}$/) && ((data.child('anfitrion').val() === auth.uid && (!data.child('cerrada').exists() || newData.child('cerrada').exists()) && (newData.child('mando').val() === data.child('mando').val() || (newData.child('tomada').val() === now && !newData.child('cerrada').exists()))) || ((!data.exists() || (data.child('caida').isNumber() && data.child('caida').val() < now - 86400000)) && !newData.child('caida').exists() && !newData.child('cerrada').exists() && newData.parent().parent().child('limites').child(auth.uid).child('sala').child('t').val() === now && newData.parent().parent().child('limites').child(auth.uid).child('sala').child('c').val() === $codigo) || (data.child('relevo').exists() && root.child('guardadas').child($codigo).child('s').child(auth.uid).exists() && newData.child('mando').val() !== data.child('mando').val() && newData.child('tomada').val() === now && newData.child('caida').val() === now && newData.child('creada').val() === data.child('creada').val() && !data.child('cerrada').exists() && !newData.child('cerrada').exists() && ((data.child('caida').isNumber() && data.child('caida').val() < now - 4000 && data.child('caida').val() > now - 3600000) || (!data.child('caida').exists() && root.child('guardadas').child($codigo).child('t').val() < now - 45000))))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.child('anfitrion').val() === auth.uid && $codigo.matches(/^[A-HJ-NP-Z2-9]{6}$/) && ((data.child('anfitrion').val() === auth.uid && (!data.child('cerrada').exists() || newData.child('cerrada').exists()) && (newData.child('mando').val() === data.child('mando').val() || (newData.child('tomada').val() === now && !newData.child('cerrada').exists()))) || ((!data.exists() || (data.child('caida').isNumber() && data.child('caida').val() < now - 86400000)) && newData.child('creada').val() === now && !newData.child('caida').exists() && !newData.child('cerrada').exists() && newData.parent().parent().child('limites').child(auth.uid).child('sala').child('t').val() === now && newData.parent().parent().child('limites').child(auth.uid).child('sala').child('c').val() === $codigo) || (data.child('relevo').exists() && root.child('guardadas').child($codigo).child('s').child(auth.uid).exists() && newData.child('mando').val() !== data.child('mando').val() && newData.child('tomada').val() === now && newData.child('caida').val() === now && newData.child('creada').val() === data.child('creada').val() && !data.child('cerrada').exists() && !newData.child('cerrada').exists() && ((data.child('caida').isNumber() && data.child('caida').val() < now - 4000 && data.child('caida').val() > now - 3600000) || (!data.child('caida').exists() && root.child('guardadas').child($codigo).child('t').val() < now - 45000))))",
         ".validate": "newData.hasChildren(['anfitrion', 'creada', 'mando'])",
         "anfitrion": {
           ".validate": "newData.val() === auth.uid"
@@ -104,7 +104,7 @@
       "$codigo": {
         ".write": "auth != null && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid",
         "$uid": {
-          ".validate": "newData.val() === true && root.child('limites').child($uid).child('enlace').exists()"
+          ".validate": "newData.val() === true && root.child('limites').child($uid).exists()"
         },
         ".validate": "newData.hasChildren()"
       }
@@ -162,7 +162,7 @@
         },
         "s": {
           "$uid": {
-            ".validate": "newData.val() === true"
+            ".validate": "newData.val() === true && root.child('limites').child($uid).exists()"
           }
         },
         "$otro": {

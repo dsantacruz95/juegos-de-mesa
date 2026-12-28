@@ -6,6 +6,7 @@ import { Cliente as ClienteBichos } from '../src/juegos/bichos/red/cliente';
 import { CATEGORIAS } from '../src/juegos/zas/categorias';
 import { crearAnfitrion, tomarAnfitrion, type Anfitrion } from '../src/sala/anfitrion';
 import { Cliente, type OpcionesCliente } from '../src/sala/cliente';
+import { GRACIA_REGRESO_MS } from '../src/sala/nucleo/anfitrion';
 import { sha256 } from '../src/sala/nucleo/clave';
 import { GUARDAR_MS } from '../src/sala/nucleo/juego';
 import { RedMemoria, type TransporteMemoria } from '../src/sala/transporte/memoria';
@@ -337,6 +338,102 @@ describe('relevo en BICHOS', () => {
     abiertos.push(tele);
     await pasar();
     expect(tele.vista().estado!.mano).toBeNull();
+  });
+});
+
+describe('gracia tras tomar el mando', () => {
+  type Juego = 'zas' | 'bichos';
+
+  /** Ana dirige y juega; a Caro se la puede dejar sin poder volver. */
+  async function mesaConCaro(juego: Juego) {
+    const crear = juego === 'zas' ? crearAnfitrion : crearBichos;
+    const tomar = juego === 'zas' ? tomarAnfitrion : tomarBichos;
+    const Invitado = (juego === 'zas' ? Cliente : ClienteBichos) as typeof Cliente;
+    const equipo = red.transporte('ana');
+    const a = (await crear({ transport: equipo, categorias: CATEGORIAS, apodo: 'Ana', segundos: 60, azar: semilla(3), ...base })) as Anfitrion;
+    abiertos.push(a);
+    let caroSinRed = false;
+    const personas = [];
+    for (const cuenta of ['beto', 'caro']) {
+      const propio = red.transporte(cuenta);
+      const cliente = new Invitado({
+        transport: {
+          ...propio,
+          unirse: (codigo, corte) => (cuenta === 'caro' && caroSinRed ? Promise.reject('sin_conexion') : propio.unirse(codigo, corte)),
+        } as TransporteMemoria,
+        codigo: a.codigo,
+        apodo: cuenta,
+        ahora: Date.now,
+        dirigir: () => tomar(a.codigo, { transport: propio, ...reloj, azar: semilla(5) }),
+      });
+      abiertos.push(cliente);
+      cliente.observar((v) => v.anfitrion && abiertos.push(v.anfitrion as Anfitrion));
+      personas.push(cliente);
+      await pasar();
+    }
+    a.iniciar();
+    await pasar(4_000);
+    const [beto, caro] = personas as [Cliente, Cliente];
+    const idCaro = caro.vista().jugadorId!;
+    const caroDe = (n: Anfitrion) => n.estado().jugadores.find((j) => j.id === idCaro)!.conectado;
+    const sinRed = (valor: boolean) => (caroSinRed = valor);
+    return { a, beto, caro, idCaro, caroDe, sinRed };
+  }
+
+  async function relevo(beto: Cliente, codigo: string) {
+    red.ausentar(codigo, true);
+    await hasta(() => beto.vista().anfitrion !== null, 'relevo');
+    await pasar(1_000);
+    return beto.vista().anfitrion as Anfitrion;
+  }
+
+  const pausado = (a: Anfitrion) => (a.estado().partida as { pausaDesde?: number | null }).pausaDesde ?? null;
+
+  it.each(['zas', 'bichos'] as const)('%s: nadie se da por ausente hasta que pasa; después sí', async (juego) => {
+    const m = await mesaConCaro(juego);
+    m.sinRed(true);
+    const nuevo = await relevo(m.beto, m.a.codigo);
+    // Todo sigue detenido, pero no hay a quién nombrar ni partida que terminar.
+    expect(nuevo.vista().faltan).toEqual([]);
+    expect(m.caroDe(nuevo)).toBe(true);
+    expect(pausado(nuevo)).toBeNull();
+    expect(nuevo.estado().quietoEn).not.toBeNull();
+    await pasar(GRACIA_REGRESO_MS);
+    expect(nuevo.vista().faltan).toEqual([m.idCaro]);
+    expect(m.caroDe(nuevo)).toBe(false);
+    if (juego === 'zas') expect(pausado(nuevo)).not.toBeNull();
+    m.sinRed(false);
+    await hasta(() => m.caro.vista().situacion === 'dentro', 'vuelve Caro');
+    expect(nuevo.vista().faltan).toEqual([]);
+    expect(m.caroDe(nuevo)).toBe(true);
+    expect(nuevo.estado().quietoEn).toBeNull();
+  });
+
+  it.each(['zas', 'bichos'] as const)('%s: si vuelven antes, sigue sin esperar a que pase', async (juego) => {
+    const m = await mesaConCaro(juego);
+    m.sinRed(true);
+    const nuevo = await relevo(m.beto, m.a.codigo);
+    m.sinRed(false);
+    await hasta(() => m.caro.vista().situacion === 'dentro', 'vuelve Caro', GRACIA_REGRESO_MS / 2);
+    await pasar(200);
+    expect(nuevo.estado().quietoEn).toBeNull();
+    expect(nuevo.vista().faltan).toEqual([]);
+  });
+
+  it.each(['zas', 'bichos'] as const)('%s: también al retomar la sala guardada', async (juego) => {
+    const m = await mesaConCaro(juego);
+    m.sinRed(true);
+    m.beto.salir();
+    red.ausentar(m.a.codigo, true);
+    await pasar(5 * MIN);
+    const tomar = juego === 'zas' ? tomarAnfitrion : tomarBichos;
+    const nuevo = (await tomar(m.a.codigo, { transport: red.transporte('ana'), ...reloj, azar: semilla(6) })) as Anfitrion;
+    abiertos.push(nuevo);
+    await pasar(1_000);
+    expect(nuevo.vista().faltan).toEqual([]);
+    expect(m.caroDe(nuevo)).toBe(true);
+    await pasar(GRACIA_REGRESO_MS);
+    expect(m.caroDe(nuevo)).toBe(false);
   });
 });
 

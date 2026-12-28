@@ -88,7 +88,7 @@ export type Accion = AccionDeSala | (AccionBichos & { jugadorId: string });
 
 export type MotivoNegado = 'no_es_tu_turno' | 'no_tienes_esa_carta' | 'jugada_invalida';
 /** Motivos de acciones que solo hace el anfitrión: nunca viajan por la red. */
-export type MotivoLocal = 'sala_llena' | 'faltan_jugadores' | 'en_curso' | 'no_existe';
+export type MotivoLocal = 'sala_llena' | 'faltan_jugadores' | 'en_curso' | 'no_existe' | 'sin_senal';
 
 export interface Resultado {
   estado: EstadoBichos;
