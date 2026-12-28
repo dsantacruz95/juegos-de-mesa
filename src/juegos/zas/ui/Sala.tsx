@@ -1,9 +1,10 @@
 import { Espera } from '../../../ui/Espera';
+import { Ganador } from '../../../ui/Ganador';
 import type { Avisos } from '../../../ui/mesa';
 import { Ayuda } from './Ayuda';
 import type { Mesa } from './mesa';
 import { Partida } from './Partida';
-import { ZAS } from './textos';
+import { apodoDe, ZAS } from './textos';
 
 export function Sala({ mesa, avisos }: { mesa: Mesa; avisos: Avisos }) {
   const alertas = avisos.map((aviso) =>
@@ -15,6 +16,20 @@ export function Sala({ mesa, avisos }: { mesa: Mesa; avisos: Avisos }) {
       aviso
     ),
   );
-  if (mesa.estado.partida) return <Partida mesa={mesa} alertas={alertas} />;
-  return <Espera mesa={mesa} alertas={alertas} juego={ZAS} ayuda={<Ayuda />} />;
+  const { partida, sucesos, jugadores } = mesa.estado;
+  const gana = partida?.fase === 'finPartida' ? sucesos.findLast((s) => s.tipo === 'gana_partida') : undefined;
+  return (
+    <>
+      {partida ? (
+        <Partida mesa={mesa} alertas={alertas} />
+      ) : (
+        <Espera mesa={mesa} alertas={alertas} juego={ZAS} ayuda={<Ayuda />} />
+      )}
+      <Ganador
+        fin={gana?.id ?? null}
+        nombres={gana ? [apodoDe(jugadores, gana.jugadorId)] : []}
+        gane={gana?.jugadorId === mesa.yo}
+      />
+    </>
+  );
 }

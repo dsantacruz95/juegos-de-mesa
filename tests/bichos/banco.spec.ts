@@ -626,11 +626,12 @@ for (const [caso, parametros] of [
 
 // --- Portada, desconexión, cancelar y efectos ---
 
-test('la portada muestra los dos juegos, cada uno con su dirección y su rango (CB1)', async ({ page }) => {
+test('la portada muestra cada juego, cada uno con su dirección y su rango (CB1)', async ({ page }) => {
   await page.goto('./');
   for (const [nombre, ruta, rango] of [
     ['¡Zas!', './zas/', '2 a 8 jugadores'],
     ['BICHOS', './bichos/', '2 a 6 jugadores'],
+    ['BINGO', './bingo/', '2 a 20 jugadores'],
   ] as const) {
     const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: nombre }) });
     await expect(tarjeta).toContainText(rango);

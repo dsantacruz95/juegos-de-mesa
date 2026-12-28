@@ -235,13 +235,6 @@
   border-bottom: 1px solid var(--borde);
 }
 
-.formulario {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
-}
-
 .final h1.campeon {
   margin: 0;
   color: var(--neon-ambar);

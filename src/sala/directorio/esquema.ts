@@ -22,6 +22,7 @@ const Anuncio = v.union([
   v.strictObject({ ...comun, n: sentados(1, 8) }),
   // Un tablero recién creado todavía no tiene a nadie sentado.
   v.strictObject({ ...comun, n: sentados(0, 6), j: v.literal('bichos') }),
+  v.strictObject({ ...comun, n: sentados(0, 20), j: v.literal('bingo') }),
 ]);
 
 export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego }: AnuncioSala) {

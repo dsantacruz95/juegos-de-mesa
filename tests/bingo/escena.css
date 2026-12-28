@@ -1,0 +1,70 @@
+/* Huecos como los de las pantallas del diseño (sección 10). */
+.banco { height: 100dvh; padding: 8px; display: grid; gap: 6px; overflow: hidden; grid-template-columns: minmax(0, 1fr); margin: 0 auto; }
+.banco h1, .banco p { margin: 0; }
+.texto { position: relative; z-index: 2; }
+.cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cabecera h1 { font-size: 1.1rem; white-space: nowrap; }
+.jugador, .mira { grid-template-rows: 44px minmax(96px, 1fr) minmax(36px, auto) auto 56px; max-width: 30rem; }
+.mira { grid-template-rows: 44px 220px minmax(36px, auto) 1fr; }
+.arriba { display: grid; grid-template-columns: minmax(84px, 1fr) 1.35fr minmax(84px, 1fr); gap: 6px; min-height: 0; }
+.caja { position: relative; min-width: 0; border-radius: 14px; background: linear-gradient(160deg, #1b1440, var(--superficie)); border: 1px solid var(--borde); }
+.rotulo { position: absolute; inset: auto 2px 4px; text-align: center; font-size: 0.75rem; font-weight: 700; line-height: 1.2; white-space: nowrap; z-index: 2; }
+.zona { position: absolute; inset: 4px 4px 24px; }
+.van { display: grid; place-content: center; text-align: center; font-size: 0.8rem; }
+.van b { font-size: 2rem; line-height: 1; color: var(--neon-cian); }
+.aviso { text-align: center; font-size: 0.85rem; align-self: center; }
+.carton { position: relative; display: grid; gap: 4px; padding: 6px; border-radius: 16px; background: linear-gradient(160deg, #2a1f66, #171238); border: 2px solid var(--neon-magenta); box-shadow: 0 0 18px rgb(255 59 212 / 30%); }
+.letras, .rejilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.letras span { text-align: center; font-weight: 900; font-size: 1.15rem; line-height: 24px; border-radius: 6px; color: #07060f; }
+.rejilla { grid-auto-rows: clamp(44px, 8.4dvh, 64px); }
+.casilla { position: relative; }
+.casilla::before { content: ''; position: absolute; inset: 0; border-radius: 9px; background: #f4f0ff; box-shadow: inset 0 -3px 0 #c9c0ee; }
+.casilla.pedida::before { background: #fff6cf; box-shadow: inset 0 0 0 2px var(--neon-ambar), inset 0 -4px 0 #e0c56a; }
+.casilla button { position: absolute; inset: 0; z-index: 2; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: #14102e; font-size: 1.35rem; font-weight: 800; }
+.casilla button:hover:not(:disabled) { box-shadow: none; }
+.gritar { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.12em; }
+.espera { grid-template-rows: 44px 260px; max-width: 36rem; align-content: start; }
+.espera .zona { inset: 8px 8px 30px; }
+
+.cantador { grid-template: 48px minmax(0, 1fr) 72px / 1.05fr 1fr; padding: 12px; gap: 12px; max-width: 80rem; }
+.cantador .cabecera, .cantador .acciones { grid-column: 1 / -1; }
+.acciones { display: flex; }
+.acciones button { flex: 1; font-size: 1.3rem; }
+.caja-bombo .zona.b { inset: 8px 8px 22% 8px; }
+.caja-bombo .zona.p { inset: auto 0 34px 0; height: 32%; }
+.historial { overflow: auto; padding: 12px; display: grid; grid-auto-flow: column; grid-template: repeat(16, auto) / repeat(5, 1fr); gap: 4px 6px; align-content: start; }
+.historial b { text-align: center; }
+.historial span { text-align: center; border-radius: 999px; border: 1px solid var(--borde); color: var(--texto-suave); line-height: 1.75; font-weight: 700; }
+.historial .salio { color: #07060f; border-color: transparent; }
+.historial .ultima { outline: 3px solid #fff; }
+@media (max-width: 700px) {
+  .cantador { grid-template: 44px minmax(0, 1fr) 60px auto / minmax(0, 1fr); padding: 8px; gap: 6px; }
+  .cantador .acciones { grid-row: 3; }
+  .historial { grid-auto-flow: row; grid-template: repeat(5, 28px) / 16px repeat(15, minmax(0, 1fr)); font-size: 0.68rem; gap: 3px 2px; padding: 6px 4px; }
+  .historial span { border: 0; border-radius: 6px; line-height: 28px; background: rgb(255 255 255 / 4%); letter-spacing: -0.04em; }
+  .historial b { line-height: 28px; }
+  .historial .ultima { outline-width: 2px; }
+}
+
+/* A 320 × 568 no cabe todo: se desplaza un poco, como dice el diseño. */
+.juega { grid-template-rows: 44px minmax(120px, 1fr) 52px auto 52px; max-width: 30rem; height: auto; min-height: 100dvh; }
+.mesa { display: grid; grid-template-columns: 1.9fr 1fr; gap: 6px; min-height: 0; }
+.mesa .caja-bombo .zona.b { inset: 4px 40% 4px 4px; }
+.mesa .caja-bombo .zona.p { inset: 10px 4px 26px 60%; height: auto; }
+.mesa .caja-bombo .rotulo { left: 60%; }
+.juega .rejilla { grid-auto-rows: clamp(44px, 7.6dvh, 60px); }
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .jugador { max-width: none; grid-template: 44px minmax(0, 1fr) minmax(30px, auto) 52px / minmax(0, 0.9fr) minmax(0, 1fr); }
+  .jugador .cabecera { grid-area: 1 / 1; }
+  .jugador .arriba { grid-area: 2 / 1; }
+  .jugador .aviso { grid-area: 3 / 1; }
+  .jugador .gritar { grid-area: 4 / 1; }
+  .jugador .carton { grid-area: 1 / 2 / 5 / 3; align-content: center; }
+  .jugador .rejilla { grid-auto-rows: minmax(44px, calc((100dvh - 84px) / 5)); }
+  .cantador { grid-template: 44px minmax(0, 1fr) 48px / minmax(0, 0.8fr) minmax(0, 1fr); }
+  .cantador .cabecera { grid-area: 1 / 1 / 2 / 3; }
+  .cantador .caja-bombo { grid-area: 2 / 1; }
+  .cantador .acciones { grid-area: 3 / 1 / 4 / 3; }
+  .cantador .historial { grid-area: 2 / 2; }
+}

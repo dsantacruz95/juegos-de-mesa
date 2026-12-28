@@ -256,7 +256,7 @@ describe('una vista por destinatario', () => {
     }
   });
 
-  it('un cambio privado llega solo a su dueño; los demás reciben solo la secuencia', async () => {
+  it('un cambio privado llega solo a su dueño; los demás no reciben nada', async () => {
     const anfitrion = await sala();
     const beto = await entrar(anfitrion, 'Beto');
     const caro = await entrar(anfitrion, 'Caro');
@@ -275,10 +275,10 @@ describe('una vista por destinatario', () => {
     );
     const seq = deBeto![0].seq;
     expect(deBeto).toEqual([{ tipo: 'cambio', seq, ficha: ficha(beto) }]);
-    expect(deCaro).toEqual([{ tipo: 'cambio', seq }]);
-    expect(deMira).toEqual([{ tipo: 'cambio', seq }]);
+    expect(deCaro).toEqual([]);
+    expect(deMira).toEqual([]);
 
-    // La secuencia sigue pareja: el siguiente cambio público no obliga a reconectar.
+    // La secuencia es de cada conexión: el siguiente cambio público no obliga a reconectar.
     anfitrion.sumar();
     await pasar();
     for (const cliente of [beto, caro, mira]) {

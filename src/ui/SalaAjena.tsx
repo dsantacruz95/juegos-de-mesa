@@ -32,6 +32,8 @@ interface Props<T extends TiposDeSala, J> {
   alRelevada: (apodo: string) => void;
   /** Los textos de un juego que pregunta antes de pasar el mando. */
   pide?: { pregunta: (nombre: string) => string; si: string };
+  /** Cómo se nombra a quien dirige sin asiento. */
+  sinAsiento?: string;
   /** Venía dirigiendo y otra pantalla siguió. */
   relevada?: boolean;
   /** Tomar el mando desde aquí: la cuenta ya dirige la sala en otro equipo. */
@@ -58,6 +60,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
   propia: opcionesPropias,
   alRelevada,
   pide,
+  sinAsiento = 'El tablero',
   relevada,
   alDirigir,
   alVolverASala,
@@ -79,7 +82,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
   const dirigida = vista.anfitrion as AnfitrionDeSala<T> | null;
   const propia = usePropia(dirigida, { ...opcionesPropias, alRelevada, alSalir });
   // Quién dirigía la última vez que se supo, para contar el cambio.
-  const nombreDe = (id: string) => estado?.jugadores.find((j) => j.id === id)?.apodo ?? 'El tablero';
+  const nombreDe = (id: string) => estado?.jugadores.find((j) => j.id === id)?.apodo ?? sinAsiento;
   const dueno = useRef<string | null>(null);
   const [cambio, ponerCambio] = useAvisoCorto();
   const anfitrionId = estado?.anfitrionId;
@@ -166,15 +169,15 @@ export function SalaAjena<T extends TiposDeSala, J>({
     // En el mismo sitio que la mesa de invitado: lo escrito y lo elegido se conservan.
     return pintar(propia.mesa, [...propia.avisos, ...contado]);
   }
-  // Quien dirigía y ya no, sin asiento ni nombre: el tablero.
+  // Quien dirigía y ya no, sin asiento ni nombre.
   const quienDirige = estado ? apodoDe(estado.jugadores, estado.anfitrionId) : '';
   const pregunta = (nombre: string) => pide?.pregunta(nombre) ?? `${nombre} salió. ¿Quieres dirigir tú?`;
   const si = pide?.si ?? 'Dirigir yo';
 
   if ((situacion === 'dentro' || situacion === 'reconectando') && estado) {
     const mesa: MesaDeSala<T['vista'], T['negado']> & J = { ...acciones, estado, yo: jugadorId, esAnfitrion: false, salir };
-    // Sin asiento, quien dirige es un tablero.
-    const nombre = estado.jugadores.some((j) => j.id === estado.anfitrionId) ? quienDirige : 'El tablero';
+    // Sin asiento no hay apodo que nombrar.
+    const nombre = estado.jugadores.some((j) => j.id === estado.anfitrionId) ? quienDirige : sinAsiento;
     const corte =
       ausenteDesde === null ? (
         'Se cortó la conexión. Reconectando…'
@@ -214,7 +217,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
     const sinVolver = fin === 'sin_respuesta' && ausenteDesde !== null;
     const quien = estado?.jugadores.find((j) => j.id === estado.anfitrionId)?.apodo;
     const texto = sinVolver
-      ? `${quien ?? (estado ? 'El tablero' : 'Quien creó la sala')} aún no vuelve. La sala quedó guardada hasta las ${hora(ausenteDesde + GUARDAR_MS)}.`
+      ? `${quien ?? (estado ? sinAsiento : 'Quien creó la sala')} aún no vuelve. La sala quedó guardada hasta las ${hora(ausenteDesde + GUARDAR_MS)}.`
       : relevada && fallo === 'sala_inexistente'
         ? 'La sala terminó.'
         : fin
@@ -251,7 +254,9 @@ export function SalaAjena<T extends TiposDeSala, J>({
           ? pregunta('Quien dirigía')
           : ausenteDesde === null
             ? undefined
-            : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.'
+            : vista.sinMando
+              ? 'Solo puede seguir quien ya juega en la sala. Espera: entrarás sin hacer nada.'
+              : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.'
       }
     >
       {puedeDirigir && (

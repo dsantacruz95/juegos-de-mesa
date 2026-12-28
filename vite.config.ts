@@ -14,6 +14,7 @@ export default defineConfig({
         portada: resolve(import.meta.dirname, 'index.html'),
         zas: resolve(import.meta.dirname, 'zas/index.html'),
         bichos: resolve(import.meta.dirname, 'bichos/index.html'),
+        bingo: resolve(import.meta.dirname, 'bingo/index.html'),
         impostor: resolve(import.meta.dirname, 'impostor/index.html'),
       },
     },

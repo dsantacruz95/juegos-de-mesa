@@ -1,0 +1,407 @@
+.mesa {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Textos y botones van sobre el canvas; los fondos, debajo. */
+.mesa :global(button),
+.mesa :global(.alerta) {
+  position: relative;
+  z-index: 2;
+}
+
+/* --- Cabecera --- */
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cabecera h1 {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cabecera > button {
+  flex: none;
+  padding: 6px 12px;
+}
+
+.silencio {
+  min-width: var(--toque);
+}
+
+.silencio[aria-pressed='true'] {
+  color: var(--texto-suave);
+  text-decoration: line-through 3px;
+}
+
+/* --- Quien juega o mira --- */
+
+.partida {
+  --casilla: clamp(44px, 8.2dvh, 64px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 44px minmax(100px, 1fr) minmax(40px, auto) auto 56px;
+  gap: 6px;
+  max-width: 34rem;
+  height: 100vh;
+  height: 100dvh;
+  min-height: max-content;
+  padding: 8px;
+}
+
+/* Un aviso de la sala ocupa su propia fila sin descuadrar las demás. */
+.partida:has(> :global(.alerta)) {
+  grid-template-rows: none;
+  height: auto;
+}
+
+.partida:has(> :global(.alerta)) .arriba {
+  height: 120px;
+}
+
+.partida > :global(.alerta) {
+  margin: 0;
+}
+
+.arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr);
+  gap: 6px;
+  min-height: 0;
+}
+
+.caja {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: linear-gradient(160deg, #1b1440, var(--superficie));
+}
+
+.actual {
+  border-color: var(--neon-magenta);
+  box-shadow: inset 0 0 22px rgb(255 59 212 / 25%);
+}
+
+.zona {
+  position: absolute;
+  inset: 4px 4px 24px;
+}
+
+.rotulo {
+  position: absolute;
+  z-index: 2;
+  inset: auto 2px 4px;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.actual .rotulo {
+  font-size: 1rem;
+}
+
+.van {
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+.van b {
+  display: block;
+  color: var(--neon-cian);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.aviso {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.aviso[data-fuerte] {
+  color: var(--neon-ambar);
+  font-weight: 700;
+}
+
+.mia {
+  align-self: center;
+}
+
+.ajena {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+}
+
+.ajena p {
+  margin: 0 0 4px;
+}
+
+.gritar {
+  min-height: 52px;
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.gritar[data-lista] {
+  border: 3px solid #fff;
+  background: linear-gradient(90deg, #ff3bd4, #ff7ee3);
+  color: #07060f;
+  box-shadow: 0 0 24px var(--neon-magenta);
+  animation: llama 1.4s ease-in-out infinite;
+}
+
+/* Late despacio: llama la atención sin destellar. */
+@keyframes llama {
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 40px var(--neon-magenta);
+  }
+}
+
+.mira {
+  grid-template-rows: 44px minmax(170px, 300px) minmax(40px, auto) minmax(0, 1fr);
+}
+
+.mira .arriba {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.mira .van {
+  grid-column: 1 / -1;
+  padding: 4px;
+}
+
+.mira .van b {
+  display: inline;
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .partida {
+    --casilla: max(44px, calc((100dvh - 66px) / 5));
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-rows: 44px minmax(100px, 1fr) minmax(36px, auto) 52px;
+    column-gap: 10px;
+    max-width: none;
+    padding: 6px 8px;
+  }
+
+  .partida > header {
+    grid-area: 1 / 1;
+  }
+
+  .partida .arriba {
+    grid-area: 2 / 1;
+  }
+
+  .partida .aviso {
+    grid-area: 3 / 1;
+  }
+
+  .partida .gritar {
+    grid-area: 4 / 1;
+  }
+
+  .partida .mia,
+  .partida .ajena {
+    grid-area: 1 / 2 / 5 / 3;
+  }
+
+  .mira .arriba {
+    grid-area: 2 / 1 / 5 / 3;
+  }
+
+  .mira .aviso {
+    grid-area: 1 / 2;
+  }
+}
+
+/* --- Espera y final --- */
+
+.meta {
+  text-align: center;
+  border-color: var(--neon-magenta);
+  box-shadow: 0 0 16px rgb(255 59 212 / 30%);
+}
+
+.meta h2,
+.meta strong {
+  position: relative;
+  z-index: 2;
+}
+
+.meta strong {
+  color: var(--neon-lima);
+}
+
+.grande {
+  height: min(260px, 70vw);
+  margin-bottom: 8px;
+}
+
+.botones {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.miCartilla {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.miCartilla h2,
+.miCartilla p {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+}
+
+.miCartilla table {
+  --casilla: 44px;
+}
+
+.ganadora table {
+  --casilla: clamp(44px, 9dvh, 76px);
+  max-width: min(100%, calc(var(--casilla) * 6.5));
+}
+
+.final {
+  max-width: 36rem;
+  text-align: center;
+}
+
+.final > h1 {
+  font-size: clamp(1.8rem, 8vw, 3rem);
+  color: var(--neon-magenta);
+  text-shadow: var(--halo-magenta);
+}
+
+.final > :global(*) {
+  margin-bottom: 14px;
+}
+
+.final > button {
+  width: 100%;
+}
+
+/* --- Formulario y ventanas --- */
+
+.opciones {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opciones legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.opciones label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque);
+}
+
+.opciones input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  accent-color: var(--neon-magenta);
+}
+
+.dialogo {
+  width: min(30rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 14px;
+  border: 1px solid var(--neon-magenta);
+  border-radius: 16px;
+  background: var(--superficie);
+  color: var(--texto);
+  overflow: auto;
+}
+
+.dialogo::backdrop {
+  background: rgb(7 6 15 / 80%);
+}
+
+.dialogo > * {
+  margin-bottom: 12px;
+}
+
+.encima {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.encima h2 {
+  margin: 0;
+}
+
+.lista {
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--toque);
+  border-bottom: 1px solid var(--borde);
+  overflow-wrap: anywhere;
+}
+
+.ayuda {
+  text-align: left;
+}
+
+.ayuda summary {
+  position: relative;
+  z-index: 2;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.ayuda ul {
+  padding-left: 18px;
+}

@@ -95,6 +95,8 @@ interface Conexion<V> {
   mira: boolean;
   /** Lo último que se le envió, para mandarle solo lo que cambie. */
   enviada: V | null;
+  /** El número del último cambio que se le envió. */
+  seq: number;
   saludo: boolean;
   creada: number;
   vista: number;
@@ -201,6 +203,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private cambios = 0;
   private difundido = '';
   private publica: T['vista'];
+  /** Cuenta solo lo que cambia para todos: con ella empieza quien llega. */
   private seq = 0;
   private readonly faltan = new Set<string>();
   private faltanHasta = 0;
@@ -390,6 +393,11 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
 
   // --- Lectura ---
 
+  /** Todo lo que sabe esta pestaña. Solo para lo que un juego muestra a quien dirige: nunca se envía. */
+  protected motorLocal(): T['estado'] {
+    return this.motor;
+  }
+
   /** La vista del asiento del anfitrión: tampoco su pantalla recibe lo ajeno. */
   estado(): T['vista'] {
     return this.vistaDe(this.opciones.apodo === null ? null : this.anfitrionId);
@@ -527,23 +535,15 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     // Antes de contarlo: nadie debe haber visto algo que la copia no tenga.
     this.guardar();
     const publica = this.vistaDe(null);
-    let hayCambios = this.juego.diferencia(this.publica, publica) !== null;
+    if (this.juego.diferencia(this.publica, publica) !== null) this.seq++;
     this.publica = publica;
-    const envios: [Conexion<T['vista']>, T['cambio'] | null][] = [];
     for (const conexion of this.conexiones) {
       if (!admitida(conexion) || conexion === salvo) continue;
       const ahora = this.vistaDe(conexion.jugadorId);
       const cambio = this.juego.diferencia(conexion.enviada!, ahora);
       conexion.enviada = ahora;
-      hayCambios ||= cambio !== null;
-      envios.push([conexion, cambio]);
-    }
-    if (hayCambios) {
-      // La secuencia es común: quien no tiene nada nuevo recibe solo el número.
-      this.seq++;
-      for (const [conexion, cambio] of envios) {
-        this.enviar(conexion, { tipo: 'cambio', seq: this.seq, ...(cambio as T['cambio']) });
-      }
+      // A quien no le cambia nada no se le envía nada: ni siquiera se entera de que algo pasó.
+      if (cambio) this.enviar(conexion, { tipo: 'cambio', seq: ++conexion.seq, ...cambio });
     }
     const vista = this.vista();
     for (const observador of this.observadores) observador(vista);
@@ -558,7 +558,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
   private conectar(enlace: Enlace): void {
     const sinAsiento = [...this.conexiones].filter((c) => !admitida(c));
     const propias = sinAsiento.filter((c) => c.enlace.identidad === enlace.identidad).length;
-    if (this.terminada || sinAsiento.length >= MAX_SIN_ASIENTO || propias >= MAX_SIN_ASIENTO_POR_IDENTIDAD) {
+    if (this.terminada || sinAsiento.length >= (this.juego.maxSinAsiento ?? MAX_SIN_ASIENTO) || propias >= MAX_SIN_ASIENTO_POR_IDENTIDAD) {
       return enlace.cerrar();
     }
     const ahora = this.ahora();
@@ -567,6 +567,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
       jugadorId: null,
       mira: false,
       enviada: null,
+      seq: 0,
       saludo: false,
       creada: ahora,
       vista: ahora,
@@ -788,6 +789,7 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     const { jugadorId } = conexion;
     const estado = this.vistaDe(jugadorId);
     conexion.enviada = estado;
+    conexion.seq = this.seq;
     this.enviar(conexion, { tipo: 'bienvenida', jugadorId, seq: this.seq, estado });
   }
 

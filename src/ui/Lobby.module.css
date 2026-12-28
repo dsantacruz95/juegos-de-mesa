@@ -25,6 +25,12 @@
   text-shadow: 0 0 16px rgb(182 255 59 / 60%);
 }
 
+/* BINGO lleva su magenta: su título y sus salas en la lista. */
+.pagina[data-juego='bingo'] .marca {
+  color: var(--neon-magenta);
+  text-shadow: 0 0 16px rgb(255 59 212 / 60%);
+}
+
 .acciones {
   display: flex;
   gap: 8px;
@@ -83,6 +89,11 @@
   box-shadow: 0 0 10px rgb(255 59 212 / 25%);
 }
 
+.fila[data-juego='bingo'] {
+  border-color: var(--neon-magenta);
+  box-shadow: 0 0 10px rgb(255 59 212 / 25%);
+}
+
 .llena {
   border-style: dashed;
 }
@@ -120,6 +131,10 @@
 .juego {
   font-weight: 700;
   color: var(--neon-cian);
+}
+
+.fila[data-juego='bingo'] .juego {
+  color: var(--neon-magenta);
 }
 
 .estado {

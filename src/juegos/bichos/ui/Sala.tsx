@@ -1,6 +1,7 @@
 // Qué pantalla toca en una sala de BICHOS y lo que esas pantallas pueden pedir.
 import type { ReactNode } from 'react';
 import { Espera } from '../../../ui/Espera';
+import { Ganador } from '../../../ui/Ganador';
 import { useDespierto } from '../../../ui/ganchos';
 import type { Avisos, MesaDeSala } from '../../../ui/mesa';
 import { Definiciones } from '../arte/Definiciones';
@@ -13,7 +14,7 @@ import { Partida } from './Partida';
 import { QrPlegado } from './Qr';
 import * as sonido from './sonido';
 import { Sentarme, Tablero } from './Tablero';
-import { BICHOS, nombreDeTiempo } from './textos';
+import { apodoDe, BICHOS, nombreDeTiempo } from './textos';
 
 export interface MesaBichos extends MesaDeSala<VistaBichos, MotivoNegado | MotivoLocal> {
   jugar(turnoId: number, carta: CartaId, objetivo?: Objetivo): void;
@@ -31,13 +32,20 @@ interface Props {
 }
 
 export function Sala(props: Props) {
-  const efectos = useEfectos(props.mesa.estado, props.mesa.yo);
+  const { estado, yo } = props.mesa;
+  const efectos = useEfectos(estado, yo);
+  const gana = estado.partida?.fase === 'finPartida' ? estado.sucesos.findLast((s) => s.tipo === 'gana') : undefined;
   return (
     // Los navegadores no dejan sonar nada antes del primer toque.
     <div style={{ display: 'contents' }} onPointerDown={sonido.activar} onKeyDown={sonido.activar}>
       <Definiciones />
       <ContextoEfectos value={efectos}>
         <Pantalla {...props} />
+        <Ganador
+          fin={gana?.id ?? null}
+          nombres={gana?.ganadores.map((id) => apodoDe(estado, id)) ?? []}
+          gane={!!yo && !!gana?.ganadores.includes(yo)}
+        />
       </ContextoEfectos>
     </div>
   );

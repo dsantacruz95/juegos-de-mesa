@@ -54,6 +54,8 @@ export interface OpcionesDeCliente {
   clave?: string;
   /** Entrar sin asiento, solo a mirar. */
   mirar?: boolean;
+  /** Esta cuenta ya estuvo sentada en la sala. */
+  conAsiento?: boolean;
   /** Toma el mando de la sala y devuelve quien la dirige. Sin esto, solo espera. */
   dirigir?: () => Promise<Dirigida>;
   ahora?: () => number;
@@ -76,6 +78,8 @@ export interface VistaDeCliente<T extends TiposDeJuego> {
   ausenteDesde: number | null;
   /** Se puede ofrecer tomar el mando con `dirigir()`. */
   puedeDirigir: boolean;
+  /** Sin asiento, se pidió el mando y el servidor no lo dio: ya no se ofrece. */
+  sinMando: boolean;
   /** Esta página dirige ahora la sala: el cliente terminó. */
   anfitrion: Dirigida | null;
 }
@@ -92,6 +96,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     fallo: null,
     ausenteDesde: null,
     puedeDirigir: false,
+    sinMando: false,
     anfitrion: null,
   };
   private apodo: string;
@@ -237,19 +242,20 @@ export class ClienteDeSala<T extends TiposDeJuego> {
 
   private esperarAnfitrion({ pausadaHace, mia, relevo }: SalaEnPausa): void {
     this.plazo = this.ahora() + ESPERA_MS - pausadaHace;
-    const puede = !this.mirar && !!this.opciones.dirigir;
+    const puede = !this.mirar && !this.actual.sinMando && !!this.opciones.dirigir;
     // Quien llega a su propia sala la retoma al instante. Si ya estaba dentro, puede ser un corte breve del otro
     // equipo de su cuenta: espera como los demás.
     const retoma = mia && !this.actual.estado;
+    // Los demás, en su turno y solo si el juego lo permite: en la sala de espera nadie releva. Antes de la
+    // gracia las reglas no dejan tomar el mando, así que tampoco se pregunta.
+    const falta = retoma ? 0 : GRACIA_MS + (relevo === 'solo' ? this.puesto() * ENTRE_CANDIDATOS_MS : 0) - pausadaHace;
     this.cambiar({
       situacion: 'reconectando',
       ausenteDesde: Date.now() - pausadaHace,
-      puedeDirigir: puede && !retoma && relevo === 'pide',
+      puedeDirigir: puede && !retoma && relevo === 'pide' && falta <= 0,
     });
-    // Los demás, en su turno y solo si el juego lo permite: en la sala de espera nadie releva.
-    if (puede && (retoma || relevo === 'solo')) {
-      const falta = retoma ? 0 : GRACIA_MS + this.puesto() * ENTRE_CANDIDATOS_MS - pausadaHace;
-      if (falta <= 0 && this.puedeIntentar()) return void this.dirigir();
+    if (puede && (retoma || relevo !== null)) {
+      if (falta <= 0 && (retoma || relevo === 'solo') && this.puedeIntentar()) return void this.dirigir();
       if (falta > 0 && falta < ENTRE_INTENTOS_MS) return void (this.espera = setTimeout(() => this.conectar(), falta));
     }
     if (pausadaHace >= ESPERA_MS) this.terminar({ fin: 'sin_respuesta' });
@@ -260,7 +266,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
   private esperarCongelado(): void {
     const mudo = this.ahora() - this.ultimoOido;
     if (this.actual.ausenteDesde === null) this.cambiar({ ausenteDesde: Date.now() - mudo });
-    const relevo = !this.mirar && this.opciones.dirigir ? this.enlace?.relevo : null;
+    const relevo = !this.mirar && !this.actual.sinMando && this.opciones.dirigir ? this.enlace?.relevo : null;
     if (!relevo || mudo < CONGELADO_MS + this.puesto() * ENTRE_CANDIDATOS_MS) return;
     if (relevo === 'solo') {
       if (this.puedeIntentar()) void this.dirigir();
@@ -286,6 +292,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
     if (!dirigir || this.tomando || this.actual.situacion === 'terminado' || globalThis.document?.hidden) return;
     this.tomando = true;
     this.soltar();
+    const ofrecido = this.actual.puedeDirigir;
     try {
       const anfitrion = await dirigir();
       // Quien se fue mientras tanto no puede quedarse dirigiendo sin pantalla.
@@ -293,7 +300,10 @@ export class ClienteDeSala<T extends TiposDeJuego> {
       else this.terminar({ anfitrion });
     } catch {
       this.noAntesDe = this.ahora() + ENTRE_TOMAS_MS;
-      if ((this.actual.situacion as string) !== 'terminado') this.reintentar();
+      if ((this.actual.situacion as string) === 'terminado') return;
+      const { jugadorId } = this.actual;
+      if (ofrecido && jugadorId === null && !this.opciones.conAsiento) this.cambiar({ puedeDirigir: false, sinMando: true });
+      this.reintentar();
     } finally {
       this.tomando = false;
     }
@@ -398,6 +408,7 @@ export class ClienteDeSala<T extends TiposDeJuego> {
           rechazo: null,
           ausenteDesde: null,
           puedeDirigir: false,
+          sinMando: false,
         });
         return this.pingSeguidos();
       case 'cambio': {

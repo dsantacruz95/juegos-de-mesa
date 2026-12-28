@@ -1,0 +1,170 @@
+.carton {
+  position: relative;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #2a1f66, #171238);
+  border: 2px solid var(--neon-magenta);
+  box-shadow: 0 0 18px rgb(255 59 212 / 30%);
+}
+
+.carton th {
+  position: relative;
+  z-index: 2;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  color: #07060f;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.carton td {
+  position: relative;
+  height: var(--casilla, 48px);
+  padding: 0;
+}
+
+/* El papel va debajo de la ficha y el número, encima. */
+.carton td::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: #f4f0ff;
+  box-shadow: inset 0 -3px 0 #c9c0ee;
+}
+
+.carton td[data-pedida]::before {
+  background: #fff6cf;
+  box-shadow:
+    inset 0 0 0 3px var(--neon-ambar),
+    inset 0 -5px 0 #e0c56a;
+}
+
+.carton td[data-fallo]::before {
+  box-shadow: inset 0 0 0 4px var(--neon-rojo);
+}
+
+.carton td[data-fallo] {
+  animation: sacude 420ms ease-in-out;
+}
+
+.carton td[data-fallo]::after {
+  content: '✕';
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  z-index: 2;
+  color: #c4002b;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.carton button {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: #14102e;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.carton button:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+.carton button:focus-visible {
+  outline: 3px solid #07060f;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 7px var(--neon-ambar);
+}
+
+/* La que solo se mira. */
+.fija {
+  --casilla: 34px;
+  max-width: 17rem;
+  margin: 0 auto;
+}
+
+.fija th {
+  height: 20px;
+  font-size: 0.9rem;
+}
+
+.fija td {
+  color: #14102e;
+  text-align: center;
+  font-size: clamp(0.85rem, calc(var(--casilla) * 0.36), 2.2rem);
+}
+
+/* El número va un poco abajo: la esquina de arriba es del ✓. En casillas chicas, menos: el marco no lo pisa. */
+.fija b {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  padding-top: 0;
+  font-weight: 800;
+  line-height: 1;
+  translate: 0 clamp(1px, calc(var(--casilla) * 0.08), 3px);
+}
+
+.fija td[data-marcada]::before {
+  background: #ffc4f1;
+  box-shadow: inset 0 0 0 2px #d94fba;
+}
+
+.fija td[data-centro]::before {
+  background: #ffd766;
+  box-shadow: inset 0 0 0 3px #b98208;
+}
+
+/* Lo que pide la figura y ya está marcado: marco grueso y doble, que se ve aun sin color. */
+.fija td[data-pedida][data-marcada]::before {
+  background: var(--neon-lima);
+  box-shadow:
+    inset 0 0 0 clamp(1px, calc(var(--casilla) * 0.05), 2px) #fff,
+    inset 0 0 0 clamp(2.5px, calc(var(--casilla) * 0.125), 5px) #14102e;
+}
+
+.fija i {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  z-index: 2;
+  font-size: clamp(8px, calc(var(--casilla) * 0.18), 18px);
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* Sobre el marco oscuro, el ✓ va como insignia en la misma esquina. */
+.fija td[data-pedida] i {
+  top: 0;
+  right: 0;
+  padding: 1px;
+  border-radius: 0 9px 0 6px;
+  background: #14102e;
+  color: #fff;
+}
+
+@keyframes sacude {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}

@@ -42,6 +42,8 @@ export interface JuegoEnSalas<
   negados: Record<T['negado'], string>;
   /** Los textos de un juego que pregunta antes de pasar el mando. */
   pide?: { pregunta: (nombre: string) => string; si: string };
+  /** Cómo se nombra a quien dirige sin asiento, si no es un tablero. */
+  sinAsiento?: string;
   cliente: (opciones: OpcionesDeCliente) => C;
   tomar: (codigo: string, opciones: { transport: TransporteConRelevo; foto?: string }) => Promise<A>;
   anunciar: (anfitrion: A, donde: typeof directorio) => () => void;
@@ -106,11 +108,14 @@ function Dentro<T extends TiposDeSala, J, A extends AnfitrionDeSala<T>, C extend
   const unirse = (codigo: string, apodo: string, relevada?: boolean): Pantalla<A, C> => {
     ponerEnlace(codigo);
     const desde = performance.now();
+    const { deEstaPestana, guardado } = leerAsiento(codigo);
     const cliente = juego.cliente({
       transport: transporte,
       codigo,
       apodo,
       mirar: !!juego.admiteMirar && !apodo,
+      // Solo se guarda con apodo cuando ya se estuvo sentado.
+      conAsiento: !!(deEstaPestana ?? guardado)?.apodo,
       foto,
       // Recién relevada, la sala puede verse en pausa un instante: no se le quita a quien la acaba de tomar.
       dirigir: () => (relevada && performance.now() - desde < RECIEN_MS ? Promise.reject() : tomar(codigo)),
@@ -259,6 +264,7 @@ function Dentro<T extends TiposDeSala, J, A extends AnfitrionDeSala<T>, C extend
           propia={propia(() => codigo)}
           alRelevada={propia(() => codigo).alRelevada}
           pide={juego.pide}
+          sinAsiento={juego.sinAsiento}
           relevada={pantalla.relevada}
           alDirigir={() => {
             cliente.salir();

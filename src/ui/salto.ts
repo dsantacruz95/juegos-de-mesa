@@ -1,25 +1,28 @@
-// Un código del otro juego lleva a su página, una sola vez.
+// Un código de otro juego se busca en las páginas que faltan, una vez cada una.
 import { normalizarCodigo } from '../sala/codigo';
 import { rutaDeSala, type IdJuego } from './enlace';
 
 const APODO = 'jdm:apodo';
+const JUEGOS: readonly IdJuego[] = ['zas', 'bichos', 'bingo'];
 
 // Se leen al cargar: al entrar, la dirección pierde el `de`.
 const parametros = new URLSearchParams(location.hash.slice(1));
 const de = parametros.get('de');
 const codigoDeLlegada = normalizarCodigo(parametros.get('sala') ?? '');
 
-/** Undefined si de ahí se vino: entonces no hay salto y se avisa de la versión. */
+/** Undefined si ya no queda ninguna página por probar: entonces se avisa de la versión. */
 export function saltoA(propio: IdJuego, codigo: string, apodo: string): (() => void) | undefined {
-  const otro: IdJuego = propio === 'zas' ? 'bichos' : 'zas';
-  if (de === otro && codigo === codigoDeLlegada) return undefined;
+  // Lo ya visitado solo vale para el código con el que se llegó.
+  const visitados = codigo === codigoDeLlegada ? JUEGOS.filter((j) => de?.split(',').includes(j)) : [];
+  const otro = JUEGOS.find((j) => j !== propio && !visitados.includes(j));
+  if (!otro) return undefined;
   return () => {
     try {
       if (apodo) sessionStorage.setItem(APODO, apodo);
     } catch {
       // Sin almacenamiento se vuelve a pedir.
     }
-    location.replace(rutaDeSala(otro, codigo, propio));
+    location.replace(rutaDeSala(otro, codigo, [...visitados, propio]));
   };
 }
 
