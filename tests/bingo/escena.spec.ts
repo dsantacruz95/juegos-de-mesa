@@ -58,6 +58,12 @@ async function abrir(page: Page, consulta = '', escena: '3d' | '2d' = '3d'): Pro
   return errores;
 }
 
+/** Los núcleos los pone la prueba: con 4 o menos, como los de GitHub, un equipo táctil arranca en calidad baja. */
+const conNucleos = (page: Page, nucleos: number) =>
+  page.addInitScript((n) => Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => n }), nucleos);
+
+test.beforeEach(({ page }) => conNucleos(page, 8));
+
 test.describe('con movimiento', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
   test.beforeEach(({ page }) => alRitmo(page, 16));
@@ -97,6 +103,22 @@ test.describe('con movimiento', () => {
     await quieta(page);
     await sacar(page, 7);
     await expect.poll(async () => (await medidas(page)).girando).toBe(true);
+    expect(errores).toEqual([]);
+  });
+
+  test('en un equipo modesto el bombo solo gira para mezclar', async ({ page }) => {
+    test.setTimeout(60_000);
+    await conNucleos(page, 4);
+    const errores = await abrir(page, 'vista=cantador');
+    await expect.poll(() => cuadros(page)).toBeGreaterThan(0);
+    const m = await medidas(page);
+    expect([m.calidad, m.girando]).toEqual(['baja', false]);
+    await sacar(page, 41);
+    await expect.poll(async () => (await medidas(page)).girando).toBe(true);
+    await expect.poll(async () => (await medidas(page)).girando).toBe(false);
+    expect((await medidas(page)).enBombo).toBe(74);
+    // Las bolillas se asientan y deja de dibujar.
+    await quieta(page, 20_000);
     expect(errores).toEqual([]);
   });
 
