@@ -2,7 +2,9 @@
 // Solo lo sirve Vite en desarrollo; no entra en lo publicado.
 // Parámetros: jugadores=8 · n=20 (mis cartas) · mano=29,16 · turno=j0 · castigo=8 · robo (robé una que sirve)
 // una=j4,j5 (quienes tienen una sola; con j0, soy yo) · parejas · tablero (sin asiento) · reves · ausente=j3 · anchos · anuncio=grito
+// sala (la pantalla entera, con sus avisos) · aviso=texto (uno que llega de fuera, como el de relevo)
 // En la página: `probar('…')` cambia de caso sin recargar, `hacer(paso)` juega, `negar(motivo)` niega y `pedidos` es lo enviado.
+// `cortar(true)` deja sin conexión y `reconectar()` trae la bienvenida nueva.
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -13,6 +15,7 @@ import type { VistaOcho } from '../../src/juegos/ocho-locos/red/mensajes';
 import type { DatosAnuncio } from '../../src/juegos/ocho-locos/ui/Anuncio';
 import type { MesaOcho } from '../../src/juegos/ocho-locos/ui/mesa';
 import { Partida } from '../../src/juegos/ocho-locos/ui/Partida';
+import { Sala } from '../../src/juegos/ocho-locos/ui/Sala';
 import { DefinicionesNeon } from '../../src/ui/emotes/neon';
 
 const AHORA = 1_000_000;
@@ -71,7 +74,8 @@ function preparar(q: URLSearchParams): VistaOcho {
 
 type Paso =
   | { que: 'juega'; quien: string; carta: number; color?: Color }
-  | { que: 'roba'; quien: string; cuantas: number; mias?: number[] }
+  /** `decide`: sirve, así que el turno sigue. */
+  | { que: 'roba'; quien: string; cuantas: number; mias?: number[]; decide?: boolean }
   | { que: 'vuelta' }
   | { que: 'reparte' };
 
@@ -92,6 +96,7 @@ function seguir(e: VistaOcho, paso: Paso): VistaOcho {
       const carta = paso.carta as CartaId;
       const color = paso.color ?? colorDe(carta) ?? p.color;
       const mas = castigoDe(carta);
+      const mano = paso.quien === 'j0' ? e.mano!.filter((c) => c !== carta) : e.mano;
       return con(
         [{ tipo: 'juega', jugadorId: paso.quien, carta, color, quedan: 3, ...(mas && { castigo: p.castigo + mas }) }],
         {
@@ -100,14 +105,16 @@ function seguir(e: VistaOcho, paso: Paso): VistaOcho {
           puestos: suma(paso.quien, -1),
           descarte: { arriba: [...p.descarte.arriba, carta].slice(-5), total: p.descarte.total + 1 },
           turno: pasa(paso.quien),
+          // Me quedé con una: se abre mi ventana.
+          ...(paso.quien === 'j0' && mano!.length === 1 && { ventanas: [...p.ventanas, { id: 90, jugadorId: 'j0', minimo: AHORA, volvio: false, acusaron: [] }] }),
         },
-        paso.quien === 'j0' ? e.mano!.filter((c) => c !== carta) : e.mano,
+        mano,
       );
     }
     case 'roba':
       return con(
         [{ tipo: 'roba', jugadorId: paso.quien, cuantas: paso.cuantas, porque: 'castigo' }],
-        { castigo: 0, mazo: p.mazo - paso.cuantas, puestos: suma(paso.quien, paso.cuantas), turno: pasa(paso.quien) },
+        { castigo: 0, mazo: p.mazo - paso.cuantas, puestos: suma(paso.quien, paso.cuantas), turno: paso.decide ? { ...p.turno!, robo: true } : pasa(paso.quien) },
         paso.mias ? [...e.mano!, ...(paso.mias as CartaId[])] : e.mano,
       );
     case 'vuelta': {
@@ -123,6 +130,13 @@ const DETALLES = { grito: 'Dani se queda con una', pillado: 'Ana pilló a Dani: 
 
 const oyentes = new Set<(motivo: MotivoNegado | MotivoLocal) => void>();
 const pedidos: unknown[][] = [];
+let caido = false;
+const alVolver = new Set<() => void>();
+const conectado = () => !caido;
+const alReconectar = (f: () => void) => {
+  alVolver.add(f);
+  return () => void alVolver.delete(f);
+};
 const anotar =
   (que: string) =>
   (...datos: unknown[]) =>
@@ -141,10 +155,16 @@ function Banco() {
     probar(consulta: string) {
       const q = new URLSearchParams(consulta);
       pedidos.length = 0;
+      caido = false;
       flushSync(() => poner((c) => ({ vez: c.vez + 1, q, estado: preparar(q) })));
     },
     hacer: (paso: Paso) => flushSync(() => poner((c) => ({ ...c, estado: seguir(c.estado, paso) }))),
     negar: (motivo: MotivoNegado) => flushSync(() => oyentes.forEach((f) => f(motivo))),
+    cortar: (si: boolean) => (caido = si),
+    reconectar() {
+      caido = false;
+      flushSync(() => alVolver.forEach((f) => f()));
+    },
   });
   const mesa: MesaOcho = {
     estado,
@@ -152,6 +172,8 @@ function Banco() {
     esAnfitrion: true,
     tiempo: () => AHORA,
     alNegado,
+    conectado,
+    alReconectar,
     jugar: anotar('jugar'),
     robar: anotar('robar'),
     pasar: anotar('pasar'),
@@ -165,6 +187,15 @@ function Banco() {
     salir: anotar('salir'),
   };
   const tipo = q.get('anuncio') as DatosAnuncio['tipo'] | null;
+  const aviso = q.get('aviso');
+  if (q.has('sala'))
+    return (
+      <Sala
+        key={vez}
+        mesa={mesa}
+        avisos={aviso ? [<p key="aviso" className="alerta" role="status">{aviso}</p>] : []}
+      />
+    );
   return (
     <Partida
       key={vez}

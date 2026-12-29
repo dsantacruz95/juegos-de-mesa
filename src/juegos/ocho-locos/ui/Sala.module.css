@@ -6,17 +6,18 @@
   white-space: nowrap;
 }
 
-/* Sobre la mesa, debajo de la cabecera. */
+/* Dentro de la mesa: alrededor están los rivales y sus «¡Pillado!». */
 .avisos {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 62px);
-  right: 8px;
-  left: 8px;
+  position: absolute;
+  inset: 0;
   z-index: 8;
   display: grid;
+  align-content: safe center;
   gap: 6px;
   max-width: 30rem;
   margin: 0 auto;
+  padding: 0 8px;
+  overflow: auto;
   pointer-events: none;
 }
 
@@ -24,6 +25,18 @@
   margin: 0;
   background: #12102a;
   pointer-events: auto;
+}
+
+/* Los de solo texto dejan tocar lo que tienen debajo. */
+.avisos > p {
+  pointer-events: none;
+}
+
+/* En la mesa ancha, sobre el óvalo. */
+@media (min-width: 900px) and (min-height: 560px) {
+  .avisos {
+    inset: 25% 20% 3%;
+  }
 }
 
 .tarde {

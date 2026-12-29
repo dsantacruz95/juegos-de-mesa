@@ -267,3 +267,81 @@ test('parejas: mi compañero se distingue y no se le puede acusar; el anuncio no
   await expect(page.locator('[data-puesto="j1"]').getByRole('button')).toHaveCount(1);
   await expect(page.locator('[data-anuncio="grito"]')).toHaveCSS('pointer-events', 'none');
 });
+
+/** Lo que la prueba le hace a la mesa desde fuera. */
+const mesa = (page: Page, que: 'hacer' | 'negar' | 'cortar' | 'reconectar', dato?: unknown) =>
+  page.evaluate(([q, d]) => (window as unknown as Record<string, (d: unknown) => void>)[q as string]!(d), [que, dato] as const);
+
+test('«¡Última!» tocado con la carta en camino se grita al abrirse mi ventana, o se olvida', async ({ page }) => {
+  await abrir(page, 'jugadores=4&mano=28,42', [360, 640]);
+  const ultima = page.getByRole('button', { name: '¡Última!' });
+  await page.locator('[data-carta="28"]').press('Enter');
+  await ultima.click();
+  await expect(ultima).toHaveAttribute('aria-pressed', 'true');
+  await expect(ultima).toContainText('¡anotado!');
+  await mesa(page, 'hacer', { que: 'juega', quien: 'j0', carta: 28 });
+  await expect.poll(() => pedidos(page)).toEqual([['jugar', 40, 28, {}], ['gritar', 90]]);
+
+  await probar(page, 'jugadores=4&mano=28,42');
+  await page.locator('[data-carta="28"]').press('Enter');
+  await ultima.click();
+  await mesa(page, 'negar', 'jugada_invalida');
+  await expect(ultima).toHaveAttribute('aria-pressed', 'false');
+  expect(await pedidos(page)).toEqual([['jugar', 40, 28, {}]]);
+});
+
+test('«¡Última!» encendido se apaga al robar', async ({ page }) => {
+  await abrir(page, 'jugadores=4&mano=28,42', [360, 640]);
+  const ultima = page.getByRole('button', { name: '¡Última!' });
+  await ultima.press('Enter');
+  await mesa(page, 'hacer', { que: 'roba', quien: 'j0', cuantas: 1, mias: [30], decide: true });
+  await expect(ultima).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('gritarás al jugar')).toHaveCount(0);
+});
+
+test('tras un corte la mano se suelta enseguida y se dice si la jugada no llegó', async ({ page }) => {
+  await abrir(page, 'jugadores=4&n=7', [390, 780]);
+  const sirve = page.locator('[data-carta="28"]');
+  const perdida = page.getByText('Tu jugada no llegó.');
+  await sirve.click();
+  await mesa(page, 'reconectar');
+  await expect(page.locator('main')).not.toHaveAttribute('aria-busy');
+  await expect(perdida).toBeVisible();
+  await sirve.click();
+  await expect(perdida).toHaveCount(0);
+  expect((await pedidos(page)).length).toBe(2);
+
+  // Sí llegó: no se dice nada.
+  await mesa(page, 'hacer', { que: 'juega', quien: 'j0', carta: 28 });
+  await mesa(page, 'reconectar');
+  await expect(perdida).toHaveCount(0);
+
+  await probar(page, 'jugadores=4&n=7');
+  await mesa(page, 'cortar', true);
+  await sirve.click();
+  await page.getByRole('button', { name: 'Robar', exact: true }).click();
+  await expect(page.getByText('Sin conexión: espera un momento.')).toBeVisible();
+  await expect(page.locator('main')).not.toHaveAttribute('aria-busy');
+  expect(await pedidos(page)).toEqual([]);
+});
+
+test('ningún aviso tapa un «¡Pillado!», y el doble toque acusa una sola vez', async ({ page }) => {
+  const caso = 'sala&jugadores=5&una=j1,j2,j3,j4&turno=j1&aviso=Beto salió. Ahora tu pantalla dirige la partida: déjala a la vista.';
+  await abrir(page, caso, [320, 568]);
+  for (const [width, height] of [[320, 568], [390, 780], [740, 360], [900, 560], [1366, 768]] as const) {
+    await page.setViewportSize({ width, height });
+    await probar(page, caso);
+    await mesa(page, 'negar', 'tarde');
+    await expect(page.getByText('Llegaste tarde.')).toBeVisible();
+    await expect(page.getByText(/^Beto salió/)).toBeVisible();
+    const tapados = await page.getByRole('button', { name: /^¡Pillado!/ }).evaluateAll((l) =>
+      l.filter((b) => {
+        const c = b.getBoundingClientRect();
+        return !b.contains(document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2));
+      }).length,
+    );
+    expect(tapados, `${width}×${height}`).toBe(0);
+  }
+  await page.getByRole('button', { name: '¡Pillado! Beto tiene una carta' }).dblclick();
+  expect(await pedidos(page)).toEqual([['acusar', 30]]);
+});

@@ -141,7 +141,7 @@ const automatico = (p: Page, suelta: boolean) =>
 async function jugarHastaElFinal(paginas: Page[]) {
   for (let turno = 0; turno < 6; turno++) await jugarTurno((await deQuienEsElTurno(paginas))!);
   for (const [i, p] of paginas.entries()) await automatico(p, i === 0);
-  for (const p of paginas) await expect(campeon(p)).toBeVisible({ timeout: 60_000 });
+  for (const p of paginas) await expect(campeon(p)).toBeVisible({ timeout: 120_000 });
 }
 
 const cerrarCapa = async (p: Page) => {

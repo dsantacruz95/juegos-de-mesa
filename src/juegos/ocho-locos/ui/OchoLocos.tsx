@@ -14,7 +14,7 @@ import type { MesaOcho } from './mesa';
 import { Sala } from './Sala';
 import { NEGADOS } from './useNarracion';
 
-type Jugadas = Pick<MesaOcho, 'jugar' | 'robar' | 'pasar' | 'gritar' | 'acusar' | 'mezclar' | 'sentarse'>;
+type Jugadas = Pick<MesaOcho, 'jugar' | 'robar' | 'pasar' | 'gritar' | 'acusar' | 'mezclar' | 'sentarse' | 'conectado' | 'alReconectar'>;
 
 const juego: JuegoEnSalas<TiposOcho, Jugadas, Anfitrion, Cliente> = {
   id: 'ocholocos',
@@ -44,6 +44,8 @@ const juego: JuegoEnSalas<TiposOcho, Jugadas, Anfitrion, Cliente> = {
     acusar: (ventanaId) => cliente.acusar(ventanaId),
     mezclar: () => {},
     sentarse: (apodo) => cliente.sentarse(apodo),
+    conectado: () => cliente.conectado(),
+    alReconectar: (f) => cliente.alReconectar(f),
   }),
   pintar: (mesa: MesaOcho, avisos: Avisos) => <Sala mesa={mesa} avisos={avisos} />,
   crear: (props) => <CrearOcho {...props} />,

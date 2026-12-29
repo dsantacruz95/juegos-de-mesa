@@ -2,7 +2,11 @@ import { COLOR, nombreDeCarta } from '../arte/nombres';
 import { cartaDe, type Suceso } from '../motor';
 import type { VistaOcho } from '../red/mensajes';
 
-export const apodoDe = (estado: VistaOcho, id: string) => estado.jugadores.find((j) => j.id === id)?.apodo ?? 'Alguien';
+/** Quien ya salió sigue teniendo nombre: lo guarda su suceso, que al final siempre está entre los recientes. */
+export const apodoDe = (estado: VistaOcho, id: string): string =>
+  estado.jugadores.find((j) => j.id === id)?.apodo ??
+  estado.sucesos.findLast((s): s is Extract<Suceso, { tipo: 'salio' }> => s.tipo === 'salio' && s.jugadorId === id)?.apodo ??
+  'Alguien';
 
 /** Lo que pasó, en una línea. El grito no queda escrito: solo se anuncia en el momento. */
 export function narrar(s: Suceso, estado: VistaOcho, yo: string | null): string {

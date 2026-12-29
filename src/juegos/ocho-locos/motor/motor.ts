@@ -164,12 +164,17 @@ function iniciar(e: EstadoOcho, { ahora, azar }: Contexto): MotivoLocal | null {
 function mezclar(e: EstadoOcho, { azar }: Contexto): MotivoNegado | MotivoLocal | null {
   if (e.partida?.fase === 'turno') return 'en_curso';
   if (!e.opciones.parejas) return 'jugada_invalida';
-  const clave = () => JSON.stringify(parejasDe(e.jugadores.map((j) => j.id)).map((par) => par.sort()).sort());
+  // Como en el reparto y en la pantalla, las parejas salen de los conectados.
+  const conectados = () => e.jugadores.filter((j) => j.conectado);
+  const clave = () => JSON.stringify(parejasDe(conectados().map((j) => j.id)).map((par) => par.sort()).sort());
   const antes = clave();
   barajar(e.jugadores, azar);
   // Que se note: si salieron las mismas parejas, se cruzan dos.
-  if (clave() === antes && e.jugadores.length > 2) {
-    [e.jugadores[1], e.jugadores[2]] = [e.jugadores[2]!, e.jugadores[1]!];
+  const [, b, c] = conectados();
+  if (c && clave() === antes) {
+    const i = e.jugadores.indexOf(b!);
+    const j = e.jugadores.indexOf(c);
+    [e.jugadores[i], e.jugadores[j]] = [c, b!];
   }
   return null;
 }

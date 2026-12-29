@@ -1,5 +1,5 @@
 // Cada persona alrededor de la mesa: foto, cartas boca abajo y, con una sola, «¡Pillado!».
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { Foto } from '../../../ui/Foto';
 import { Reverso } from '../arte/Carta';
 import { siguiente } from '../motor';
@@ -11,6 +11,8 @@ import { apodoDe } from './textos';
 const FIGURAS = ['M50 8A42 42 0 1 0 50 92A42 42 0 1 0 50 8Z', 'M50 8L94 88H6Z', 'M10 10H90V90H10Z', 'M50 2L98 50L50 98L2 50Z'];
 /** Cartas que se dibujan: más no se distinguen, y el número va al lado. */
 const MAX_DIBUJADAS = 7;
+/** Si la acusación se pierde en la red, se puede volver a tocar. */
+const REPETIR_MS = 3_000;
 
 /** `mia`: la de mi pareja, dorada como todo lo que es de los dos. */
 export function Figura({ cual, mia }: { cual: number; mia?: boolean }) {
@@ -45,6 +47,15 @@ export function Rival({ mesa, id, ficha, style }: Props) {
   // Igual para todos, haya gritado o no: lo único que lo apaga es haberlo acusado ya.
   const pillable = !!ventana && yo !== null && ids.includes(yo) && !miPareja && !ventana.acusaron.includes(yo);
 
+  // El segundo toque de un doble toque llegaría tarde o sería inválido.
+  const enviada = useRef({ id: 0, en: 0 });
+  const acusar = (ventanaId: number) => {
+    const en = performance.now();
+    if (enviada.current.id === ventanaId && en - enviada.current.en < REPETIR_MS) return;
+    enviada.current = { id: ventanaId, en };
+    mesa.acusar(ventanaId);
+  };
+
   const n = Math.min(cartas, ficha ? 3 : MAX_DIBUJADAS);
 
   return (
@@ -72,7 +83,7 @@ export function Rival({ mesa, id, ficha, style }: Props) {
         {!conectado && <span className={estilos.sinSenal}>sin señal</span>}
       </span>
       {pillable ? (
-        <button type="button" className={estilos.pillado} aria-label={`¡Pillado! ${apodo} tiene una carta`} onClick={() => mesa.acusar(ventana.id)}>
+        <button type="button" className={estilos.pillado} aria-label={`¡Pillado! ${apodo} tiene una carta`} onClick={() => acusar(ventana.id)}>
           ¡Pillado!
         </button>
       ) : (

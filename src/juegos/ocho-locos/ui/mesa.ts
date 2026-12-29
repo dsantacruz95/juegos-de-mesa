@@ -12,4 +12,7 @@ export interface MesaOcho extends MesaDeSala<VistaOcho, MotivoNegado | MotivoLoc
   /** Solo quien dirige. */
   mezclar(): void;
   sentarse(apodo: string): void;
+  /** Solo quien entró: su enlace puede caerse. */
+  conectado?(): boolean;
+  alReconectar?(f: () => void): () => void;
 }

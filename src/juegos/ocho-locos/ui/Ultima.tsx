@@ -4,7 +4,7 @@ import type { Jugada } from './useJugada';
 
 /** Siempre está en su sitio, apagado, para que se sepa que existe. */
 export function Ultima({ jugada, redondo }: { jugada: Jugada; redondo?: boolean }) {
-  const { ultima, armada } = jugada;
+  const { ultima, armada, anotada } = jugada;
   return (
     <button
       type="button"
@@ -15,7 +15,7 @@ export function Ultima({ jugada, redondo }: { jugada: Jugada; redondo?: boolean 
       onClick={jugada.gritar}
     >
       <Rotulo texto="¡ÚLTIMA!" gas={[armada ? '#2fae00' : '#ff2f55']} sinNombre />
-      {armada && <small>gritarás al jugar</small>}
+      {armada && <small>{anotada ? '¡anotado!' : 'gritarás al jugar'}</small>}
     </button>
   );
 }

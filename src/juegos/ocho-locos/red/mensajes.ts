@@ -129,7 +129,8 @@ const partida = v.strictObject({
   ...enLaMesa,
   puestos: v.pipe(v.array(v.strictObject({ id, cartas: cuenta })), v.maxLength(MAX_JUGADORES)),
   mazo: cuenta,
-  descarte: v.strictObject({ arriba: cartas(DESCARTE_A_LA_VISTA), total: cuenta }),
+  // Con partida siempre hay una carta arriba: la pantalla y el motor cuentan con ella.
+  descarte: v.strictObject({ arriba: v.pipe(cartas(DESCARTE_A_LA_VISTA), v.minLength(1)), total: cuenta }),
   manos: v.nullable(manos),
 });
 
@@ -167,7 +168,7 @@ const Vista: v.GenericSchema<unknown, VistaOcho> = v.strictObject({
 });
 
 /** El estado entero del motor, para seguirlo desde otro navegador. */
-export const Guardado: v.GenericSchema<unknown, EstadoOcho> = v.strictObject({
+export const Guardado: v.GenericSchema<unknown, EstadoOcho> = v.pipe(v.strictObject({
   jugadores,
   opciones,
   partida: v.nullable(v.strictObject({ ...enLaMesa, puestos: ids })),
@@ -184,7 +185,7 @@ export const Guardado: v.GenericSchema<unknown, EstadoOcho> = v.strictObject({
     siguienteId: entero,
     revisado: v.nullable(numero),
   }),
-}) as unknown as v.GenericSchema<unknown, EstadoOcho>;
+}), v.check((e) => !e.partida || e.privado.descarte.length > 0)) as unknown as v.GenericSchema<unknown, EstadoOcho>;
 
 /** Solo lo que cambió desde el envío anterior al mismo destinatario. */
 const cambio = {

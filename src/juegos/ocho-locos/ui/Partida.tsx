@@ -47,6 +47,8 @@ interface Props {
   alTerminarAnuncio?: () => void;
   /** Sonido, emotes y menú. */
   botones?: ReactNode;
+  /** Van dentro de la mesa, donde no tapan a nadie. */
+  avisos?: ReactNode;
 }
 
 export function Partida(props: Props) {
@@ -88,7 +90,7 @@ function Consejo({ mesa, jugada }: { mesa: MesaOcho; jugada: Jugada }) {
   if (jugada.espera !== null) texto = 'Tu última carta espera: aún te pueden pillar';
   else if (jugada.miTurno && castigo) texto = jugada.valen.length ? `Suma otro o robas ${castigo}` : `No tienes con qué sumar: robas ${castigo}`;
   else if (jugada.puedePasar) texto = estado.robada === null ? '¿La juegas o pasas?' : `Robaste ${nombreDeCarta(estado.robada)}: ¿la juegas o pasas?`;
-  return <p className={estilos.consejo}>{texto}</p>;
+  return <p className={estilos.consejo}>{jugada.aviso ? <span role="alert">{jugada.aviso}</span> : texto}</p>;
 }
 
 /** Robar, pagar el castigo o pasar: siempre en el mismo sitio. */
@@ -116,7 +118,7 @@ function Accion({ mesa, jugada }: { mesa: MesaOcho; jugada: Jugada }) {
   );
 }
 
-function Movil({ mesa, anuncio, alTerminarAnuncio, botones, jugada }: Props & { jugada: Jugada }) {
+function Movil({ mesa, anuncio, alTerminarAnuncio, botones, avisos, jugada }: Props & { jugada: Jugada }) {
   const { estado, yo } = mesa;
   const p = estado.partida!;
   const rivales = rivalesDesde(p.puestos, yo);
@@ -138,6 +140,7 @@ function Movil({ mesa, anuncio, alTerminarAnuncio, botones, jugada }: Props & { 
         <Centro mesa={mesa} jugada={jugada} />
         {jugada.loca !== null && <ElegirColor jugada={jugada} mano={estado.mano!} />}
         {anuncio && <Anuncio dato={anuncio} alTerminar={alTerminarAnuncio} />}
+        {avisos}
       </section>
       <div className={estilos.mia}>
         <Consejo mesa={mesa} jugada={jugada} />
@@ -156,7 +159,7 @@ function Movil({ mesa, anuncio, alTerminarAnuncio, botones, jugada }: Props & { 
   );
 }
 
-function Ancha({ mesa, anuncio, alTerminarAnuncio, botones, jugada }: Props & { jugada: Jugada }) {
+function Ancha({ mesa, anuncio, alTerminarAnuncio, botones, avisos, jugada }: Props & { jugada: Jugada }) {
   const { estado, yo } = mesa;
   const p = estado.partida!;
   const ids = p.puestos.map((x) => x.id);
@@ -187,6 +190,7 @@ function Ancha({ mesa, anuncio, alTerminarAnuncio, botones, jugada }: Props & { 
         </ul>
         {jugada.loca !== null && <ElegirColor jugada={jugada} mano={estado.mano!} />}
         {anuncio && <Anuncio dato={anuncio} alTerminar={alTerminarAnuncio} />}
+        {avisos}
       </section>
       {/* La tele y quien mira: la mesa entera, sin mano. */}
       {estado.mano && (

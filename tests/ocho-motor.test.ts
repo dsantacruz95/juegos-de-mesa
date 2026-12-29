@@ -7,6 +7,7 @@ import {
   crearEstado,
   esLoca,
   MARGEN_MS,
+  parejasDe,
   OPCIONES_POR_DEFECTO,
   type CartaId,
   type EstadoOcho,
@@ -100,6 +101,15 @@ describe('el mazo y el reparto', () => {
     }
     expect(aplicar(iniciar(e).estado, { tipo: 'mezclar', jugadorId: 'J0' }, contexto()).negado).toBe('en_curso');
     expect(aplicar(espera(4), { tipo: 'mezclar', jugadorId: 'J0' }, contexto()).negado).toBe('jugada_invalida');
+  });
+
+  it('con alguien desconectado, mezclar igual cambia las parejas de los demás', () => {
+    const e = espera(5, { parejas: true });
+    e.jugadores[1]!.conectado = false;
+    const parejas = (x: typeof e) => JSON.stringify(parejasDe(x.jugadores.filter((j) => j.conectado).map((j) => j.id)).map((p) => p.sort()).sort());
+    for (let s = 1; s <= 200; s++) {
+      expect(parejas(aplicar(e, { tipo: 'mezclar', jugadorId: 'J0' }, contexto(0, semilla(s))).estado)).not.toBe(parejas(e));
+    }
   });
 });
 

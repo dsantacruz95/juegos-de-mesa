@@ -13,6 +13,20 @@ export class Cliente extends ClienteDeSala<TiposOcho> {
     super({ version: VERSION, deAnfitrion: MensajeAnfitrion, aplicarCambio, emotes: EMOTES }, opciones);
   }
 
+  /** Con el enlace caído lo que se toca no sale. */
+  conectado(): boolean {
+    return this.vista().situacion === 'dentro';
+  }
+
+  /** Avisa de cada vuelta tras un corte: lo enviado antes ya está en el estado o se perdió. */
+  alReconectar(f: () => void): () => void {
+    let antes = this.vista().situacion;
+    return this.observar(({ situacion }) => {
+      if (antes === 'reconectando' && situacion === 'dentro') f();
+      antes = situacion;
+    });
+  }
+
   jugar(turnoId: number, carta: CartaId, extra: { color?: Color; ultima?: true } = {}): void {
     this.accion({ tipo: 'jugar', turnoId, carta, ...extra });
   }

@@ -92,6 +92,7 @@ function EnJuego({ mesa, alertas, anuncio }: { mesa: MesaOcho; alertas: ReactNod
       <Partida
         mesa={mesa}
         {...anuncio}
+        avisos={<div className={estilos.avisos}>{alertas}</div>}
         botones={
           <>
             {/* En la tele, para quien llega tarde. */}
@@ -103,7 +104,6 @@ function EnJuego({ mesa, alertas, anuncio }: { mesa: MesaOcho; alertas: ReactNod
           </>
         }
       />
-      <div className={estilos.avisos}>{alertas}</div>
       {sentado && !esAnfitrion && estado.mano === null && <p className={estilos.tarde}>Juegas desde la próxima partida.</p>}
     </>
   );
