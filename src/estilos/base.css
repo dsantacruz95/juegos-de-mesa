@@ -161,13 +161,7 @@ button.peligro:not(:disabled) {
   }
 }
 
-/* Entre la portada y un juego, el emblema viaja y lo demás se funde. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
-
+/* Entre la portada y un juego, el emblema viaja y lo demás se funde (se activa en `arranque.ts`). */
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
