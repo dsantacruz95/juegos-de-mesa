@@ -29,15 +29,9 @@ const IDENTIDADES: Record<string, Identidad> = {
   ocholocos: IDENTIDAD_OCHO,
 };
 
-// Mientras no estén en el catálogo.
-const PRONTO = [
-  { id: 'ludo', nombre: 'Ludo', tono: '#22e6ff', emblema: 'M4 4h24v24H4zM36 4h24v24H36zM4 36h24v24H4zM36 36h24v24H36zM16 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM48 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 41a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM48 41a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM32 22 42 32 32 42 22 32z' },
-  { id: 'ocholocos', nombre: 'Ocho locos', tono: '#ff4d6a', emblema: 'M32 12C42 12 48 18 48 26C48 30 46 33.5 43 35.5C48.5 38 52 42.5 52 48C52 57 43 62 32 62S12 57 12 48C12 42.5 15.5 38 21 35.5C18 33.5 16 30 16 26C16 18 22 12 32 12ZM23 11 17 2 28 8zM29 9 32 0 35 9zM36 8 47 2 41 11zM32 18A9 7.5 0 1 0 32 33A9 7.5 0 1 0 32 18ZM20 44C20 53 25 57 32 57S44 53 44 44Z' },
-];
-
 const datos = new URLSearchParams(location.search);
 const juego = datos.get('juego') ?? 'zas';
-const base = [...CATALOGO, ...PRONTO].find((j) => j.id === juego)!;
+const base = CATALOGO.find((j) => j.id === juego)!;
 const marca: Marca = { ...IDENTIDADES[juego]!, id: base.id, nombre: base.nombre, tono: base.tono, emblema: base.emblema };
 const ANIMOS: Animo[] = ['normal', 'feliz', 'triste', 'busca'];
 

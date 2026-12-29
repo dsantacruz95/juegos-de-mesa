@@ -54,7 +54,8 @@ export function EsperaLudo({ mesa, alertas, qr }: Omit<PropsDeSala, 'avisos'> & 
             </div>
           }
           qr={esAnfitrion && qr}
-            alertas={
+          alCentro
+          alertas={
             <>
               {alertas}
               {primero && casas}

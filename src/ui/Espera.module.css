@@ -516,3 +516,27 @@
     grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
   }
 }
+
+/* Con `alCentro`: invitar, lo propio del juego y los asientos, todo a la vista. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .espera:has(> [data-centro]) {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 23rem) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    column-gap: 20px;
+  }
+
+  .espera:has(> [data-centro]) .codigo {
+    font-size: 2.1rem;
+  }
+
+  .espera:has(> [data-centro]) > .propio {
+    grid-column: 2;
+    grid-row: span 3;
+    align-self: start;
+  }
+
+  .espera:has(> [data-centro]) > :is(.mesa, .consejo) {
+    grid-column: 3;
+    align-self: start;
+  }
+}

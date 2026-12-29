@@ -29,9 +29,11 @@ interface Props {
   qr?: ReactNode;
   /** Lo propio del juego, debajo de la invitación. */
   children?: ReactNode;
+  /** Lo propio pide sitio: en PC va en una columna entre la invitación y los asientos. */
+  alCentro?: boolean;
 }
 
-export function Espera({ mesa, alertas, juego, ayuda, falta, qr, children }: Props) {
+export function Espera({ mesa, alertas, juego, ayuda, falta, qr, children, alCentro }: Props) {
   const { estado, yo, esAnfitrion } = mesa;
   const { codigo, titulo, jugadores, anfitrionId, conClave, entradaAbierta, sucesos } = estado;
   const conectados = jugadores.filter((j) => j.conectado).length;
@@ -126,7 +128,11 @@ export function Espera({ mesa, alertas, juego, ayuda, falta, qr, children }: Pro
         )}
       </section>
 
-      {children && <div className={estilos.propio}>{children}</div>}
+      {children && (
+        <div className={estilos.propio} data-centro={alCentro || undefined}>
+          {children}
+        </div>
+      )}
       <Consejos />
 
       <div className={estilos.pie} data-pie="" data-listos={listos || undefined}>

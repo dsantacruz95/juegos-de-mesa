@@ -80,7 +80,6 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     jugadores: '2 a 8 jugadores',
     cupo: 8,
     familia: 3,
-    listo: false,
     // El 8 loco: cuerpo y gorro; luego la cara y la boca, y las pupilas.
     emblema:
       'M32 12C42 12 48 18 48 26C48 30 46 33.5 43 35.5C48.5 38 52 42.5 52 48C52 57 43 62 32 62S12 57 12 48C12 42.5 15.5 38 21 35.5C18 33.5 16 30 16 26C16 18 22 12 32 12Z' +
@@ -97,7 +96,6 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     jugadores: '2 a 4 jugadores',
     cupo: 4,
     familia: 4,
-    listo: false,
     // Las cuatro casas con su ficha y, al centro, la meta.
     emblema:
       'M4 4h24v24H4zM36 4h24v24H36zM4 36h24v24H4zM36 36h24v24H36z' +

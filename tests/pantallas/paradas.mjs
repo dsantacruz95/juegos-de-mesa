@@ -69,15 +69,14 @@ const deCadaJuego = (juego) => {
 export const PARADAS = [
   ['portada', ''],
   ['zas-00-modos', 'zas/'],
+  ['ludo-00-modos', 'ludo/'],
   ['impostor-01', 'impostor/'],
-  ...['zas', 'bichos', 'bingo'].flatMap(deCadaJuego),
+  ...['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos'].flatMap(deCadaJuego),
   ['bichos-21-tablero', 'bichos/?entran=3#salas', abrirTablero],
+  ['ludo-21-tablero', 'ludo/?entran=3#salas', abrirTablero],
+  ['ocho-locos-21-tablero', 'ocho-locos/?entran=3#salas', abrirTablero],
   ['bichos-22-llena', 'bichos/?ajena=1&gente=6', entrar],
   ...['zas', 'bingo'].map((juego) => [`${juego}-23-final`, `tests/pantallas/identidades.html?juego=${juego}&ver=final`]),
-  // Todavía sin página propia: solo su identidad.
-  ...['ludo', 'ocholocos'].flatMap((juego) =>
-    ['animos', 'cargando', 'aviso'].map((ver) => [`${juego}-${ver}`, `tests/pantallas/identidades.html?juego=${juego}&ver=${ver}`]),
-  ),
 ];
 
 const COLORES = ['#0f766e', '#9d174d', '#6d28d9', '#b45309', '#1d4ed8', '#4d7c0f'];
