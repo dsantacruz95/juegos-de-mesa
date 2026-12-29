@@ -9,6 +9,8 @@ export default defineConfig({
   outputDir: '../../node_modules/.cache/ludo-salas-resultados',
   workers: 1,
   timeout: 240_000,
+  // La primera visita espera a que Vite prepare las páginas.
+  expect: { timeout: 20_000 },
   retries: process.env.GITHUB_ACTIONS ? 2 : 0,
   reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : 'list',
   use: {

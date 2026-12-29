@@ -6,6 +6,8 @@ import { boton, codigoDe, expect, foto, test, titulo } from '../bingo/sala-apoyo
 
 const PC = { width: 1366, height: 768 };
 const CELULAR = { width: 390, height: 780 };
+/** Quien crea la sala la ve en 3D, menos en GitHub, que no tiene tarjeta gráfica; los demás, siempre en 2D. */
+const sin3D = !!process.env.GITHUB_ACTIONS;
 
 const tirar = (p: Page) => boton(p, 'Tirar el dado');
 const fichas = (p: Page) => p.locator('[data-ficha]');
@@ -77,13 +79,13 @@ const empezar = async (p: Page) => {
 };
 
 test('crear en dos toques, entrar con código, elegir casa, una partida rápida entera y otra', async ({ persona }) => {
-  const ana = await persona({ pantalla: CELULAR });
+  const ana = await persona({ pantalla: CELULAR, sin3D });
   await cargarDado(ana);
   // Dos toques: «Crear sala» en el lobby y «Crear sala» con lo que viene marcado.
   const codigo = await crear(ana);
   await expect(ana.getByText('Rápido: unos 13 minutos entre 4')).toBeVisible();
 
-  const beto = await persona();
+  const beto = await persona({ sin3D: true });
   await beto.goto('ludo/#salas');
   await boton(beto, 'Entrar con código').click();
   await beto.getByLabel('Código de la sala').fill(codigo);
@@ -136,7 +138,7 @@ test('crear en dos toques, entrar con código, elegir casa, una partida rápida 
 });
 
 test('cuatro en parejas: se ve quién va con quién y se juegan varios turnos; la tele es el tablero', async ({ persona }) => {
-  const tele = await persona({ pantalla: PC });
+  const tele = await persona({ pantalla: PC, sin3D });
   const codigo = await crear(tele, {
     ajustes: async (p) => {
       await p.getByRole('radio', { name: 'Esta pantalla es el tablero' }).check();
@@ -147,7 +149,7 @@ test('cuatro en parejas: se ve quién va con quién y se juegan varios turnos; l
   const nombres = ['Ana', 'Beto', 'Caro', 'Dani'];
   const gente: Page[] = [];
   for (const nombre of nombres) {
-    const p = await persona({ pantalla: CELULAR });
+    const p = await persona({ pantalla: CELULAR, sin3D: true });
     await entrar(p, codigo, nombre);
     gente.push(p);
     if (gente.length < 4) {
@@ -172,10 +174,10 @@ test('cuatro en parejas: se ve quién va con quién y se juegan varios turnos; l
 });
 
 test('recargar sigue donde estaba, el relevo con el dado rodando y la chancla en las dos pantallas', async ({ persona }) => {
-  const ana = await persona({ pantalla: CELULAR });
+  const ana = await persona({ pantalla: CELULAR, sin3D });
   await cargarDado(ana);
   const codigo = await crear(ana, { apodo: 'Ana', ajustes: sinLimite });
-  const beto = await persona({ pantalla: CELULAR });
+  const beto = await persona({ pantalla: CELULAR, sin3D: true });
   await entrar(beto, codigo, 'Beto');
   await foto(ana, 'espera-individual-390x780');
   await ana.getByRole('button', { name: /^Casa Celeste/ }).scrollIntoViewIfNeeded();
@@ -226,10 +228,10 @@ test('recargar sigue donde estaba, el relevo con el dado rodando y la chancla en
 });
 
 test('quien no juega pasa a automático y vuelve con «Aquí estoy»', async ({ persona }) => {
-  const ana = await persona({ pantalla: CELULAR });
+  const ana = await persona({ pantalla: CELULAR, sin3D });
   await cargarDado(ana);
   const codigo = await crear(ana, { apodo: 'Ana' });
-  const beto = await persona({ pantalla: CELULAR });
+  const beto = await persona({ pantalla: CELULAR, sin3D: true });
   await entrar(beto, codigo, 'Beto');
   await empezar(ana);
   // Beto mira sin tocar: al tercer límite vencido juega solo.
@@ -240,9 +242,9 @@ test('quien no juega pasa a automático y vuelve con «Aquí estoy»', async ({ 
 });
 
 test('quien creó la sala expulsa desde el menú en plena partida', async ({ persona }) => {
-  const ana = await persona({ pantalla: CELULAR });
+  const ana = await persona({ pantalla: CELULAR, sin3D });
   const codigo = await crear(ana, { apodo: 'Ana', ajustes: sinLimite });
-  const beto = await persona({ pantalla: CELULAR });
+  const beto = await persona({ pantalla: CELULAR, sin3D: true });
   await entrar(beto, codigo, 'Beto');
   await empezar(ana);
 
@@ -281,7 +283,7 @@ test('con un solo celular no sale ninguna petición a Firebase ni a Google', asy
 });
 
 test('capturas de crear sala', async ({ persona }) => {
-  const ana = await persona({ pantalla: CELULAR });
+  const ana = await persona({ pantalla: CELULAR, sin3D });
   await ana.goto('ludo/#salas');
   await boton(ana, 'Crear sala').click();
   await expect(titulo(ana, 'Crear sala')).toBeVisible();

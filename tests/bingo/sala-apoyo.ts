@@ -11,14 +11,23 @@ interface Opciones {
   /** Sin esto, un celular de 360 × 640. */
   pantalla?: { width: number; height: number };
   cuenta?: CuentaDePrueba;
+  /** Con lo dibujado en 2D: varias pantallas en 3D a la vez agotan un procesador sin tarjeta gráfica. */
+  sin3D?: boolean;
 }
+
+const quitarWebgl = () => {
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, tipo: string, ...resto: unknown[]) {
+    return tipo.startsWith('webgl') ? null : (original as (...a: unknown[]) => unknown).call(this, tipo, ...resto);
+  } as typeof original;
+};
 
 export const test = base.extend<{ persona: (opciones?: Opciones) => Promise<Page> }>({
   persona: async ({ browser, baseURL }, usar) => {
     const contextos: BrowserContext[] = [];
     const fuera: string[] = [];
     const errores: string[] = [];
-    await usar(async ({ pantalla = { width: 360, height: 640 }, cuenta } = {}) => {
+    await usar(async ({ pantalla = { width: 360, height: 640 }, cuenta, sin3D } = {}) => {
       const contexto = await browser.newContext({
         baseURL,
         viewport: pantalla,
@@ -28,6 +37,7 @@ export const test = base.extend<{ persona: (opciones?: Opciones) => Promise<Page
       });
       contextos.push(contexto);
       if (cuenta) await elegirCuenta(contexto, cuenta);
+      if (sin3D) await contexto.addInitScript(quitarWebgl);
       // Primera barrera, y además deja constancia: nada sale de este equipo.
       await contexto.route(
         (url) => url.protocol.startsWith('http') && !LOCALES.has(url.hostname),
