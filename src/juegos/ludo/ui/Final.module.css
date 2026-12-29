@@ -1,0 +1,174 @@
+.ventana {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow: hidden auto;
+  padding: 0;
+  border: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  text-align: center;
+}
+
+.ventana::backdrop {
+  background: var(--fondo);
+}
+
+.final {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  max-width: 44rem;
+  padding-bottom: 24px;
+}
+
+.final > * {
+  margin: 0;
+}
+
+.final h1 {
+  font-size: clamp(1.8rem, 8vw, 3.2rem);
+  color: var(--neon-ambar);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--neon-ambar) 60%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.puestos {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 30rem);
+  padding: 0;
+  list-style: none;
+}
+
+.puestos li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 2px solid color-mix(in srgb, var(--jugador) 55%, transparent);
+  border-radius: 20px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--jugador) 18%, #12102a), #12102a 70%);
+}
+
+.puestos li[data-primero] {
+  border-color: var(--neon-ambar);
+  box-shadow: 0 0 24px rgb(255 201 59 / 35%);
+}
+
+.lugar {
+  flex: none;
+  width: 1.4em;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--texto-suave);
+}
+
+[data-primero] .lugar {
+  font-size: 2.6rem;
+  color: var(--neon-ambar);
+}
+
+.equipo {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.puesto {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+
+.ficha {
+  grid-row: span 3;
+  width: 52px;
+  height: 52px;
+}
+
+[data-primero] .ficha {
+  width: 76px;
+  height: 76px;
+}
+
+.puesto b {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.simbolo {
+  width: 0.8em;
+  height: 0.8em;
+  color: var(--jugador);
+}
+
+.puesto small {
+  color: var(--texto-suave);
+}
+
+.puesto > i {
+  display: block;
+  height: 8px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.puesto > i > i {
+  display: block;
+  height: 100%;
+  background: var(--jugador);
+}
+
+.final .otra {
+  width: min(100%, 30rem);
+  min-height: 56px;
+  font-size: 1.25rem;
+}
+
+.reglas {
+  width: min(100%, 30rem);
+}
+
+.reglas summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.reglas > :global(fieldset) {
+  margin-bottom: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .puestos li {
+    animation: entrar 500ms calc(var(--i) * 120ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  [data-primero] .ficha {
+    animation: festejar 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9);
+  }
+}
+
+@keyframes festejar {
+  to {
+    translate: 0 -8px;
+    rotate: 6deg;
+  }
+}

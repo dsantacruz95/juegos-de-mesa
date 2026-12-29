@@ -11,10 +11,10 @@ const FICHAS = {
   luna: ['#ff9a1f', '#b35400', 'M41 4C22 5 8 18 8 34C8 50 21 61 36 60C46 59 53 55 57 47C41 51 28 43 27 30C26 19 32 10 41 4Z'],
 } as const;
 
-function Ficha({ cual, animo }: { cual: keyof typeof FICHAS; animo: Animo }) {
+export function Ficha({ cual, animo, className }: { cual: keyof typeof FICHAS; animo: Animo; className?: string }) {
   const [color, sombra, simbolo] = FICHAS[cual];
   return (
-    <svg viewBox="-7 -14 114 114" strokeLinejoin="round" strokeLinecap="round">
+    <svg className={className} viewBox="-7 -14 114 114" aria-hidden="true" strokeLinejoin="round" strokeLinecap="round">
       <g fill={color} stroke={TINTA} strokeWidth="3.500">
         <path d="M33 88q-10 1-10 9h22v-9ZM67 88q10 1 10 9H55v-9Z" />
         <circle cx="19" cy="73" r="8" fill="#fff" />

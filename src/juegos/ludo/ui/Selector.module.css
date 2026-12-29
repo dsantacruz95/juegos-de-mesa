@@ -1,0 +1,234 @@
+/* Ocupa toda la pantalla: es una página más, con el foco puesto en elegir. */
+.modal {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow: hidden auto;
+  padding: 0;
+  border: 0;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.modal::backdrop {
+  background: var(--fondo);
+}
+
+.pagina {
+  display: grid;
+  align-content: center;
+  gap: 20px;
+  max-width: 56rem;
+  padding-bottom: 5vh;
+  text-align: center;
+}
+
+.saludo {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.figura {
+  --lado: clamp(84px, 18dvh, 170px);
+}
+
+.saludo p {
+  margin: 0;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+.saludo h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 7.4vw, 3rem);
+}
+
+.tarjetas {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.tarjetas .tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 12px 18px;
+  border: 2px solid color-mix(in srgb, var(--acento) 70%, transparent);
+  border-radius: 26px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--acento) 20%, #12102a), #12102a 70%);
+  animation: subir 500ms 120ms both;
+}
+
+.tarjeta {
+  --acento: var(--tono);
+}
+
+.tarjetas .tarjeta + .tarjeta {
+  --acento: var(--apoyo);
+  animation-delay: 220ms;
+}
+
+.tarjeta strong {
+  font-size: 1.35rem;
+  color: var(--acento);
+}
+
+.dibujo {
+  position: relative;
+  display: block;
+  width: 190px;
+  height: 130px;
+}
+
+.dibujo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Tres celulares, cada uno con su ficha. */
+.pantalla {
+  position: absolute;
+  top: 26px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 92px;
+  padding: 4px;
+  border: 3px solid #22e6ff;
+  border-radius: 13px;
+  background: #0d0b20;
+  box-shadow: 0 0 14px color-mix(in srgb, #22e6ff 55%, transparent);
+  rotate: -9deg;
+}
+
+.pantalla[data-i='1'] {
+  z-index: 1;
+  top: 8px;
+  left: 66px;
+  border-color: #ff3bd4;
+  box-shadow: 0 0 14px color-mix(in srgb, #ff3bd4 55%, transparent);
+  rotate: none;
+}
+
+.pantalla[data-i='2'] {
+  left: 128px;
+  border-color: #b6ff3b;
+  box-shadow: 0 0 14px color-mix(in srgb, #b6ff3b 55%, transparent);
+  rotate: 9deg;
+}
+
+/* El celular al centro y una ficha a cada lado. */
+.alCentro {
+  position: absolute;
+  top: 25px;
+  left: 55px;
+  width: 80px;
+  height: 80px;
+  padding: 5px;
+  border: 3px solid #f4f2ff;
+  border-radius: 14px;
+  background: #0d0b20;
+  box-shadow: 0 0 18px rgb(34 230 255 / 45%);
+}
+
+.alrededor {
+  position: absolute;
+  top: 74px;
+  left: 4px;
+  width: 52px;
+  height: 52px;
+}
+
+.alrededor[data-i='1'] {
+  top: 2px;
+}
+
+.alrededor[data-i='2'] {
+  top: 2px;
+  left: 134px;
+}
+
+.alrededor[data-i='3'] {
+  left: 134px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pantalla,
+  .alrededor {
+    animation: brincar 2.4s ease-in-out infinite;
+  }
+
+  [data-i='1'] {
+    animation-delay: -0.6s;
+  }
+
+  [data-i='2'] {
+    animation-delay: -1.2s;
+  }
+
+  [data-i='3'] {
+    animation-delay: -1.8s;
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes brincar {
+  50% {
+    translate: 0 -8px;
+  }
+}
+/* En un celular, las dos tarjetas caben sin desplazarse. */
+@media (max-width: 559px), (max-height: 500px) {
+  .dibujo {
+    zoom: 0.68;
+  }
+}
+
+@media (max-height: 700px) {
+  .pagina {
+    gap: 12px;
+  }
+
+  .tarjetas .tarjeta {
+    padding: 8px 10px 12px;
+  }
+}
+
+@media (max-height: 600px) and (max-width: 559px) {
+  .figura {
+    --lado: 64px;
+  }
+
+  .dibujo {
+    zoom: 0.56;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 560px) {
+  .pagina {
+    padding-block: 0 8px;
+  }
+
+  .saludo {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    column-gap: 18px;
+  }
+
+  .tarjetas {
+    grid-template-columns: 1fr 1fr;
+  }
+}

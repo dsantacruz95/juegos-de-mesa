@@ -1,7 +1,7 @@
 // Lo que se dice de la partida. Sale de lo que el guion ya contó, nunca del resultado que viene.
 import type { Acto } from '../guion';
 import { TONOS } from '../escena/colores';
-import { BASE, DADO_MS, META, type Color, type Largo, type Partida, type Suceso } from '../motor';
+import { BASE, DADO_MS, META, type Color, type Largo, type MotivoLocal, type MotivoNegado, type Partida, type Suceso } from '../motor';
 
 /** Para el formulario de la sala y la ayuda. */
 export const DURACION: Record<Largo, string> = {
@@ -81,3 +81,14 @@ export function ultimaFrase(partida: Partida, actos: readonly Acto[], t: number,
   }
   return null;
 }
+
+export const NEGADOS: Record<MotivoNegado | MotivoLocal, string> = {
+  no_es_tu_turno: '',
+  jugada_invalida: 'Esa jugada no se puede.',
+  color_ocupado: 'Esa casa ya está tomada.',
+  en_curso: 'La partida ya empezó.',
+  sala_llena: 'La sala está llena.',
+  faltan_jugadores: 'Faltan jugadores para empezar.',
+  no_existe: 'Esa persona ya no está en la sala.',
+  sin_senal: 'Sin conexión: espera un momento.',
+};

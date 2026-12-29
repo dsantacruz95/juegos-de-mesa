@@ -1,0 +1,16 @@
+/* Sobre la partida: lo que la sala necesita decir sin sacar a nadie del tablero. */
+.avisos {
+  position: fixed;
+  z-index: 6;
+  top: max(58px, env(safe-area-inset-top));
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  width: min(28rem, calc(100vw - 16px));
+  translate: -50% 0;
+}
+
+.avisos > * {
+  margin: 0;
+  background-color: #1b1438;
+}
