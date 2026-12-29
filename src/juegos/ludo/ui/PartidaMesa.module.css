@@ -1,0 +1,402 @@
+/* El tablero cuadrado al centro y, en lo que sobra, un lugar por casa junto a su esquina. */
+.partida {
+  /* A cada lado del tablero quedan al menos 132 px para los dados, y más en una tablet o una PC. */
+  --lado: min(100vw, 100dvh, max(100vw, 100dvh) - max(264px, 34vmax));
+  --sobra: calc((100dvh - var(--lado)) / 2);
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tablero {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--lado) - 6px);
+  height: calc(var(--lado) - 6px);
+  transform: translate(-50%, -50%);
+}
+
+.lado {
+  position: absolute;
+  container-type: size;
+  width: calc(50% - 9px);
+  height: calc(var(--sobra) - 9px);
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 30%, transparent);
+  border-radius: 22px;
+  background: radial-gradient(90% 90% at 50% 50%, color-mix(in srgb, var(--jugador) 13%, transparent), rgb(13 10 32 / 55%));
+}
+
+.lado[data-turno] {
+  border: 2px solid var(--jugador);
+  background: radial-gradient(90% 90% at 50% 50%, color-mix(in srgb, var(--jugador) 34%, transparent), rgb(20 14 50 / 75%));
+  box-shadow:
+    0 0 26px color-mix(in srgb, var(--jugador) 55%, transparent),
+    inset 0 0 26px color-mix(in srgb, var(--jugador) 26%, transparent);
+}
+
+.lugar0 {
+  left: 6px;
+  bottom: 6px;
+}
+
+.lugar1 {
+  left: 6px;
+  top: 6px;
+}
+
+.lugar2 {
+  right: 6px;
+  top: 6px;
+}
+
+.lugar3 {
+  right: 6px;
+  bottom: 6px;
+}
+
+/* Arriba, en medio, va el menú. */
+.lugar1,
+.lugar2 {
+  width: calc(50% - 32px);
+}
+
+/* Entre dos, cada quien tiene todo su lado. */
+[data-jugadores='2'] .lugar0 {
+  width: calc(100% - 12px);
+}
+
+[data-jugadores='2'] .lugar2 {
+  right: 58px;
+  width: calc(100% - 116px);
+}
+
+/* Lo de adentro se gira entero: en los lados, el ancho y el alto se cambian. */
+.girado {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  container-type: size;
+  width: 100cqw;
+  height: 100cqh;
+  transform: translate(-50%, -50%) rotate(var(--giro));
+}
+
+.lugar1 .girado,
+.lugar3 .girado {
+  width: 100cqh;
+  height: 100cqw;
+}
+
+.contenido {
+  --dado: clamp(58px, min(70cqw, 100cqh - 50px), 180px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+
+.nombre {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  max-width: 96cqw;
+  margin: 0;
+  font-size: clamp(0.85rem, 9cqmin, 1.6rem);
+  line-height: 1.2;
+}
+
+.nombre b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.simbolo {
+  flex: none;
+  width: 1.2em;
+  color: var(--jugador);
+  filter: drop-shadow(0 0 5px var(--jugador));
+}
+
+.fichas {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.fichas i {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--jugador);
+  border-radius: 50%;
+}
+
+.fichas i[data-meta] {
+  background: var(--jugador);
+  box-shadow: 0 0 6px var(--jugador);
+}
+
+.mascota {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--dado);
+  height: var(--dado);
+}
+
+.mascota svg {
+  width: 82%;
+  height: 82%;
+  opacity: 0.9;
+}
+
+/* Con escena, ahí se para la mascota en 3D. */
+[data-escena='3d'] .mascota svg {
+  visibility: hidden;
+}
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--sobra) / 2);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #1b1440;
+}
+
+[data-jugadores='2'] .menu {
+  left: 30px;
+}
+
+@media (orientation: landscape) {
+  .partida {
+    --sobra: calc((100vw - var(--lado)) / 2);
+  }
+
+  .lado {
+    width: calc(var(--sobra) - 9px);
+    height: calc(50% - 9px);
+  }
+
+  .lugar1,
+  .lugar2 {
+    width: calc(var(--sobra) - 9px);
+  }
+
+  /* El menú pasa al medio del lado izquierdo. */
+  .lugar0,
+  .lugar1 {
+    height: calc(50% - 32px);
+  }
+
+  [data-jugadores='2'] .lugar0 {
+    width: calc(var(--sobra) - 9px);
+    height: calc(100% - 64px);
+  }
+
+  [data-jugadores='2'] .lugar2 {
+    right: 6px;
+    width: calc(var(--sobra) - 9px);
+    height: calc(100% - 12px);
+  }
+
+  .menu {
+    left: calc(var(--sobra) / 2);
+    top: 50%;
+  }
+
+  [data-jugadores='2'] .menu {
+    left: calc(var(--sobra) / 2);
+    top: 30px;
+  }
+}
+
+.pausa,
+.victoria {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: var(--texto);
+  text-align: center;
+}
+
+.pausa {
+  padding: 16px;
+  overflow: auto;
+  background: rgb(10 7 28 / 96%);
+}
+
+.pausa[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 10px;
+}
+
+.pausa h2 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.pausa > button {
+  flex: none;
+  width: min(100%, 18rem);
+  min-height: 52px;
+}
+
+.pausa ul {
+  max-width: 26rem;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.victoria {
+  padding: 0;
+  overflow: hidden;
+  background: radial-gradient(circle, color-mix(in srgb, var(--jugador) 45%, #171040), #07060f 75%);
+}
+
+.victoria[open] {
+  display: grid;
+  place-content: center;
+}
+
+.rayos {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--jugador) 18%, transparent) 0 9deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(circle, #000, transparent 45%);
+  animation: girar 40s linear infinite;
+}
+
+/* Un cuadrado que mira hacia quien ganó. */
+.centro {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2cqmin;
+  container-type: size;
+  width: min(100vw, 100dvh, 40rem);
+  height: min(100vw, 100dvh, 40rem);
+  padding: 8px;
+  rotate: var(--giro);
+}
+
+.reflejo {
+  margin: 0;
+  font-size: min(7cqmin, calc(120cqmin / var(--largo)));
+  font-weight: 800;
+  color: var(--jugador);
+  rotate: 180deg;
+}
+
+.munecos {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  height: 26cqmin;
+}
+
+.munecos svg {
+  height: 100%;
+  animation: festejar 0.7s ease-in-out infinite alternate;
+}
+
+.gana {
+  max-width: 100%;
+  margin: 0;
+  font-size: min(12cqmin, calc(135cqmin / var(--largo)));
+  font-weight: 900;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: #fff;
+  text-shadow: 0 0 18px var(--jugador), 0 0 46px var(--jugador);
+  animation: llegar 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.puestos {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.centro > button {
+  min-width: 12rem;
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 1.2rem;
+}
+
+.otros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.confeti,
+.confeti canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@keyframes girar {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes festejar {
+  from {
+    transform: rotate(-7deg);
+  }
+
+  to {
+    transform: translateY(-10%) rotate(7deg);
+  }
+}
+
+@keyframes llegar {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-6deg);
+  }
+}
