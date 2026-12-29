@@ -1,9 +1,10 @@
 // Un código de otro juego se busca en las páginas que faltan, una vez cada una.
+import { publicado } from '../catalogo';
 import { normalizarCodigo } from '../sala/codigo';
 import { rutaDeSala, type IdJuego } from './enlace';
 
 const APODO = 'jdm:apodo';
-const JUEGOS: readonly IdJuego[] = ['zas', 'bichos', 'bingo'];
+const JUEGOS: readonly IdJuego[] = ['zas', 'bichos', 'bingo', 'ocholocos', 'ludo'];
 
 // Se leen al cargar: al entrar, la dirección pierde el `de`.
 const parametros = new URLSearchParams(location.hash.slice(1));
@@ -14,7 +15,8 @@ const codigoDeLlegada = normalizarCodigo(parametros.get('sala') ?? '');
 export function saltoA(propio: IdJuego, codigo: string, apodo: string): (() => void) | undefined {
   // Lo ya visitado solo vale para el código con el que se llegó.
   const visitados = codigo === codigoDeLlegada ? JUEGOS.filter((j) => de?.split(',').includes(j)) : [];
-  const otro = JUEGOS.find((j) => j !== propio && !visitados.includes(j));
+  // A una página sin juego no se salta: la búsqueda moriría allí.
+  const otro = JUEGOS.find((j) => j !== propio && publicado(j) && !visitados.includes(j));
   if (!otro) return undefined;
   return () => {
     try {

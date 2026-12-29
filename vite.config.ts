@@ -16,6 +16,8 @@ export default defineConfig({
         bichos: resolve(import.meta.dirname, 'bichos/index.html'),
         bingo: resolve(import.meta.dirname, 'bingo/index.html'),
         impostor: resolve(import.meta.dirname, 'impostor/index.html'),
+        ocholocos: resolve(import.meta.dirname, 'ocho-locos/index.html'),
+        ludo: resolve(import.meta.dirname, 'ludo/index.html'),
       },
     },
   },

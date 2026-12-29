@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { juegoDe } from '../catalogo';
+import { juegoDe, publicado } from '../catalogo';
 import type { AnuncioSala } from '../sala/directorio/tipos';
 import { nombreDe, type Ubicacion } from '../sala/ubicacion';
 import { rutaDeSala, type IdJuego } from './enlace';
@@ -42,7 +42,11 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
   const [soloMia, ponerSoloMia] = useState(false);
   const [ocultas, ponerOcultas] = useState(leerOcultas);
 
-  const visibles = salas.filter((s) => !ocultas.includes(s.codigo));
+  // De un juego sin publicar, sus salas solo se ven desde su propia página.
+  const visibles = salas.filter((s) => {
+    const suyo = s.juego ?? 'zas';
+    return !ocultas.includes(s.codigo) && (suyo === juego || publicado(suyo));
+  });
   const propias = visibles.filter((s) => s.ubicacion === ubicacion);
   const sinPropias = soloMia && propias.length === 0 && visibles.length > 0;
   const mostradas = soloMia && !sinPropias ? propias : visibles;

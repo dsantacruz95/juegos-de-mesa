@@ -44,7 +44,7 @@ import { BOLILLAS, CENTRO } from '../motor/constantes';
 import { tiene } from '../motor/figuras';
 import { COLUMNAS_ATLAS, FILAS_ATLAS, texturaBolilla, texturaSinNumero, texturaTodas } from './bolillas';
 import { COLORES } from './colores';
-import { crearEntorno } from './entorno';
+import { crearEntorno } from '../../../escena/entorno';
 import { Pelotas, RADIO } from './pelotas';
 import type { EscenaBingo, EstadoEscena, Zona, Zonas } from './tipos';
 

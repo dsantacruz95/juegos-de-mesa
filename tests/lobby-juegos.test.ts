@@ -1,11 +1,12 @@
 // El lobby con varios juegos: qué viaja en el anuncio, qué se acepta al leerlo y el cupo de cada uno.
-import { describe, expect, it } from 'vitest';
-import { CATALOGO, juegoDe } from '../src/catalogo';
+import { describe, expect, it, vi } from 'vitest';
+import { CATALOGO, juegoDe, PUBLICADOS, publicado } from '../src/catalogo';
 import { aValor, leerAnuncios } from '../src/sala/directorio/esquema';
 import { DirectorioMemoria } from '../src/sala/directorio/memoria';
 import type { AnuncioSala } from '../src/sala/directorio/tipos';
 import { anunciar, anuncioDe } from '../src/sala/publicacion';
 import { ordenarSalas } from '../src/sala/ubicacion';
+import { rutaDeSala } from '../src/ui/enlace';
 
 const estado = {
   codigo: 'ABCDEF',
@@ -70,6 +71,17 @@ describe('anuncio de cada juego', () => {
     expect(leer({ n: 21, j: 'bingo' })).toEqual([]);
   });
 
+  it.each([
+    ['ocholocos', 8],
+    ['ludo', 4],
+  ] as const)('el de %s viaja como j, con cupo %i', (juego, cupo) => {
+    expect(aValor(anuncioDe(estado, juego)!)).toMatchObject({ n: 0, j: juego });
+    expect(leer({ n: 0, j: juego })).toEqual([expect.objectContaining({ juego })]);
+    expect(leer({ n: cupo, j: juego })).toHaveLength(1);
+    expect(leer({ n: cupo + 1, j: juego })).toEqual([]);
+    expect(juegoDe(juego).cupo).toBe(cupo);
+  });
+
   it('se descartan los cupos fuera de rango y los juegos que no existen', () => {
     expect(leer({ n: 8 })).toHaveLength(1);
     expect(leer({ n: 0 })).toEqual([]);
@@ -82,15 +94,39 @@ describe('anuncio de cada juego', () => {
 });
 
 describe('catálogo y orden', () => {
-  it('tiene los cuatro juegos con su página y su rango', () => {
+  it('tiene cada juego con su página y su rango', () => {
     expect(CATALOGO.map((j) => [j.nombre, j.ruta, j.jugadores])).toEqual([
       ['¡Zas!', './zas/', '2 a 8 jugadores'],
       ['BICHOS', './bichos/', '2 a 6 jugadores'],
       ['BINGO', './bingo/', '2 a 20 jugadores'],
+      ['Ocho locos', './ocho-locos/', '2 a 8 jugadores'],
+      ['Ludo', './ludo/', '2 a 4 jugadores'],
       ['El Impostor', './impostor/', '3 a 20 · un solo celular'],
     ]);
     // Sin sala ni cupo: el lobby no lo conoce.
-    expect(CATALOGO.filter((j) => 'cupo' in j).map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo']);
+    expect(CATALOGO.filter((j) => 'cupo' in j).map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo', 'ocholocos', 'ludo']);
+  });
+
+  // Al terminar un juego se le quita `listo: false` y pasa a esta lista.
+  it('lo que aún no se puede jugar no se publica', () => {
+    expect(PUBLICADOS.map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo', 'impostor']);
+    expect([publicado('bingo'), publicado('ocholocos'), publicado('ludo')]).toEqual([true, false, false]);
+  });
+
+  it('el enlace de sala lleva a la carpeta del juego, que no siempre es su id', () => {
+    expect(rutaDeSala('ocholocos', 'ABCDEF')).toBe('../ocho-locos/#sala=ABCDEF');
+    expect(rutaDeSala('ludo', 'ABCDEF', ['zas'])).toBe('../ludo/#sala=ABCDEF&de=zas');
+    for (const juego of CATALOGO.filter((j) => 'cupo' in j)) expect(rutaDeSala(juego.id, 'X').startsWith(`.${juego.ruta}`)).toBe(true);
+  });
+
+  it('un código de otro juego salta solo por las páginas publicadas', async () => {
+    const idas: string[] = [];
+    vi.stubGlobal('location', { hash: '', replace: (ruta: string) => idas.push(ruta) });
+    const { saltoA } = await import('../src/ui/salto');
+    saltoA('ocholocos', 'ABCDEF', '')!();
+    saltoA('bingo', 'ABCDEF', '')!();
+    expect(idas).toEqual(['../zas/#sala=ABCDEF&de=ocholocos', '../zas/#sala=ABCDEF&de=bingo']);
+    vi.unstubAllGlobals();
   });
 
   it('cada sala está llena según el cupo de su juego', () => {

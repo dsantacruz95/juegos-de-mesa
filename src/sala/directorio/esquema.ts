@@ -24,6 +24,8 @@ const Anuncio = v.union([
   // `bichosx` es BICHOS con la expansión; las páginas que no lo conocen no lo listan.
   v.strictObject({ ...comun, n: sentados(0, 6), j: v.picklist(['bichos', 'bichosx']) }),
   v.strictObject({ ...comun, n: sentados(0, 20), j: v.literal('bingo') }),
+  v.strictObject({ ...comun, n: sentados(0, 8), j: v.literal('ocholocos') }),
+  v.strictObject({ ...comun, n: sentados(0, 4), j: v.literal('ludo') }),
 ]);
 
 export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego, expansion }: AnuncioSala) {

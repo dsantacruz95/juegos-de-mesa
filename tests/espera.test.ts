@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORIAS } from '../src/juegos/zas/categorias';
 import { crearAnfitrion as crearBichos } from '../src/juegos/bichos/red/anfitrion';
@@ -8,6 +10,7 @@ import { Cliente } from '../src/sala/cliente';
 import { anuncioDe } from '../src/sala/publicacion';
 import { RedMemoria, type TransporteMemoria } from '../src/sala/transporte/memoria';
 import type { Transport } from '../src/sala/transporte/tipos';
+import { Espera } from '../src/ui/Espera';
 import { semilla } from './apoyo';
 
 const MIN = 60_000;
@@ -389,4 +392,31 @@ it('quien dirige sin jugar: también se le espera y vuelve a esperar a los demá
   while (anfitrion.vista().faltan.length) await pasar(100);
   expect(anfitrion.estado().partida!.turno!.id).toBe(turno.id);
   for (const c of clientes) expect(c.vista()).toMatchObject({ situacion: 'dentro', ausenteDesde: null });
+});
+
+describe('pantalla de espera', () => {
+  const pintar = (falta?: string) => {
+    vi.stubGlobal('location', { origin: 'http://local', pathname: '/ludo/' });
+    const jugadores = ['ana', 'beto'].map((id) => ({ id, apodo: id, conectado: true }));
+    const estado = { codigo: 'ABCDEF', titulo: 'Sala', jugadores, anfitrionId: 'ana', conClave: false, entradaAbierta: true, sucesos: [] };
+    const html = renderToStaticMarkup(
+      createElement(Espera, {
+        mesa: { estado, yo: 'ana', esAnfitrion: true } as never,
+        juego: { nombre: 'Ludo', cupo: 4 } as never,
+        alertas: null,
+        ayuda: null,
+        falta,
+      }),
+    );
+    vi.unstubAllGlobals();
+    return { apagado: /<button[^>]*disabled=""[^>]*>Empezar partida/.test(html), html };
+  };
+
+  it('sin `falta` se empieza con dos; con texto, el botón queda apagado y lo dice', () => {
+    expect(pintar()).toMatchObject({ apagado: false, html: expect.stringContaining('Listos: 2 conectados.') });
+    expect(pintar('Faltan 2 para jugar en parejas')).toMatchObject({
+      apagado: true,
+      html: expect.stringContaining('Faltan 2 para jugar en parejas'),
+    });
+  });
 });

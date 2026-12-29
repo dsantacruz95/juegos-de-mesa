@@ -8,7 +8,7 @@ export interface AnuncioSala {
   fase: 'esperando' | 'jugando';
   conClave: boolean;
   /** Ausente es ¡Zas!, para que su anuncio no cambie. */
-  juego?: 'bichos' | 'bingo';
+  juego?: 'bichos' | 'bingo' | 'ocholocos' | 'ludo';
   /** Solo BICHOS. En el anuncio viaja como `j: 'bichosx'`. */
   expansion?: true;
   /** Quien la dirige salió un momento. No viaja en el anuncio: se sabe por la sala. */

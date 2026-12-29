@@ -1,4 +1,4 @@
-import { CATALOGO } from '../catalogo';
+import { PUBLICADOS } from '../catalogo';
 import estilos from './Portada.module.css';
 
 /** Fichas decorativas que flotan alrededor: letra, posición en % y color. */
@@ -31,7 +31,7 @@ export function Portada() {
         <p className="suave">Para jugar con tu gente, juntos o a distancia. Sin instalar nada: las salas piden entrar con Google.</p>
       </header>
       <ul className={estilos.catalogo}>
-        {CATALOGO.map((juego) => (
+        {PUBLICADOS.map((juego) => (
           <li key={juego.id} className={`${estilos.tarjeta} ${estilos[juego.id]}`}>
             <div className={estilos.emblema} aria-hidden="true">
               <svg className={estilos.trazo} viewBox="0 0 64 64">

@@ -12,6 +12,8 @@ export interface Juego {
   jugadores: string;
   /** Trazo SVG sobre 64 × 64; los huecos van dibujados al revés. */
   emblema: string;
+  /** En `false` mientras no se puede jugar: no sale en la portada ni en el lobby. */
+  listo?: false;
 }
 
 /** El que se juega en salas: el único que ve el lobby. */
@@ -65,6 +67,37 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
       'M29.5 34.5V39.5H34a2.5 2.5 0 0 0 0-5z',
   },
   {
+    id: 'ocholocos',
+    nombre: 'Ocho locos',
+    resumen: 'Descarta por color o número, suelta tus 8 locos y grita «¡Última!» antes de que te pillen.',
+    ruta: './ocho-locos/',
+    jugadores: '2 a 8 jugadores',
+    cupo: 8,
+    familia: 3,
+    listo: false,
+    // El 8 loco: cuerpo y gorro; luego la cara y la boca, y las pupilas.
+    emblema:
+      'M32 12C42 12 48 18 48 26C48 30 46 33.5 43 35.5C48.5 38 52 42.5 52 48C52 57 43 62 32 62S12 57 12 48C12 42.5 15.5 38 21 35.5C18 33.5 16 30 16 26C16 18 22 12 32 12Z' +
+      'M23 11 17 2 28 8zM29 9 32 0 35 9zM36 8 47 2 41 11z' +
+      'M32 18A9 7.5 0 1 0 32 33A9 7.5 0 1 0 32 18ZM20 44C20 53 25 57 32 57S44 53 44 44Z' +
+      'M28.5 21.5a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM37 24a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
+  },
+  {
+    id: 'ludo',
+    nombre: 'Ludo',
+    resumen: 'Tira el dado, saca tus fichas, come las ajenas y llega antes a la meta. Cada quien por su lado o en parejas.',
+    ruta: './ludo/',
+    jugadores: '2 a 4 jugadores',
+    cupo: 4,
+    familia: 4,
+    listo: false,
+    // Las cuatro casas con su ficha y, al centro, la meta.
+    emblema:
+      'M4 4h24v24H4zM36 4h24v24H36zM4 36h24v24H4zM36 36h24v24H36z' +
+      'M16 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM48 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14z' +
+      'M16 41a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM48 41a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM32 22 42 32 32 42 22 32z',
+  },
+  {
     id: 'impostor',
     nombre: 'El Impostor',
     resumen: 'Todos reciben la misma palabra, menos uno. Den pistas, sospechen y descubran al impostor.',
@@ -78,6 +111,9 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
 ];
 
 export const juegoDe = (id: IdJuego): JuegoConSala => CATALOGO.find((j): j is JuegoConSala => j.id === id)!;
+
+export const PUBLICADOS = CATALOGO.filter((j) => j.listo !== false);
+export const publicado = (id: IdJuego): boolean => juegoDe(id).listo !== false;
 
 /** De qué juego es un protocolo; undefined si aquí no se conoce. */
 export const familiaDe = (version: number): IdJuego | undefined =>

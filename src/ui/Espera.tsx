@@ -12,11 +12,13 @@ interface Props {
   alertas: ReactNode;
   juego: JuegoEnPantalla;
   ayuda: ReactNode;
+  /** Por qué aún no se puede empezar, si el juego pide algo más que dos conectados. */
+  falta?: string | null;
   /** Lo propio del juego, debajo de la invitación. */
   children?: ReactNode;
 }
 
-export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
+export function Espera({ mesa, alertas, juego, ayuda, falta, children }: Props) {
   const { estado, yo, esAnfitrion } = mesa;
   const { codigo, titulo, jugadores, anfitrionId, conClave, entradaAbierta, sucesos } = estado;
   const conectados = jugadores.filter((j) => j.conectado).length;
@@ -89,11 +91,11 @@ export function Espera({ mesa, alertas, juego, ayuda, children }: Props) {
 
       {esAnfitrion ? (
         <>
-          <button type="button" className="principal" disabled={conectados < 2} onClick={mesa.iniciar}>
+          <button type="button" className="principal" disabled={conectados < 2 || !!falta} onClick={mesa.iniciar}>
             Empezar partida
           </button>
           <p className="suave" role="status">
-            {conectados < 2 ? 'Faltan jugadores: se necesitan al menos 2.' : `Listos: ${conectados} conectados.`}
+            {falta || (conectados < 2 ? 'Faltan jugadores: se necesitan al menos 2.' : `Listos: ${conectados} conectados.`)}
           </p>
           <p className="suave">
             Tu pantalla dirige la sala. Si sales un momento, te esperamos 10 minutos; si se cierra, puedes retomarla en

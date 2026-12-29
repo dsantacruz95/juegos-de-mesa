@@ -448,6 +448,9 @@ describe('lobby con dos juegos', () => {
   it('un juego con `j` admite de 0 a 99 sentados', async () => {
     for (const n of [0, 6]) await assertSucceeds(ponerAnuncio({ n, j: 'bichos' }));
     for (const n of [-1, 100, 2.5]) await assertFails(ponerAnuncio({ n, j: 'bichos' }));
+    // Los de Ocho locos y Ludo, con su cupo.
+    await assertSucceeds(ponerAnuncio({ n: 8, j: 'ocholocos' }));
+    await assertSucceeds(ponerAnuncio({ n: 4, j: 'ludo' }));
     for (const j of ['Otro juego', '', true]) await assertFails(ponerAnuncio({ j }));
   });
 });
