@@ -1,5 +1,5 @@
 // La identidad de cada juego en las pantallas comunes, para mirarla antes de que tenga página:
-// `identidades.html?juego=ludo&ver=animos|cargando|aviso`; de ¡Zas! y BINGO, también `final`.
+// `identidades.html?juego=ludo&ver=animos|cargando|aviso`; de los que tienen salas menos BICHOS, también `final`.
 import { createRoot } from 'react-dom/client';
 import '../../src/estilos/base.css';
 import { CATALOGO } from '../../src/catalogo';
@@ -19,6 +19,7 @@ import { Aviso } from '../../src/ui/Aviso';
 import { Cargando } from '../../src/ui/Cargando';
 import { ContextoMarca, type Animo, type Identidad, type Marca } from '../../src/ui/identidad';
 import { Figura, Marco, Volver } from '../../src/ui/Marco';
+import { FINALES } from './finales';
 
 const IDENTIDADES: Record<string, Identidad> = {
   zas: IDENTIDAD_ZAS,
@@ -71,7 +72,7 @@ const VISTAS: Record<string, () => React.ReactNode> = {
       <button type="button">Ir al lobby</button>
     </Aviso>
   ),
-  final: () => (juego === 'zas' ? <FinalZas mesa={zas} alertas={null} /> : <FinalBingo mesa={bingo} alertas={null} />),
+  final: () => FINALES[juego]?.() ?? (juego === 'zas' ? <FinalZas mesa={zas} alertas={null} /> : <FinalBingo mesa={bingo} alertas={null} />),
   animos: () => (
     <Marco volver={<Volver />}>
       <h1>{marca.nombre}</h1>

@@ -77,6 +77,19 @@ export const PARADAS = [
   ['ocho-locos-21-tablero', 'ocho-locos/?entran=3#salas', abrirTablero],
   ['bichos-22-llena', 'bichos/?ajena=1&gente=6', entrar],
   ...['zas', 'bingo'].map((juego) => [`${juego}-23-final`, `tests/pantallas/identidades.html?juego=${juego}&ver=final`]),
+  ...['ludo', 'ocholocos'].flatMap((juego) => {
+    const final = `tests/pantallas/identidades.html?juego=${juego}&ver=final`;
+    return [
+      [`${juego}-23-final`, final],
+      // Con las reglas de la próxima a la vista, donde se cambian desde aquí.
+      [`${juego}-24-final-parejas`, `${final}&parejas`, async (p) => {
+        const reglas = p.getByText('Cambiar reglas', { exact: true });
+        await p.locator('h1').waitFor();
+        if (await reglas.count()) await reglas.click();
+      }],
+      [`${juego}-25-final-invitado`, `${final}&invitado`],
+    ];
+  }),
 ];
 
 const COLORES = ['#0f766e', '#9d174d', '#6d28d9', '#b45309', '#1d4ed8', '#4d7c0f'];
