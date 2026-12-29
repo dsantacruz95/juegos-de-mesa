@@ -1,6 +1,6 @@
 // Lo que Ludo suma al formulario de crear sala. Las reglas se vuelven a ofrecer, a quien dirige, en la espera y al final.
 import { useState } from 'react';
-import { Opciones, type Opcion } from '../../../ui/Opciones';
+import { Opciones, Reloj, type Opcion } from '../../../ui/Opciones';
 import { SEGUNDOS_DE_TURNO, SEGUNDOS_POR_DEFECTO, type Largo, type Modo, type Opciones as DeLudo, type Segundos } from '../motor';
 import { Ficha } from './identidad';
 import { DURACION } from './textos';
@@ -13,7 +13,7 @@ const JUEGA: readonly Opcion<boolean>[] = [
   { valor: true, texto: 'Voy a jugar', detalle: 'Con tu casa y tu dado.', dibujo: <Ficha cual="rayo" animo="feliz" /> },
   {
     valor: false,
-    texto: 'Solo es el tablero',
+    texto: 'Esta pantalla es el tablero',
     detalle: 'Para la tele o la compu que todos miran.',
     dibujo: (
       <svg viewBox="0 0 100 100" strokeLinecap="round" strokeLinejoin="round">
@@ -73,7 +73,11 @@ const LARGOS: readonly Opcion<Largo>[] = [
   { valor: 'clasico', texto: NOMBRE_DE_LARGO.clasico, detalle: `4 fichas, ${DURACION.clasico}.`, dibujo: fichas(4) },
 ];
 
-const TIEMPOS: readonly Opcion<Segundos>[] = SEGUNDOS_DE_TURNO.map((valor) => ({ valor, texto: valor === null ? 'Sin límite' : `${valor} s` }));
+const TIEMPOS: readonly Opcion<Segundos>[] = SEGUNDOS_DE_TURNO.map((valor) => ({
+  valor,
+  texto: valor === null ? 'Sin límite' : `${valor} segundos`,
+  dibujo: <Reloj segundos={valor} vuelta={30} />,
+}));
 
 export function Reglas({ opciones, alCambiar, de = '' }: { opciones: DeLudo; alCambiar: (opciones: DeLudo) => void; de?: string }) {
   return (
@@ -106,7 +110,7 @@ export function useCamposDeSala() {
     ],
     campos: (
       <>
-        <Opciones leyenda="Esta pantalla" nombre="juega" valor={juega} alCambiar={ponerJuega} opciones={JUEGA} />
+        <Opciones leyenda="¿Cómo usarás esta pantalla?" nombre="juega" valor={juega} alCambiar={ponerJuega} opciones={JUEGA} />
         <Reglas opciones={opciones} alCambiar={elegir} />
       </>
     ),

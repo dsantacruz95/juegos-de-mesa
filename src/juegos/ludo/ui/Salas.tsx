@@ -61,7 +61,7 @@ const juego: JuegoEnSalas<TiposLudo, Jugadas, Anfitrion, Cliente> = {
   crear: (props) => <CrearLudo {...props} />,
   antes: <Volver href="#modos" texto="Cambiar modo" />,
   ayuda: (
-    <details>
+    <details className="panel">
       <summary>Cómo se juega</summary>
       <ul>
         {REGLAS.map((regla) => (

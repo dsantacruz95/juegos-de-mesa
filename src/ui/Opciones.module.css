@@ -34,7 +34,8 @@
   justify-items: center;
   gap: 7px;
   min-width: 0;
-  min-height: var(--toque);
+  /* Los 44 px van por dentro del borde, que es donde se toca. */
+  min-height: calc(var(--toque) + 4px);
   padding: 10px 8px 12px;
   border: 2px solid var(--borde);
   border-radius: 18px;

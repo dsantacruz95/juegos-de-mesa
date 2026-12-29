@@ -60,6 +60,26 @@ export function Opciones<V extends string | number | boolean | null>({ leyenda, 
   );
 }
 
+/** Un reloj con la porción de tiempo pintada, de una `vuelta` de segundos; sin límite, el infinito. */
+export function Reloj({ segundos, vuelta }: { segundos: number | null; vuelta: number }) {
+  if (segundos === null) {
+    return (
+      <svg viewBox="0 0 100 100" fill="none" stroke="var(--tono)" strokeWidth="13" strokeLinecap="round">
+        <path d="M50 50C36 28 12 28 12 50s24 22 38 0 38-22 38 0-24 22-38 0Z" />
+      </svg>
+    );
+  }
+  // Una vuelta exacta empezaría y acabaría en el mismo punto: no se pintaría.
+  const angulo = Math.min(segundos / vuelta, 0.999) * 2 * Math.PI;
+  const [x, y] = [50 + 34 * Math.sin(angulo), 50 - 34 * Math.cos(angulo)];
+  return (
+    <svg viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="44" fill="#0b0718" stroke="#f4f2ff" strokeWidth="7" />
+      <path d={`M50 50V16A34 34 0 ${segundos * 2 > vuelta ? 1 : 0} 1 ${x} ${y}Z`} fill="var(--tono)" />
+    </svg>
+  );
+}
+
 /** Una tarjeta que se prende y se apaga. */
 export function Interruptor({
   texto,

@@ -124,7 +124,7 @@ test('cuatro en parejas: se ve quién va con quién y se juegan varios turnos; l
   const tele = await persona({ pantalla: PC });
   const codigo = await crear(tele, {
     ajustes: async (p) => {
-      await p.getByRole('radio', { name: 'Solo es el tablero' }).check();
+      await p.getByRole('radio', { name: 'Esta pantalla es el tablero' }).check();
       await p.getByRole('radio', { name: 'En parejas' }).check();
       await sinLimite(p);
     },

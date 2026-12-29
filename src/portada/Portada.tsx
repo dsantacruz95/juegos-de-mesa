@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { PUBLICADOS } from '../catalogo';
 import estilos from './Portada.module.css';
 
@@ -31,16 +32,16 @@ export function Portada() {
         <p className="suave">Para jugar con tu gente, juntos o a distancia. Sin instalar nada: las salas piden entrar con Google.</p>
       </header>
       <ul className={estilos.catalogo}>
-        {PUBLICADOS.map((juego) => (
-          <li key={juego.id} className={`${estilos.tarjeta} ${estilos[juego.id]}`}>
+        {PUBLICADOS.map((juego, i) => (
+          <li key={juego.id} className={estilos.tarjeta} style={{ '--tono': juego.tono, '--i': i } as CSSProperties}>
             <div className={estilos.emblema} style={{ viewTransitionName: `emblema-${juego.id}` }} aria-hidden="true">
               <svg className={estilos.trazo} viewBox="0 0 64 64">
                 <path d={juego.emblema} />
               </svg>
             </div>
             <h2>{juego.nombre}</h2>
-            <p>{juego.resumen}</p>
-            <p className="suave">{juego.jugadores}</p>
+            <p className={estilos.jugadores}>{juego.jugadores}</p>
+            <p className={estilos.resumen}>{juego.resumen}</p>
             <a className={estilos.jugar} href={juego.ruta}>
               Jugar a {juego.nombre}
             </a>

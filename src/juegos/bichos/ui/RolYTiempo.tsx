@@ -1,6 +1,6 @@
 // Lo que BICHOS pregunta al crear la sala, además de lo común.
 import type { ReactNode } from 'react';
-import { Interruptor, Opciones, type Opcion } from '../../../ui/Opciones';
+import { Interruptor, Opciones, Reloj, type Opcion } from '../../../ui/Opciones';
 import { SEGUNDOS_DE_TURNO, type OpcionesDeMazo, type Segundos } from '../motor';
 import { nombreDeTiempo } from './textos';
 
@@ -77,25 +77,6 @@ const VERSIONES: readonly Opcion<boolean>[] = [
   },
 ];
 
-/** Un reloj con la porción de tiempo pintada; sin límite, el infinito. */
-function Reloj({ segundos }: { segundos: Segundos }) {
-  if (segundos === null) {
-    return (
-      <svg viewBox="0 0 100 100" fill="none" stroke="var(--tono, #b6ff3b)" strokeWidth="13" strokeLinecap="round">
-        <path d="M50 50C36 28 12 28 12 50s24 22 38 0 38-22 38 0-24 22-38 0Z" />
-      </svg>
-    );
-  }
-  const angulo = (Math.min(segundos, 89.9) / 90) * 2 * Math.PI;
-  const [x, y] = [50 + 34 * Math.sin(angulo), 50 - 34 * Math.cos(angulo)];
-  return (
-    <svg viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="44" fill="#0b0718" stroke="#f4f2ff" strokeWidth="7" />
-      <path d={`M50 50V16A34 34 0 ${segundos > 45 ? 1 : 0} 1 ${x} ${y}Z`} fill="var(--tono, #b6ff3b)" />
-    </svg>
-  );
-}
-
 interface Props {
   /** Null mientras no se elija. */
   rol: Rol | null;
@@ -127,7 +108,7 @@ export function RolYTiempo({ rol, alCambiarRol, segundos, alCambiarSegundos, maz
         corta
         valor={segundos}
         alCambiar={alCambiarSegundos}
-        opciones={SEGUNDOS_DE_TURNO.map((valor) => ({ valor, texto: nombreDeTiempo(valor), dibujo: <Reloj segundos={valor} /> }))}
+        opciones={SEGUNDOS_DE_TURNO.map((valor) => ({ valor, texto: nombreDeTiempo(valor), dibujo: <Reloj segundos={valor} vuelta={90} /> }))}
       />
       <Interruptor
         texto="Incluir a Viti"

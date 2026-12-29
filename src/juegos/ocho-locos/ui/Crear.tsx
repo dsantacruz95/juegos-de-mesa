@@ -2,12 +2,12 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Crear } from '../../../ui/Crear';
 import { useCuenta } from '../../../ui/cuenta';
-import { Interruptor, Opciones, type Opcion } from '../../../ui/Opciones';
+import { Interruptor, Opciones, Reloj, type Opcion } from '../../../ui/Opciones';
 import type { PropsDeCrearSala } from '../../../ui/Salas';
 import { transporte } from '../../../ui/servicios';
 import { Carta, Reverso } from '../arte/Carta';
 import { Ocho } from '../arte/Ocho';
-import { OPCIONES_POR_DEFECTO, SEGUNDOS_DE_TURNO, type CartaId, type Segundos } from '../motor';
+import { OPCIONES_POR_DEFECTO, SEGUNDOS_DE_TURNO, type CartaId } from '../motor';
 import { crearAnfitrion, type Anfitrion } from '../red/anfitrion';
 import estilos from './Crear.module.css';
 import { nombreDeTiempo, reglasDe } from './Parejas';
@@ -82,25 +82,6 @@ const ROBOS: readonly Opcion<boolean>[] = [
   { valor: true, texto: 'Hasta que salga', detalle: 'Robas hasta poder jugar.', dibujo: <Abanico cartas={[null, null, null, null]} /> },
 ];
 
-/** Un reloj con la porción de tiempo pintada; sin límite, el infinito. */
-function Reloj({ segundos }: { segundos: Segundos }) {
-  if (segundos === null) {
-    return (
-      <svg viewBox="0 0 100 100" fill="none" stroke="var(--tono, #ff4d6a)" strokeWidth="13" strokeLinecap="round">
-        <path d="M50 50C36 28 12 28 12 50s24 22 38 0 38-22 38 0-24 22-38 0Z" />
-      </svg>
-    );
-  }
-  const angulo = (Math.min(segundos, 59.9) / 60) * 2 * Math.PI;
-  const [x, y] = [50 + 34 * Math.sin(angulo), 50 - 34 * Math.cos(angulo)];
-  return (
-    <svg viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="44" fill="#0b0718" stroke="#f4f2ff" strokeWidth="7" />
-      <path d={`M50 50V16A34 34 0 ${segundos > 30 ? 1 : 0} 1 ${x} ${y}Z`} fill="var(--tono, #ff4d6a)" />
-    </svg>
-  );
-}
-
 export function CrearOcho(props: PropsDeCrearSala<Anfitrion>) {
   const foto = useCuenta()?.foto ?? undefined;
   const [rol, ponerRol] = useState<Rol>('juego');
@@ -133,7 +114,7 @@ export function CrearOcho(props: PropsDeCrearSala<Anfitrion>) {
         corta
         valor={opciones.segundos}
         alCambiar={(segundos) => elegir({ segundos })}
-        opciones={SEGUNDOS_DE_TURNO.map((valor) => ({ valor, texto: nombreDeTiempo(valor), dibujo: <Reloj segundos={valor} /> }))}
+        opciones={SEGUNDOS_DE_TURNO.map((valor) => ({ valor, texto: nombreDeTiempo(valor), dibujo: <Reloj segundos={valor} vuelta={60} /> }))}
       />
     </Crear>
   );
