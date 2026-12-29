@@ -361,7 +361,8 @@ function Globo(p: { burbuja: Burbuja; apodo: string; lista: ListaDeEmotes; alTer
   const { de, n } = burbuja;
   // La pantalla puede haberse reacomodado desde el último dibujo.
   useLayoutEffect(() => colocar(globo.current!, de, lista));
-  useEffect(() => {
+  // Antes de pintar y no después: al irse la burbuja, un desplazamiento no debe encontrar esto todavía escuchando.
+  useLayoutEffect(() => {
     const alCambiar = () => colocar(globo.current!, de, lista);
     addEventListener('resize', alCambiar);
     addEventListener('scroll', alCambiar, true);

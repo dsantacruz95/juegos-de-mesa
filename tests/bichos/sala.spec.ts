@@ -247,10 +247,28 @@ test('un código del otro juego lleva a su página, una sola vez', async ({ pers
   await expect(mia).toHaveURL(/\/zas\/#sala=/);
   await expect(mia.getByRole('heading', { name: 'Jugadores (2/8)' })).toBeVisible();
 
+  // El camino más largo: de la primera página a la última, pasando por todas y sin repetir el apodo.
+  const deLudo = await persona('grande');
+  await deLudo.goto('ludo/#salas');
+  await boton(deLudo, 'Crear sala').click();
+  await boton(deLudo, 'Crear sala').click();
+  await expect(deLudo.getByRole('region', { name: 'Invitar' })).toBeVisible();
+  const ludo = (await deLudo.locator('strong').first().innerText()).trim();
+  const noe = await persona();
+  await noe.goto('zas/#salas');
+  await boton(noe, 'Entrar con código').click();
+  await noe.getByLabel('Código de la sala').fill(ludo);
+  await noe.getByLabel('Tu apodo').fill('Noe');
+  const antes = Date.now();
+  await boton(noe, 'Entrar').click();
+  await expect(noe).toHaveURL(/\/ludo\/#sala=/);
+  await expect(noe.getByRole('heading', { name: 'Jugadores (2/4)' })).toBeVisible();
+  test.info().annotations.push({ type: 'cuatro saltos', description: `${Date.now() - antes} ms` });
+
   // Quien ya pasó por las demás páginas no rebota: se le avisa.
   for (const [ruta, codigo] of [
-    [`bichos/#sala=${zas}&de=zas,bingo`, zas],
-    [`zas/#sala=${bichos}&de=bichos,bingo`, bichos],
+    [`bichos/#sala=${zas}&de=zas,bingo,ocholocos,ludo`, zas],
+    [`zas/#sala=${bichos}&de=bichos,bingo,ocholocos,ludo`, bichos],
   ] as const) {
     const p = await persona();
     await p.goto(ruta);

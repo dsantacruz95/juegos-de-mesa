@@ -174,6 +174,19 @@ test('emotes con teclado: foco, Escape sin soltar la carta y recarga sin errores
   await expect(boton(page)).toHaveAccessibleName('Emotes', { timeout: 4_000 });
 });
 
+test('desplazar la página justo cuando se va una burbuja no rompe nada', async ({ page }) => {
+  await page.goto('tests/bichos/banco.html?espera');
+  await page.evaluate(() => {
+    new MutationObserver((cambios) => {
+      const seFue = cambios.some((c) => [...c.removedNodes].some((n) => n instanceof HTMLElement && n.matches('[data-burbuja]')));
+      if (seFue) window.dispatchEvent(new Event('scroll'));
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await recibir(page, 'j1', 2);
+  await expect(burbuja(page, 'j1')).toBeVisible();
+  await expect(burbuja(page, 'j1')).toHaveCount(0, { timeout: 10_000 });
+});
+
 for (const tamano of [TAMANOS[0]!, TAMANOS[2]!]) {
   for (const [nombre, parametros, emisor] of [
     ['espera', 'espera', 'j1'],
