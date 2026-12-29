@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { QrPlegado } from '../../bichos/ui/Qr';
 import { Espera } from '../../../ui/Espera';
 import { Sentarme } from '../../../ui/Sentarme';
 import { Ayuda } from './Ayuda';
@@ -70,32 +69,38 @@ export function CambiarObjetivo({ mesa }: { mesa: PropsDeSala['mesa'] }) {
 
 export function EsperaBingo({ mesa, alertas, qr }: Omit<PropsDeSala, 'avisos'> & { alertas: ReactNode }) {
   const { objetivo, jugadores, anfitrionId } = mesa.estado;
+  const loMio = (
+    <div className={estilos.antes}>
+      <section className={estilos.meta} aria-labelledby="meta">
+        <h2 id="meta">
+          Hay que completar: <strong>{FIGURA[objetivo.figura]}</strong>
+        </h2>
+        <Objetivo className={estilos.grande} casillas={objetivo.casillas} nombre={FIGURA[objetivo.figura]} repite />
+        <div className={estilos.botones}>
+          <CambiarObjetivo mesa={mesa} />
+          <Silencio />
+        </div>
+      </section>
+      <MiCartilla mesa={mesa} />
+    </div>
+  );
   return (
     <Espera
       mesa={mesa}
       juego={BINGO}
       ayuda={<Ayuda />}
-      // Por este hueco para que la figura y la cartilla vayan antes que la invitación.
+      qr={mesa.esAnfitrion && qr}
+      // Quien creó la sala tiene que invitar: ve primero el código. A los demás les importa su cartilla.
       alertas={
         <>
           {alertas}
-          <section className={`panel ${estilos.meta}`} aria-labelledby="meta">
-            <h2 id="meta">
-              Hay que completar: <strong>{FIGURA[objetivo.figura]}</strong>
-            </h2>
-            <Objetivo className={estilos.grande} casillas={objetivo.casillas} nombre={FIGURA[objetivo.figura]} repite />
-            <div className={estilos.botones}>
-              <CambiarObjetivo mesa={mesa} />
-              <Silencio />
-            </div>
-          </section>
-          <MiCartilla mesa={mesa} />
+          {!mesa.esAnfitrion && loMio}
         </>
       }
     >
+      {mesa.esAnfitrion && loMio}
       {jugadores.some((j) => j.id === anfitrionId) && <p className="panel">El cantador también juega.</p>}
       <SentarmeBingo mesa={mesa} />
-      {qr && mesa.esAnfitrion && <QrPlegado>{qr}</QrPlegado>}
     </Espera>
   );
 }

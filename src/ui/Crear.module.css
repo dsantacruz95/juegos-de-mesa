@@ -1,0 +1,340 @@
+.pagina {
+  max-width: 64rem;
+}
+
+.pagina h1 {
+  margin-bottom: 14px;
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+}
+
+.formulario {
+  display: grid;
+  gap: 18px;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.campos p {
+  margin: 0;
+}
+
+.campos > div > label,
+.campos > label,
+.quienes > label {
+  font-weight: 800;
+}
+
+/* --- El título, como un cartel --- */
+
+.nombre {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.nombre label {
+  flex: 1;
+  min-width: 0;
+}
+
+.nombre input {
+  min-height: 58px;
+  margin-top: 6px;
+  border: 2px solid var(--tono);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tono) 12%, #0d0b20);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--tono) 18%, transparent);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.dado {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+}
+
+.dado svg {
+  width: 40px;
+  animation: rodar 420ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes rodar {
+  from {
+    transform: rotate(-220deg) scale(0.6);
+  }
+}
+
+.apodo {
+  position: relative;
+}
+
+.apodo > input {
+  margin-top: 6px;
+  padding-left: 56px;
+  min-height: 52px;
+}
+
+.apodo > :global(.foto) {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--tono);
+}
+
+/* --- Quién puede entrar --- */
+
+.quienes {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.quienes legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 800;
+}
+
+.quienes select,
+.clave input {
+  margin-top: 6px;
+  min-height: 48px;
+}
+
+.clave {
+  position: relative;
+}
+
+.clave input {
+  padding-left: 48px;
+}
+
+.clave svg {
+  position: absolute;
+  left: 12px;
+  bottom: 11px;
+  width: 26px;
+  color: var(--texto-suave);
+  overflow: visible;
+}
+
+.clave[data-puesta] svg {
+  color: var(--tono);
+}
+
+.arco {
+  transform-origin: 71px 48px;
+  transform: translateY(-12px) rotate(24deg);
+  transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+[data-puesta] .arco {
+  transform: none;
+}
+
+/* --- El boleto: así va quedando la sala --- */
+
+.boleto {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0 -16px -16px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 2px solid var(--tono);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tono) 18%, #0d0b20), #0d0b20 70%);
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 55%);
+}
+
+.boleto > :global(.alerta) {
+  margin: 0;
+}
+
+.vista {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+
+.emblema {
+  grid-row: 1 / span 2;
+  width: 44px;
+  border: 2px solid var(--tono);
+  border-radius: 50%;
+  background: #07060f;
+  fill: var(--tono);
+}
+
+.vista strong {
+  overflow: hidden;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asientos {
+  display: none;
+}
+
+.datos,
+.creando {
+  min-width: 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.datos > span + span::before {
+  content: ' · ';
+}
+
+.creando {
+  color: var(--tono);
+  font-weight: 700;
+}
+
+.creando > :first-child {
+  display: none;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.acciones > button {
+  min-height: 52px;
+}
+
+.acciones > :first-child {
+  flex: 1;
+  font-size: 1.15rem;
+}
+
+@media (max-height: 480px) {
+  .boleto {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .boleto > :global(.alerta) {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  .acciones > :first-child {
+    min-width: 10rem;
+  }
+}
+
+/* --- PC: el boleto entero, al lado --- */
+
+@media (min-width: 900px) and (min-height: 481px) {
+  .formulario {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    align-items: start;
+    gap: 32px;
+  }
+
+  .boleto {
+    top: 16px;
+    bottom: auto;
+    margin: 0;
+    padding: 24px 22px;
+    border: 2px solid var(--tono);
+    border-radius: 26px;
+    box-shadow: 0 0 34px color-mix(in srgb, var(--tono) 30%, transparent);
+  }
+
+  .vista {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .emblema {
+    grid-row: auto;
+    width: 104px;
+    border-width: 3px;
+    box-shadow: 0 0 24px color-mix(in srgb, var(--tono) 45%, transparent);
+  }
+
+  .vista strong {
+    max-width: 100%;
+    font-size: 1.45rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .asientos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .asientos i,
+  .asientos > :global(.foto) {
+    width: 30px;
+    height: 30px;
+    border: 2px dashed var(--borde);
+    border-radius: 50%;
+  }
+
+  .asientos > :global(.foto) {
+    border: 2px solid var(--tono);
+  }
+
+  .asientos b {
+    color: var(--texto-suave);
+    font-size: 0.85rem;
+  }
+
+  .datos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .datos > span {
+    padding: 4px 10px;
+    border: 1px solid var(--borde);
+    border-radius: 99px;
+    color: var(--texto);
+  }
+
+  .datos > span + span::before {
+    content: none;
+  }
+
+  .creando {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    font-size: 1rem;
+  }
+
+  .creando > :first-child {
+    display: flex;
+    margin-top: 16px;
+  }
+}

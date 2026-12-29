@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Espera } from '../../../ui/Espera';
 import { Ganador } from '../../../ui/Ganador';
 import type { Avisos } from '../../../ui/mesa';
@@ -6,7 +7,7 @@ import type { Mesa } from './mesa';
 import { Partida } from './Partida';
 import { apodoDe, ZAS } from './textos';
 
-export function Sala({ mesa, avisos }: { mesa: Mesa; avisos: Avisos }) {
+export function Sala({ mesa, avisos, qr }: { mesa: Mesa; avisos: Avisos; qr?: ReactNode }) {
   const alertas = avisos.map((aviso) =>
     typeof aviso === 'string' ? (
       <p key={aviso} className="alerta" role="alert">
@@ -23,7 +24,7 @@ export function Sala({ mesa, avisos }: { mesa: Mesa; avisos: Avisos }) {
       {partida ? (
         <Partida mesa={mesa} alertas={alertas} />
       ) : (
-        <Espera mesa={mesa} alertas={alertas} juego={ZAS} ayuda={<Ayuda />} />
+        <Espera mesa={mesa} alertas={alertas} juego={ZAS} ayuda={<Ayuda />} qr={qr} />
       )}
       <Ganador
         fin={gana?.id ?? null}

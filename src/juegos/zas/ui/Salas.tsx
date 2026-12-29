@@ -6,10 +6,13 @@ import { anunciar } from '../../../sala/publicacion';
 import { Crear } from '../../../ui/Crear';
 import { useCuenta } from '../../../ui/cuenta';
 import type { Avisos } from '../../../ui/mesa';
+import { Volver } from '../../../ui/Marco';
+import { Qr } from '../../../ui/Qr';
 import { Salas, type JuegoEnSalas, type PropsDeCrearSala } from '../../../ui/Salas';
 import { transporte } from '../../../ui/servicios';
 import { CATEGORIAS } from '../categorias';
 import { Ayuda } from './Ayuda';
+import { IDENTIDAD_ZAS } from './identidad';
 import type { Mesa } from './mesa';
 import { Sala } from './Sala';
 import { NEGADOS, ZAS } from './textos';
@@ -30,11 +33,12 @@ type Jugadas = Pick<Mesa, 'jugar' | 'impugnar' | 'votar' | 'detener'>;
 
 // En ¡Zas! todos juegan: `yo` nunca es null.
 const pintar = (mesa: Omit<Mesa, 'yo'> & { yo: string | null }, avisos: Avisos) => (
-  <Sala mesa={{ ...mesa, yo: mesa.yo! }} avisos={avisos} />
+  <Sala mesa={{ ...mesa, yo: mesa.yo! }} avisos={avisos} qr={<Qr codigo={mesa.estado.codigo} juego="zas" />} />
 );
 
 const juego: JuegoEnSalas<TiposZas, Jugadas, Anfitrion, Cliente> = {
   id: 'zas',
+  identidad: IDENTIDAD_ZAS,
   cupo: ZAS.cupo,
   negados: NEGADOS,
   cliente: (opciones) => new Cliente(opciones),
@@ -53,11 +57,7 @@ const juego: JuegoEnSalas<TiposZas, Jugadas, Anfitrion, Cliente> = {
   }),
   pintar,
   crear: (props) => <CrearZas {...props} />,
-  antes: (
-    <p>
-      <a href="#modos">← Cambiar modo</a>
-    </p>
-  ),
+  antes: <Volver href="#modos" texto="Cambiar modo" />,
   ayuda: <Ayuda />,
   salida: <a href="#mesa">Jugar en un solo celular, sin cuenta</a>,
 };

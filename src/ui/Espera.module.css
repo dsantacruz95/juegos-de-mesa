@@ -1,60 +1,509 @@
 .espera {
-  max-width: 36rem;
+  max-width: 68rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
 }
 
-.espera > section,
-.espera > button {
-  margin-bottom: 16px;
+.espera > * {
+  margin: 0;
 }
 
-.espera > button {
-  width: 100%;
+/* --- Quién recibe --- */
+
+.portal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
+
+.portal > div:last-child {
+  min-width: 0;
+}
+
+.figura {
+  --lado: clamp(88px, 24vw, 132px);
+}
+
+.portal h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.5rem, 6.6vw, 2.6rem);
+}
+
+.globo {
+  position: relative;
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: #f4f2ff;
+  color: #12102a;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.globo::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 3px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+/* --- El boleto para invitar --- */
 
 .invitar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  border: 2px solid var(--neon-ambar);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 0, rgb(255 201 59 / 16%), transparent 65%),
+    #12102a;
+  box-shadow: 0 0 26px rgb(255 201 59 / 18%);
   text-align: center;
-  border-color: var(--neon-cian);
-  box-shadow: 0 0 14px rgb(34 230 255 / 25%);
 }
 
-.invitar div {
-  justify-content: center;
+.invitar p {
+  margin: 0;
 }
 
 .codigo {
   display: block;
-  font-size: 2.6rem;
-  letter-spacing: 0.18em;
-  color: var(--neon-ambar);
-  text-shadow: 0 0 14px rgb(255 201 59 / 55%);
+  margin-top: 4px;
+  font-size: clamp(1.75rem, 8.6vw, 2.9rem);
   user-select: all;
+}
+
+.compartir {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* De a dos; el que queda solo, y el QR abierto, ocupan la fila. */
+.compartir > * {
+  flex: 1 1 calc(50% - 4px);
+  min-width: 0;
+}
+
+.compartir > :has([role='img']) {
+  flex-basis: 100%;
+}
+
+.compartir button {
+  padding-inline: 8px;
+}
+
+.compartir > .enviar {
+  flex-basis: 100%;
+  min-height: 52px;
+  font-size: 1.1rem;
+}
+
+.boleto > :global(.suave) {
+  margin-top: 10px;
+}
+
+.qr {
+  display: grid;
+  align-content: center;
+}
+
+.qr > * {
+  width: min(100%, 15rem);
+  margin: 0 auto;
+}
+
+/* --- La mesa y sus asientos --- */
+
+.mesa {
+  padding: 16px;
+  border: 2px solid color-mix(in srgb, var(--tono) 50%, transparent);
+  border-radius: 26px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tono) 13%, #12102a), rgb(18 16 42 / 92%) 60%);
+}
+
+.mesa h2 {
+  font-weight: 800;
 }
 
 .jugadores {
   list-style: none;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 5.8rem), 1fr));
+  gap: 14px 8px;
 }
 
 .jugadores li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 52px;
-  border-bottom: 1px solid var(--borde);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.jugadores :global(.foto) {
+  width: 68px;
+  height: 68px;
+  margin-bottom: 4px;
+  border: 4px solid var(--aro);
+  background: color-mix(in srgb, var(--aro) 30%, #0d0b20);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--aro) 45%, transparent);
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+
+.jugadores [data-ausente] :global(.foto) {
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.55;
 }
 
 .apodo {
-  font-weight: 700;
+  max-width: 100%;
+  font-weight: 800;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-.jugadores li > button,
-.jugadores li > span:last-child:not(.apodo, :global(.suave)) {
-  margin-left: auto;
+.jugadores :global(.suave) {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.jugadores li > button {
+  min-width: var(--toque);
+  margin-top: 4px;
+  padding: 4px 12px;
+  border-color: transparent;
+  background: none;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+/* La pregunta necesita sitio: toma la fila entera. */
+.jugadores li:has([role='group']) {
+  grid-column: 1 / -1;
+}
+
+.jugadores [role='group'] {
+  justify-content: center;
+}
+
+.libre {
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.libre > span {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 4px;
+  border: 3px dashed color-mix(in srgb, var(--tono) 65%, transparent);
+  border-radius: 50%;
+  color: var(--tono);
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+/* --- Lo propio de cada juego --- */
+
+.propio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.propio > * {
+  margin: 0;
+}
+
+/* --- Consejos --- */
+
+.consejo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  padding: 10px 10px 10px 14px;
+  border: 1px dashed var(--borde);
+  border-radius: 20px;
+  background: rgb(18 16 42 / 82%);
+}
+
+.consejo svg {
+  width: 38px;
+}
+
+.consejo p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.consejo button {
+  width: var(--toque);
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+/* --- Empezar --- */
+
+.pie {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0 -16px;
+  padding: 12px 16px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #0a0816 22%);
+  text-align: center;
+}
+
+.pie p {
+  margin: 0;
+}
+
+.pie button {
+  width: 100%;
+  max-width: 34rem;
+  min-height: 56px;
+  font-size: 1.25rem;
+}
+
+.esperando {
+  padding: 12px 18px;
+  font-size: 0.95rem;
+  border: 2px solid color-mix(in srgb, var(--tono) 60%, transparent);
+  border-radius: 99px;
+  background: #12102a;
+  font-weight: 800;
 }
 
 .salir {
-  margin-top: 16px;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.salir p {
+  margin: 0;
+}
+
+/* --- Movimiento --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .globo {
+    animation: hablar 380ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    transform-origin: 0 50%;
+  }
+
+  .jugadores li:not(.libre) {
+    animation: sentarse 620ms calc(min(var(--i), 8) * 70ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  /* La onda que suelta quien acaba de llegar. */
+  .jugadores li:not(.libre)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 68px;
+    height: 68px;
+    margin-left: -34px;
+    border: 3px solid var(--aro);
+    border-radius: 50%;
+    opacity: 0;
+    animation: onda 900ms calc(min(var(--i), 8) * 70ms + 260ms) ease-out;
+  }
+
+  .libre > span {
+    animation: invitar 2.8s calc(var(--i) * 0.35s) ease-in-out infinite;
+  }
+
+  .consejo p {
+    animation: leer 420ms ease-out;
+  }
+
+  .pie[data-listos] button:not(:disabled) {
+    animation: listos 1.5s ease-in-out infinite;
+  }
+
+  .esperando {
+    animation: esperar 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes hablar {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes sentarse {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.5) rotate(-14deg);
+  }
+}
+
+@keyframes onda {
+  from {
+    opacity: 0.9;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes invitar {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes leer {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes listos {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes esperar {
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+/* --- Apaisado y bajo: el botón deja ver la página --- */
+
+@media (max-height: 480px) {
+  .espera {
+    gap: 12px;
+  }
+
+  .figura {
+    --lado: 76px;
+  }
+
+  .portal h1 {
+    margin-bottom: 6px;
+    font-size: 1.5rem;
+  }
+
+  .codigo {
+    font-size: 1.9rem;
+  }
+
+  .pie {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    column-gap: 14px;
+    padding-block: 8px 6px;
+  }
+
+  .pie button {
+    width: auto;
+    min-width: 15rem;
+    min-height: 46px;
+    font-size: 1.05rem;
+  }
+
+  .esperando {
+    grid-column: 1 / -1;
+    padding: 8px 18px;
+  }
+}
+
+/* --- PC: la invitación a un lado, la mesa al otro, y empezar arriba, a la vista --- */
+
+@media (min-width: 900px) and (min-height: 481px) {
+  .espera {
+    grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+    column-gap: 24px;
+  }
+
+  .espera > * {
+    grid-column: 1 / -1;
+  }
+
+  .portal {
+    padding-right: 24rem;
+  }
+
+  .espera > .portal,
+  .espera > .pie {
+    grid-row: 1;
+  }
+
+  .espera > .pie {
+    position: static;
+    align-self: center;
+    justify-self: end;
+    width: 22.5rem;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .codigo {
+    font-size: 2.6rem;
+  }
+
+  .espera > .invitar {
+    grid-column: 1;
+  }
+
+  .espera > .mesa {
+    grid-column: 2;
+  }
+
+  .espera > .propio {
+    grid-column: 2;
+  }
+
+  .espera:has(> .propio) > .invitar {
+    grid-row: span 3;
+    align-self: start;
+  }
+
+  .espera:has(> .propio) > .consejo {
+    grid-column: 2;
+  }
+
+  .jugadores {
+    grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
+  }
 }

@@ -161,6 +161,19 @@ button.peligro:not(:disabled) {
   }
 }
 
+/* Entre la portada y un juego, el emblema viaja y lo demás se funde. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 260ms;
+}
+
 /* La foto de Google de una persona, o su inicial. */
 .foto {
   flex: none;

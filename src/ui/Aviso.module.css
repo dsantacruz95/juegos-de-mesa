@@ -1,0 +1,67 @@
+.pagina {
+  display: grid;
+  max-width: 32rem;
+}
+
+.escena {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding-bottom: 8vh;
+  text-align: center;
+}
+
+.escena h1 {
+  margin: 6px 0 0;
+  font-size: clamp(1.6rem, 7vw, 2.3rem);
+}
+
+.figura {
+  --lado: clamp(120px, 30dvh, 190px);
+}
+
+.texto {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.acciones > button {
+  flex: 1 1 11rem;
+  max-width: 18rem;
+  min-height: 50px;
+}
+
+/* Apaisado y bajo: el dibujo al lado. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .pagina {
+    max-width: 44rem;
+  }
+
+  .escena {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 36px;
+    padding-bottom: 0;
+    text-align: left;
+    justify-items: start;
+  }
+
+  .figura {
+    grid-row: 1 / span 3;
+  }
+
+  .acciones {
+    justify-content: flex-start;
+  }
+}

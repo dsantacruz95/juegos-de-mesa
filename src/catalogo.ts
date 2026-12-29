@@ -10,6 +10,8 @@ export interface Juego {
   /** Relativa a la portada. */
   ruta: string;
   jugadores: string;
+  /** El color del juego, claro sobre el fondo: su tarjeta, sus salas en la lista y todas sus pantallas. */
+  tono: string;
   /** Trazo SVG sobre 64 × 64; los huecos van dibujados al revés. */
   emblema: string;
   /** En `false` mientras no se puede jugar: no sale en la portada ni en el lobby. */
@@ -30,6 +32,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     nombre: '¡Zas!',
     resumen: 'Escribe una palabra de la categoría, apaga su letra y pasa el turno antes de que se acabe el tiempo.',
     ruta: './zas/',
+    tono: '#ffc93b',
     jugadores: `2 a ${CUPO_ZAS} jugadores`,
     cupo: CUPO_ZAS,
     familia: 0,
@@ -40,6 +43,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     nombre: 'BICHOS',
     resumen: 'Junta cuatro órganos sanos de colores distintos antes que nadie, mientras les sueltas tus bichos.',
     ruta: './bichos/',
+    tono: '#b6ff3b',
     jugadores: `2 a ${CUPO_BICHOS} jugadores`,
     cupo: CUPO_BICHOS,
     familia: 2,
@@ -57,6 +61,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     nombre: 'BINGO',
     resumen: 'Uno canta las bolillas y los demás marcan su cartilla. Completa la figura y grita ¡BINGO!',
     ruta: './bingo/',
+    tono: '#ff3bd4',
     jugadores: `2 a ${CUPO_BINGO} jugadores`,
     cupo: CUPO_BINGO,
     familia: 1,
@@ -71,6 +76,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     nombre: 'Ocho locos',
     resumen: 'Descarta por color o número, suelta tus 8 locos y grita «¡Última!» antes de que te pillen.',
     ruta: './ocho-locos/',
+    tono: '#ff4d6a',
     jugadores: '2 a 8 jugadores',
     cupo: 8,
     familia: 3,
@@ -87,6 +93,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     nombre: 'Ludo',
     resumen: 'Tira el dado, saca tus fichas, come las ajenas y llega antes a la meta. Cada quien por su lado o en parejas.',
     ruta: './ludo/',
+    tono: '#22e6ff',
     jugadores: '2 a 4 jugadores',
     cupo: 4,
     familia: 4,
@@ -102,6 +109,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     nombre: 'El Impostor',
     resumen: 'Todos reciben la misma palabra, menos uno. Den pistas, sospechen y descubran al impostor.',
     ruta: './impostor/',
+    tono: '#b07bff',
     jugadores: '3 a 20 · un solo celular',
     // Antifaz; luego los ojos.
     emblema:

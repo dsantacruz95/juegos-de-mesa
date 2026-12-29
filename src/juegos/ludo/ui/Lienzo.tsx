@@ -87,7 +87,7 @@ function En2D({ zonas, estado, ahora }: { zonas: Zonas; estado: EstadoEscena; ah
       </div>
       {zonas.dado && (dado || estado.invita) && (
         <div className={estilos.hueco} style={cuadradoEn(zonas.dado)}>
-          <Dado2D n={estado.invita ? null : dado!.n} rueda={!estado.invita && dado!.p < 1} />
+          <Dado2D n={estado.invita ? 5 : dado!.n} rueda={!estado.invita && dado!.p < 1} />
         </div>
       )}
     </>

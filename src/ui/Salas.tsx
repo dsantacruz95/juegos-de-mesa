@@ -12,6 +12,7 @@ import { useCuenta } from './cuenta';
 import { dirigia, marcarDirige } from './dirige';
 import { Entrar } from './Entrar';
 import type { IdJuego } from './enlace';
+import { ConMarca, type Identidad } from './identidad';
 import { Lobby } from './Lobby';
 import type { Avisos, MesaDeSala, TiposDeSala } from './mesa';
 import { Pendiente } from './Pendiente';
@@ -20,6 +21,7 @@ import { SalaAjena } from './SalaAjena';
 import { SalaPropia } from './SalaPropia';
 import { apodoDelSalto, saltoA } from './salto';
 import { directorio, transporte } from './servicios';
+import { conTransicion } from './transicion';
 import { guardarUbicacion, leerUbicacion } from './ubicacionElegida';
 
 export interface PropsDeCrearSala<A> {
@@ -37,6 +39,8 @@ export interface JuegoEnSalas<
   C extends ClienteDeSala<T> = ClienteDeSala<T>,
 > {
   id: IdJuego;
+  /** Su personaje, su ambiente y sus frases; sin ella, las pantallas usan el emblema del catálogo. */
+  identidad?: Identidad;
   cupo: number;
   admiteMirar?: boolean;
   negados: Record<T['negado'], string>;
@@ -51,10 +55,11 @@ export interface JuegoEnSalas<
   jugadasAjenas: (cliente: C) => J;
   pintar: (mesa: MesaDeSala<T['vista'], T['negado']> & J, avisos: Avisos) => ReactNode;
   crear: (props: PropsDeCrearSala<A>) => ReactNode;
-  antes: ReactNode;
+  /** Arriba del lobby: cómo volver. Por defecto, a los otros juegos. */
+  antes?: ReactNode;
   ayuda: ReactNode;
-  /** Cómo irse de la puerta sin entrar. */
-  salida: ReactNode;
+  /** En la puerta: cómo jugar sin entrar con la cuenta, si se puede. */
+  salida?: ReactNode;
 }
 
 type Pantalla<A, C> =
@@ -79,9 +84,11 @@ export function Salas<T extends TiposDeSala, J, A extends AnfitrionDeSala<T>, C 
   props: Props<T, J, A, C>,
 ) {
   return (
-    <ConCuenta salida={props.juego.salida}>
-      <Dentro {...props} />
-    </ConCuenta>
+    <ConMarca juego={props.juego.id} identidad={props.juego.identidad}>
+      <ConCuenta salida={props.juego.salida}>
+        <Dentro {...props} />
+      </ConCuenta>
+    </ConMarca>
   );
 }
 
@@ -173,7 +180,9 @@ function Dentro<T extends TiposDeSala, J, A extends AnfitrionDeSala<T>, C extend
     if (nueva.tipo === 'lobby' || nueva.tipo === 'crear') ponerEnlace(null);
     if (nueva.tipo === 'entrar' || nueva.tipo === 'retomar') ponerEnlace(nueva.codigo);
     if (nueva.tipo === 'propia') ponerEnlace(nueva.anfitrion.codigo);
-    poner(nueva);
+    // Con una sala de por medio el cambio es inmediato: nada queda a medias.
+    if (['lobby', 'crear', 'entrar'].includes(nueva.tipo) && libre()) conTransicion(() => poner(nueva));
+    else poner(nueva);
   };
   const alLobby = () => irA({ tipo: 'lobby' });
   const alCrear = () => irA({ tipo: 'crear' });

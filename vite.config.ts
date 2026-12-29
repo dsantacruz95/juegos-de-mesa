@@ -1,13 +1,14 @@
 import { resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { arranque } from './src/arranque.ts';
 
 export default defineConfig({
   // Rutas relativas: el sitio funciona bajo cualquier subruta de GitHub Pages.
   base: './',
   // Dos servidores no comparten caché: cada quien pone la suya para trabajar a la vez.
   cacheDir: process.env.CACHE_VITE ?? 'node_modules/.vite',
-  plugins: [react()],
+  plugins: [react(), arranque()],
   build: {
     rolldownOptions: {
       input: {

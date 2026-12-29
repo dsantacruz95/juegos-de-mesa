@@ -4,6 +4,8 @@ import { familiaDe } from '../catalogo';
 import type { SalaGuardada } from '../sala/transporte/tipos';
 import { Confirmar } from './Confirmar';
 import { rutaDeSala, type IdJuego } from './enlace';
+import { OBJETOS } from './objetos';
+import estilos from './Pendiente.module.css';
 import { transporte } from './servicios';
 import { hora } from './textos';
 
@@ -55,14 +57,17 @@ export function Pendiente({ juego, codigo, alRetomar }: Props) {
   };
 
   return (
-    <section className="panel" aria-label="Tu sala">
+    <section className={estilos.tarjeta} aria-label="Tu sala">
+      <span className={estilos.dibujo} aria-hidden="true">
+        {OBJETOS[sala.hasta === null ? 'pantallas' : 'reloj']}
+      </span>
       <p>
         {sala.hasta === null
           ? `Tu sala ${sala.codigo} está abierta en otro equipo o pestaña.`
           : `Tu sala ${sala.codigo} sigue guardada hasta las ${hora(sala.hasta)}.`}
         {!suyo && ' Ábrela desde su juego.'}
       </p>
-      <div className="fila">
+      <div className={`fila ${estilos.acciones}`}>
         {suyo && (
           <button type="button" className="principal" onClick={retomar}>
             {sala.hasta === null ? 'Dirigir desde aquí' : 'Retomar'}

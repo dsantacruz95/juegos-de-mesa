@@ -2,15 +2,20 @@
 // Aquí viven la ronda y los ajustes; la preparación y la ronda solo piden cambios.
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { CATALOGO } from '../../../catalogo';
 import { useDespierto } from '../../../ui/ganchos';
+import { ContextoMarca, type Marca } from '../../../ui/identidad';
 import { guardarAjustes, guardarRonda, guardarUsadas, leerAjustes, leerRonda, leerUsadas } from '../guardado';
 import { conNombres, crearRonda, type Ajustes, type Ronda as DatosRonda } from '../motor/motor';
 import { BANCO } from '../palabras';
+import { IDENTIDAD_IMPOSTOR } from './identidad';
 import estilos from './Impostor.module.css';
 import { Preparacion } from './Preparacion';
 import { Ronda } from './Ronda';
 import * as sonido from './sonido';
 import { useAtras } from './useAtras';
+
+const MARCA: Marca = { ...IDENTIDAD_IMPOSTOR, ...CATALOGO.find((j) => j.id === 'impostor')! };
 
 export function Impostor() {
   const [ajustes, ponerAjustes] = useState(leerAjustes);
@@ -54,7 +59,9 @@ export function Impostor() {
           alSalir={salir}
         />
       ) : (
-        <Preparacion ajustes={ajustes} alCambiar={ponerAjustes} alRepartir={repartir} />
+        <ContextoMarca value={MARCA}>
+          <Preparacion ajustes={ajustes} alCambiar={ponerAjustes} alRepartir={repartir} />
+        </ContextoMarca>
       )}
     </div>
   );

@@ -38,7 +38,7 @@ test('crear, entrar, cambiar cartilla, marcar, BINGO rechazado y aceptado, y otr
   const enlace = `${baseURL}bingo/#sala=${codigo}`;
 
   // El QR, módulo a módulo contra el enlace exacto.
-  await boton(cantador, 'Mostrar QR').click();
+  // En una PC sale sin pedirlo.
   const qr = generate(enlace);
   const esperados: string[] = [];
   for (let y = 0; y < qr.size; y++) {

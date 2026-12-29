@@ -1,9 +1,12 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { juegoDe, publicado } from '../catalogo';
 import type { AnuncioSala } from '../sala/directorio/tipos';
 import { nombreDe, type Ubicacion } from '../sala/ubicacion';
 import { rutaDeSala, type IdJuego } from './enlace';
+import { Ola } from './Cargando';
+import { useMarca } from './identidad';
 import estilos from './Lobby.module.css';
+import { Figura, Marco, Volver } from './Marco';
 import { MenuCuenta } from './MenuCuenta';
 import { SelectorUbicacion } from './SelectorUbicacion';
 import { Titulo } from './Titulo';
@@ -33,6 +36,7 @@ interface Props {
 }
 
 export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbicacion, alCrear, alEntrar }: Props) {
+  const { lema } = useMarca();
   const lista = useRef<HTMLUListElement>(null);
   const tocando = useRef(false);
   const { salas, servicio } = useSalas(
@@ -69,19 +73,34 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
   };
 
   return (
-    <main className={estilos.pagina} data-juego={juego}>
-      <div className={estilos.arriba}>
-        {antes}
-        <MenuCuenta />
+    <Marco volver={antes ?? <Volver />} derecha={<MenuCuenta />} className={estilos.pagina}>
+      <div className={estilos.portal}>
+        <Figura animo={servicio === 'caido' ? 'triste' : 'normal'} salto={visibles.length} className={estilos.figura} />
+        <div>
+          <Titulo className={estilos.marca}>{juegoDe(juego).nombre}</Titulo>
+          <p className={estilos.lema}>{lema}</p>
+        </div>
       </div>
-      <Titulo className={estilos.marca}>{juegoDe(juego).nombre}</Titulo>
       {pendiente}
       <div className={estilos.acciones}>
         <button type="button" className="principal" onClick={alCrear}>
-          Crear sala
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="27" fill="currentColor" />
+            <path d="M50 38v24M38 50h24" stroke="var(--tono)" strokeWidth="8" strokeLinecap="round" />
+            <path d="M50 4v8M50 88v8M4 50h8M88 50h8M17 17l6 6M77 77l6 6M17 83l6-6M77 23l6-6" stroke="currentColor" strokeWidth="9" strokeLinecap="round" />
+          </svg>
+          <span>
+            Crear sala<small aria-hidden="true">Tú pones la mesa</small>
+          </span>
         </button>
         <button type="button" onClick={() => alEntrar(null)}>
-          Entrar con código
+          <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="7" strokeLinejoin="round" strokeLinecap="round">
+            <path d="M8 26h84v16a8 8 0 0 0 0 16v16H8V58a8 8 0 0 0 0-16Z" fill="color-mix(in srgb, currentColor 18%, transparent)" />
+            <path d="M30 50h.1M50 50h.1M70 50h.1" strokeWidth="12" />
+          </svg>
+          <span>
+            Entrar con código<small aria-hidden="true">Te lo dictan y ya</small>
+          </span>
         </button>
       </div>
 
@@ -104,14 +123,26 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
             servicio está caído: vuelve en un rato.
           </p>
         )}
-        {servicio === 'conectando' && <p role="status">Buscando salas…</p>}
+        {servicio === 'conectando' && (
+          <div className={estilos.buscando}>
+            <Ola />
+            <p role="status">Buscando salas…</p>
+          </div>
+        )}
         {servicio === 'activo' && (
           <p role="status" className="suave">
             {visibles.length === 1 ? '1 sala abierta' : `${visibles.length} salas abiertas`}
           </p>
         )}
         {servicio === 'activo' && visibles.length === 0 && (
-          <p className="panel">Todavía no hay salas. Crea la primera e invita a tu gente.</p>
+          <div className={estilos.vacio}>
+            <span className={estilos.sillas} aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <i key={i} />
+              ))}
+            </span>
+            <p>Todavía no hay salas. Crea la primera e invita a tu gente.</p>
+          </div>
         )}
         {sinPropias && <p>No hay salas en {nombreDe(ubicacion)}. Estas son las de otros lugares.</p>}
 
@@ -124,18 +155,24 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
           onPointerLeave={() => (tocando.current = false)}
         >
           {mostradas.map((sala) => {
-            const { nombre, cupo } = juegoDe(sala.juego ?? 'zas');
+            const { nombre, cupo, tono, emblema } = juegoDe(sala.juego ?? 'zas');
             const llena = sala.jugadores >= cupo;
             const estado = llena ? 'Llena' : sala.enPausa ? 'En pausa' : sala.fase === 'esperando' ? 'Esperando' : 'Jugando';
             const aspecto = llena ? estilos.llena : sala.enPausa ? estilos.pausa : estilos[sala.fase];
             return (
-              <li key={sala.codigo} data-juego={sala.juego} className={`${estilos.fila} ${aspecto}`}>
+              <li key={sala.codigo} className={`${estilos.fila} ${aspecto}`} style={{ '--tono': tono } as CSSProperties}>
                 <button type="button" className={estilos.sala} disabled={llena} onClick={() => entrar(sala)}>
+                  <svg className={estilos.emblema} viewBox="-14 -14 92 92" aria-hidden="true">
+                    <path d={emblema} />
+                  </svg>
                   <span className={estilos.nombre}>{sala.titulo}</span>
                   <span className={estilos.datos}>
                     <span className={estilos.juego}>{sala.expansion ? `${nombre} · Expansión` : nombre}</span>
                     <span>{nombreDe(sala.ubicacion)}</span>
-                    <span>
+                    <span className={estilos.gente}>
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M8 8a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Zm-7 7c.5-4 3-6 7-6s6.500 2 7 6Z" />
+                      </svg>
                       {sala.jugadores}
                       {`/${cupo}`}
                     </span>
@@ -165,6 +202,6 @@ export function Lobby({ juego, antes, ayuda, pendiente, ubicacion, alCambiarUbic
       </section>
       {ayuda}
       <p className="suave">Las salas funcionan con Firebase, de Google.</p>
-    </main>
+    </Marco>
   );
 }

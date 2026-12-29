@@ -1,6 +1,6 @@
 // Volver a dirigir una sala propia: tras recargar, desde la tarjeta o desde otro equipo.
 import { useEffect, useRef } from 'react';
-import { Aviso } from './Aviso';
+import { Cargando } from './Cargando';
 
 interface Props<A> {
   codigo: string;
@@ -28,10 +28,15 @@ export function Retomando<A extends { abandonar(): void }>({ codigo, tomar, alLi
     return () => void (montado.current = false);
   }, []);
   return (
-    <Aviso titulo={`Retomando la sala ${codigo}…`}>
-      <button type="button" onClick={alVolver}>
-        Volver al lobby
-      </button>
-    </Aviso>
+    <Cargando
+      momento="entrando"
+      titulo={`Retomando la sala ${codigo}…`}
+      siTarda="Está tardando más de lo normal. Revisa tu internet; tu sala sigue guardada."
+      acciones={
+        <button type="button" onClick={alVolver}>
+          Volver al lobby
+        </button>
+      }
+    />
   );
 }

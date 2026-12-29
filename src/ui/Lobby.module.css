@@ -1,45 +1,95 @@
 .pagina {
-  max-width: 52rem;
+  max-width: 60rem;
 }
 
-.arriba {
+/* --- El personaje y el nombre del juego --- */
+
+.portal {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 18px;
+  margin-bottom: 16px;
 }
 
-.arriba p {
+.figura {
+  --lado: clamp(104px, 28vw, 168px);
+}
+
+.portal > div:last-child {
+  min-width: 0;
+}
+
+.portal .marca {
   margin: 0;
+  color: var(--tono);
+  font-size: clamp(2.4rem, 11vw, 4.6rem);
+  font-style: italic;
+  letter-spacing: -0.01em;
+}
+
+.lema {
+  margin: 4px 0 0;
+  font-size: clamp(0.95rem, 3.8vw, 1.2rem);
+  text-wrap: balance;
 }
 
 .pagina > section[aria-label] {
   margin-bottom: 16px;
 }
 
-.marca {
-  font-size: clamp(2.6rem, 10vw, 4rem);
-  font-style: italic;
-  color: var(--neon-lima);
-  text-shadow: 0 0 16px rgb(182 255 59 / 60%);
-}
-
-/* BINGO lleva su magenta: su título y sus salas en la lista. */
-.pagina[data-juego='bingo'] .marca {
-  color: var(--neon-magenta);
-  text-shadow: 0 0 16px rgb(255 59 212 / 60%);
-}
+/* --- Crear o entrar --- */
 
 .acciones {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .acciones button {
-  flex: 1 1 0;
-  max-width: 16rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding: 10px 16px;
+  border-width: 2px;
+  border-radius: 22px;
+  text-align: left;
+}
+
+.acciones button:last-child {
+  border-color: color-mix(in srgb, var(--apoyo) 70%, transparent);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--apoyo) 20%, #12102a), #12102a 80%);
+}
+
+.acciones svg {
+  flex: none;
+  width: 46px;
+  overflow: visible;
+  transition: transform 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.acciones button:last-child svg {
+  color: var(--apoyo);
+}
+
+.acciones button:is(:hover, :focus-visible) svg {
+  transform: rotate(-10deg) scale(1.12);
+}
+
+.acciones span {
+  min-width: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.acciones small {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0.85;
 }
 
 /* En el celular las acciones siguen arriba al bajar por la lista. */
@@ -48,123 +98,339 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    margin-inline: -16px;
+    gap: 8px;
+    margin: 0 -16px 12px;
     padding: 8px 16px;
-    background: rgb(7 6 15 / 94%);
+    filter: drop-shadow(0 4px 12px #07060f);
+  }
+
+  .acciones button {
+    gap: 8px;
+    min-height: 62px;
+    padding: 8px 10px;
+  }
+
+  .acciones svg {
+    width: 32px;
+  }
+
+  .acciones span {
+    font-size: 1rem;
+  }
+
+  .acciones small {
+    font-size: 0.76rem;
+  }
+}
+
+/* --- La lista --- */
+
+.pagina h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.pagina h2::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--neon-lima);
+  box-shadow: 0 0 10px var(--neon-lima);
+  animation: latir 1.6s ease-in-out infinite;
+}
+
+@keyframes latir {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
   }
 }
 
 .filtros {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 16rem));
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 12px;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.filtros select {
+  margin-top: 4px;
 }
 
 .lista {
   list-style: none;
-  margin: 0 0 16px;
+  margin: 0 0 20px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 12px;
 }
 
 .fila {
   display: flex;
-  min-height: 64px;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  min-height: 84px;
   overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--tono) 65%, transparent);
+  border-radius: 20px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tono) 20%, #12102a), #12102a 65%);
+  transition: transform 160ms;
 }
 
-.esperando {
-  border-color: var(--neon-lima);
-  box-shadow: 0 0 10px rgb(182 255 59 / 25%);
+.fila:hover {
+  border-color: var(--tono);
 }
 
-.jugando {
-  border-color: var(--neon-magenta);
-  box-shadow: 0 0 10px rgb(255 59 212 / 25%);
+@media (hover: hover) {
+  .fila:has(.sala:hover:enabled) {
+    transform: translateY(-3px);
+  }
 }
 
-.fila[data-juego='bingo'] {
-  border-color: var(--neon-magenta);
-  box-shadow: 0 0 10px rgb(255 59 212 / 25%);
+@media (prefers-reduced-motion: no-preference) {
+  .fila {
+    animation: entrar 320ms ease-out both;
+  }
+
+  .fila:nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  .fila:nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  .fila:nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
 }
 
-.llena {
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.fila.llena {
   border-style: dashed;
 }
 
 .fila.pausa {
-  border-color: var(--neon-ambar);
-  box-shadow: none;
-}
-
-.pausa .estado {
-  color: var(--neon-ambar);
+  border-color: var(--borde);
 }
 
 .fila button {
   border: 0;
-  background: transparent;
   border-radius: 0;
+  background: transparent;
+}
+
+.fila button:hover:not(:disabled) {
+  box-shadow: none;
 }
 
 .sala {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 12px;
+  row-gap: 3px;
+  padding: 10px 4px 10px 12px;
   text-align: left;
 }
 
+.emblema {
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 52px;
+  border: 2px solid var(--tono);
+  border-radius: 50%;
+  background: #07060f;
+  fill: var(--tono);
+}
+
+.llena .emblema,
+.pausa .emblema {
+  opacity: 0.6;
+}
+
 .nombre {
-  font-weight: 700;
-  white-space: nowrap;
+  align-self: end;
   overflow: hidden;
+  font-size: 1.1rem;
+  font-weight: 800;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .datos {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  align-self: start;
   column-gap: 10px;
-  font-size: 0.85rem;
   color: var(--texto-suave);
+  font-size: 0.85rem;
 }
 
 .juego {
-  font-weight: 700;
-  color: var(--neon-cian);
+  font-weight: 800;
+  color: var(--tono);
 }
 
-.fila[data-juego='bingo'] .juego {
-  color: var(--neon-magenta);
-}
-
-.estado {
-  color: var(--texto);
-}
-
+.gente,
 .clave {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: var(--neon-ambar);
+  gap: 4px;
 }
 
+.gente svg,
 .clave svg {
   width: 13px;
   fill: currentcolor;
 }
 
+.estado {
+  padding: 0 8px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 10%);
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.esperando .estado {
+  background: var(--neon-lima);
+  color: var(--fondo);
+}
+
+.pausa .estado {
+  background: none;
+  color: var(--neon-ambar);
+}
+
+.clave {
+  color: var(--neon-ambar);
+}
+
 .fila .ocultar {
-  border-left: 1px solid var(--borde);
-  font-size: 0.8rem;
+  align-self: stretch;
   padding: 8px 12px;
+  border-left: 1px dashed var(--borde);
   color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+/* --- Sin salas todavía --- */
+
+.buscando,
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 26px 16px;
+  border: 2px dashed color-mix(in srgb, var(--tono) 45%, transparent);
+  border-radius: 24px;
+  background: rgb(18 16 42 / 70%);
+  text-align: center;
+}
+
+.buscando p,
+.vacio p {
+  margin: 0;
+  max-width: 24rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+/* Una mesa puesta a la que le falta la gente. */
+.sillas {
+  position: relative;
+  width: 104px;
+  height: 104px;
+}
+
+.sillas::before {
+  content: '';
+  position: absolute;
+  inset: 28px;
+  border: 3px solid var(--tono);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tono) 24%, #0d0b20);
+}
+
+.sillas i {
+  position: absolute;
+  top: 40px;
+  left: 40px;
+  width: 24px;
+  height: 24px;
+  border: 2px dashed var(--apoyo);
+  border-radius: 50%;
+  translate: 0 -41px;
+  animation: invitar 2.4s ease-in-out infinite;
+}
+
+.sillas i:nth-child(2) {
+  translate: 41px 0;
+  animation-delay: 0.6s;
+}
+
+.sillas i:nth-child(3) {
+  translate: 0 41px;
+  animation-delay: 1.2s;
+}
+
+.sillas i:nth-child(4) {
+  translate: -41px 0;
+  animation-delay: 1.8s;
+}
+
+@keyframes invitar {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+
+  25% {
+    transform: scale(1.3);
+  }
+}
+
+/* --- PC: crear y entrar al lado del personaje --- */
+
+@media (min-width: 900px) {
+  .pagina {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+    align-items: center;
+    column-gap: 32px;
+  }
+
+  .pagina > * {
+    grid-column: 1 / -1;
+  }
+
+  .pagina > .portal {
+    grid-area: 1 / 1;
+  }
+
+  .pagina > .acciones {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: 1fr;
+    margin-bottom: 16px;
+  }
 }

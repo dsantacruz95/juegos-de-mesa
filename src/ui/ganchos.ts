@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 /** Vuelve a pintar cada `ms`, para las cuentas regresivas. */
 export function useLatido(ms: number): void {
@@ -7,6 +7,30 @@ export function useLatido(ms: number): void {
     const id = setInterval(() => poner((n) => n + 1), ms);
     return () => clearInterval(id);
   }, [ms]);
+}
+
+export function useMedia(consulta: string): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      const lista = matchMedia(consulta);
+      lista.addEventListener('change', avisar);
+      return () => lista.removeEventListener('change', avisar);
+    },
+    () => matchMedia(consulta).matches,
+    // Las pruebas pintan sin navegador.
+    () => false,
+  );
+}
+
+/** Un número que avanza cada `ms` y se queda quieto con la pestaña oculta o `parado`. */
+export function useTurno(ms: number, parado = false, inicial = 0) {
+  const [turno, poner] = useState(inicial);
+  useEffect(() => {
+    if (parado) return;
+    const id = setInterval(() => document.hidden || poner((n) => n + 1), ms);
+    return () => clearInterval(id);
+  }, [ms, parado]);
+  return [turno, poner] as const;
 }
 
 /** Con poco alto visible (teclado abierto) la partida pasa a modo compacto. */

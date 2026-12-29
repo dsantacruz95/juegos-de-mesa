@@ -1,5 +1,6 @@
 // Animaciones y sonidos que disparan los sucesos nuevos. Al entrar o reconectar no se repite nada.
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useMedia } from '../../../ui/ganchos';
 import { TRATAMIENTOS } from '../arte/nombres';
 import type { CartaId, Suceso } from '../motor';
 import type { VistaBichos } from '../red/mensajes';
@@ -10,16 +11,7 @@ import { apodoDe } from './textos';
 /** La misma pantalla ancha de la mesa de PC: en ella todo se ve y se oye. */
 export const ANCHA = '(min-width: 900px) and (min-height: 560px)';
 
-export function useMedia(consulta: string): boolean {
-  return useSyncExternalStore(
-    (avisar) => {
-      const lista = matchMedia(consulta);
-      lista.addEventListener('change', avisar);
-      return () => lista.removeEventListener('change', avisar);
-    },
-    () => matchMedia(consulta).matches,
-  );
-}
+export { useMedia };
 
 /** Lo que dura a la vista el nombre de quien lo hizo. */
 const DURA_MS = 2_500;

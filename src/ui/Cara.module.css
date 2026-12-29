@@ -1,0 +1,65 @@
+.ojos,
+.mirada {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ojos {
+    animation: pestanear 4.2s infinite;
+  }
+
+  :global([data-animo='busca']) .mirada {
+    animation: buscar 2.2s ease-in-out infinite;
+  }
+
+  .lagrima {
+    animation: rodar 2.6s ease-in infinite;
+  }
+}
+
+@keyframes pestanear {
+  0%,
+  92%,
+  98%,
+  100% {
+    transform: none;
+  }
+
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes buscar {
+  0%,
+  100% {
+    transform: translateX(-26%);
+  }
+
+  25%,
+  45% {
+    transform: translateX(26%);
+  }
+
+  60% {
+    transform: translate(0, -20%);
+  }
+}
+
+@keyframes rodar {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+
+  20%,
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

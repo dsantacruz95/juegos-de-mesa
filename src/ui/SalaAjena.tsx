@@ -8,13 +8,25 @@ import type { MotivoRechazo } from '../sala/nucleo/mensajes';
 import type { ClienteDeSala, VistaDeCliente } from '../sala/nucleo/cliente';
 import { Pasajero, Pide, Salio, useAvisoCorto } from './Ausencia';
 import { Aviso } from './Aviso';
+import { Cargando } from './Cargando';
 import { volverAEntrar } from './ConCuenta';
-import estilos from './Formulario.module.css';
+import { Entrada } from './Entrada';
+import estilos from './Entrada.module.css';
 import type { Avisos, MesaDeSala, TiposDeSala } from './mesa';
+import type { Objeto } from './objetos';
 import { Terminada, usePropia, type Propia } from './SalaPropia';
 import { recuperarConexion, soltarConexion } from './servicios';
 import { apodoDe, FALLOS, FINES, hora, rechazos } from './textos';
-import { Titulo } from './Titulo';
+
+/** Qué se dibuja según por qué se dejó de estar en la sala. */
+const DIBUJOS: Record<string, Objeto> = {
+  anfitrion_salio: 'puerta',
+  abierto_en_otra_pestana: 'pantallas',
+  expulsado: 'maleta',
+  sin_respuesta: 'cable',
+  sala_inexistente: 'lupa',
+  vetado: 'maleta',
+};
 
 interface Props<T extends TiposDeSala, J> {
   cliente: ClienteDeSala<T>;
@@ -160,7 +172,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
 
   if (fallo === 'sin_cuenta')
     return (
-      <Aviso titulo="Entra con tu cuenta para volver">
+      <Aviso titulo="Entra con tu cuenta para volver" animo="normal" objeto="candado">
         <button type="button" className="principal" onClick={volverAEntrar}>
           Entrar
         </button>
@@ -226,7 +238,12 @@ export function SalaAjena<T extends TiposDeSala, J>({
           ? FINES[fin]
           : fallo && FALLOS[fallo];
     return (
-      <Aviso titulo="No estás en la sala" texto={texto ?? undefined}>
+      <Aviso
+        titulo="No estás en la sala"
+        texto={texto ?? undefined}
+        objeto={sinVolver ? 'reloj' : (DIBUJOS[fin ?? fallo ?? ''] ?? 'cable')}
+        animo={fin === 'abierto_en_otra_pestana' || sinVolver ? 'normal' : 'triste'}
+      >
         {sinVolver && (
           <button type="button" className="principal" onClick={() => alVolverASala(apodo ?? '')}>
             Volver a la sala
@@ -238,7 +255,7 @@ export function SalaAjena<T extends TiposDeSala, J>({
           </button>
         )}
         {!sinVolver && (
-          <button type="button" onClick={alCrear}>
+          <button type="button" className={fin === 'expulsado' || fin === 'anfitrion_salio' ? 'principal' : undefined} onClick={alCrear}>
             Crear sala
           </button>
         )}
@@ -248,28 +265,37 @@ export function SalaAjena<T extends TiposDeSala, J>({
       </Aviso>
     );
   }
+  const pausa = puedeDirigir
+    ? pregunta('Quien dirigía')
+    : ausenteDesde === null
+      ? undefined
+      : vista.sinMando
+        ? 'Solo puede seguir quien ya juega en la sala. Espera: entrarás sin hacer nada.'
+        : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.';
   return (
-    <Aviso
+    <Cargando
+      momento="entrando"
       titulo={`Entrando a la sala ${codigo}…`}
-      texto={
-        puedeDirigir
-          ? pregunta('Quien dirigía')
-          : ausenteDesde === null
-            ? undefined
-            : vista.sinMando
-              ? 'Solo puede seguir quien ya juega en la sala. Espera: entrarás sin hacer nada.'
-              : 'Quien creó la sala salió un momento. Entrarás en cuanto vuelva.'
+      siTarda={pausa ? undefined : 'Está tardando más de lo normal. Revisa tu internet y el código.'}
+      acciones={
+        <>
+          {puedeDirigir && (
+            <button type="button" className="principal" onClick={() => void cliente.dirigir()}>
+              {si}
+            </button>
+          )}
+          <button type="button" onClick={salir}>
+            Cancelar
+          </button>
+        </>
       }
     >
-      {puedeDirigir && (
-        <button type="button" className="principal" onClick={() => void cliente.dirigir()}>
-          {si}
-        </button>
+      {pausa && (
+        <p className={estilos.aviso} role="alert">
+          {pausa}
+        </p>
       )}
-      <button type="button" onClick={salir}>
-        Cancelar
-      </button>
-    </Aviso>
+    </Cargando>
   );
 }
 
@@ -311,11 +337,13 @@ function Corregir<T extends TiposDeSala>({
   };
 
   return (
-    <main className={estilos.pagina}>
-      <Titulo>
-        {pideClave ? 'Sala con clave' : pideApodo ? 'Elige otro apodo' : enOtra ? 'Ya estás en esta sala' : 'No se pudo entrar'}
-      </Titulo>
-      <form className={`panel ${estilos.formulario}`} onSubmit={enviar} noValidate>
+    <Entrada
+      titulo={pideClave ? 'Sala con clave' : pideApodo ? 'Elige otro apodo' : enOtra ? 'Ya estás en esta sala' : 'No se pudo entrar'}
+      animo={motivo === 'clave_requerida' || enOtra ? 'normal' : 'triste'}
+      objeto={pideClave ? 'candado' : enOtra ? 'pantallas' : motivo === 'sala_llena' || motivo === 'sin_lugar_para_mirar' ? 'lleno' : pideApodo ? undefined : 'puerta'}
+      salto={rechazo}
+    >
+      <form className={estilos.formulario} onSubmit={enviar} noValidate>
         {/* La primera vez no es un error: solo se pide la clave. */}
         <p role={motivo === 'clave_requerida' ? undefined : 'alert'}>
           {rechazos(cupo)[motivo as MotivoRechazo]}
@@ -335,7 +363,7 @@ function Corregir<T extends TiposDeSala>({
           </label>
         )}
         {pideClave && <p className="suave">No uses una contraseña de otra cuenta.</p>}
-        <div className="fila">
+        <div className={estilos.acciones}>
           {(pideClave || pideApodo) && (
             <button type="submit" className="principal" disabled={espera > 0}>
               Entrar
@@ -356,6 +384,6 @@ function Corregir<T extends TiposDeSala>({
           </button>
         </div>
       </form>
-    </main>
+    </Entrada>
   );
 }

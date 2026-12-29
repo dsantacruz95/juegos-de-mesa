@@ -13,7 +13,6 @@ import estilos from './Espera.module.css';
 import { Final } from './Final';
 import { Fondo } from './Fondo';
 import { Partida } from './Partida';
-import { QrPlegado } from './Qr';
 import { Noche, treguaDe } from './Siesta';
 import * as sonido from './sonido';
 import { Sentarme, Tablero } from './Tablero';
@@ -92,21 +91,18 @@ function Pantalla({ mesa, avisos, qr, ayuda }: Props) {
 function EnEspera({ mesa, alertas, qr, ayuda }: Omit<Props, 'avisos'> & { alertas: ReactNode }) {
   // Si la pantalla que dirige la sala se apaga, la sala queda en pausa.
   useDespierto(mesa.esAnfitrion);
-  const tablero = mesa.esAnfitrion && mesa.yo === null;
+  const { segundos, mazoCon } = mesa.estado;
   return (
-    <div className={tablero ? estilos.tablero : undefined}>
-      <Espera mesa={mesa} alertas={alertas} juego={BICHOS} ayuda={ayuda}>
-        <p className="panel">Tiempo por turno: {nombreDeTiempo(mesa.estado.segundos)}</p>
-        <p className="panel">
-          Versión: {mesa.estado.mazoCon.expansion ? 'Expansión. Cada ataque espera 5 segundos.' : 'Básica.'}
-        </p>
-        <p className="panel">{mesa.estado.mazoCon.viti ? 'Se juega con Viti (una sola carta).' : 'Se juega sin Viti.'}</p>
-        {tablero ? <div className={estilos.qr}>{qr}</div> : <QrPlegado>{qr}</QrPlegado>}
-        <Sentarme mesa={mesa} />
-        <div className={estilos.emotes}>
-          <BotonEmotes conTexto />
-        </div>
-      </Espera>
-    </div>
+    <Espera mesa={mesa} alertas={alertas} juego={BICHOS} ayuda={ayuda} qr={qr}>
+      <div className={estilos.reglas}>
+        <p>Tiempo por turno: {nombreDeTiempo(segundos)}</p>
+        <p>Versión: {mazoCon.expansion ? 'Expansión. Cada ataque espera 5 segundos.' : 'Básica.'}</p>
+        <p>{mazoCon.viti ? 'Se juega con Viti (una sola carta).' : 'Se juega sin Viti.'}</p>
+      </div>
+      <Sentarme mesa={mesa} />
+      <div className={estilos.emotes}>
+        <BotonEmotes conTexto />
+      </div>
+    </Espera>
   );
 }

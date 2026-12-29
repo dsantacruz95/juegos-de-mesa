@@ -1,5 +1,6 @@
 // Lo primero al entrar: elegir entre jugar en la mesa o cada quien en su pantalla.
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { Figura, Marco, Volver } from '../../../ui/Marco';
 import { colorDe } from './puestos';
 import estilos from './Selector.module.css';
 
@@ -10,27 +11,33 @@ const giro = (i: number, color = colorDe(i)) => ({ '--i': i, '--color': color })
 
 export function Selector({ alElegir }: { alElegir: (modo: Modo) => void }) {
   const modal = useRef<HTMLDialogElement>(null);
+  const primera = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     modal.current!.showModal();
+    // Al abrir, el navegador enfoca lo primero, que es el enlace para irse.
+    primera.current!.focus();
     // Ya descargado, el modo mesa funciona aunque se corte la conexión.
     import('./Mesa').catch(() => {});
   }, []);
 
   return (
-    <main>
-      <dialog
-        ref={modal}
-        className={estilos.modal}
-        aria-labelledby="titulo-modos"
-        // Cerrar con Esc lleva a lo de siempre: las salas.
-        onCancel={(e) => {
-          e.preventDefault();
-          alElegir('salas');
-        }}
-      >
-        <h1 id="titulo-modos">¿Cómo quieren jugar?</h1>
+    <dialog
+      ref={modal}
+      className={estilos.modal}
+      aria-labelledby="titulo-modos"
+      // Cerrar con Esc lleva a lo de siempre: las salas.
+      onCancel={(e) => {
+        e.preventDefault();
+        alElegir('salas');
+      }}
+    >
+      <Marco volver={<Volver />} className={estilos.pagina}>
+        <div className={estilos.saludo}>
+          <Figura className={estilos.figura} />
+          <h1 id="titulo-modos">¿Cómo quieren jugar?</h1>
+        </div>
         <div className={estilos.tarjetas}>
-          <button type="button" className={estilos.tarjeta} autoFocus onClick={() => alElegir('mesa')}>
+          <button type="button" className={estilos.tarjeta} ref={primera} onClick={() => alElegir('mesa')}>
             <span className={estilos.dibujo} aria-hidden="true">
               <span className={estilos.disco} />
               {PUNTOS.slice(0, 6).map((i) => (
@@ -50,10 +57,7 @@ export function Selector({ alElegir }: { alElegir: (modo: Modo) => void }) {
             <span>Salas para jugar a distancia</span>
           </button>
         </div>
-        <p>
-          <a href="../">← Juegos de mesa</a>
-        </p>
-      </dialog>
-    </main>
+      </Marco>
+    </dialog>
   );
 }

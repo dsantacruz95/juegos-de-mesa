@@ -1,31 +1,32 @@
+/* Cómo se va a jugar, de un vistazo. */
+.reglas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reglas p {
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--tono) 50%, transparent);
+  border-radius: 18px;
+  background: rgb(18 16 42 / 85%);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
 /* Sin asiento no hay botón, y la fila no ocupa sitio. */
 .emotes {
   display: flex;
   justify-content: center;
-  margin-bottom: 16px;
 }
 
 .emotes:empty {
   display: none;
 }
 
-/* El tablero en espera: con ancho de sobra, el QR va al lado para que «Empezar partida» quede a la vista. */
-@media (min-width: 60rem) {
-  .tablero > main {
-    position: relative;
-    margin-left: max(16px, calc(50vw - 32rem));
-  }
-
-  .tablero .qr {
-    position: absolute;
-    top: 4.5rem;
-    left: calc(100% + 24px);
-    width: min(28rem, 100vw - 36rem - 72px, 75vh);
-  }
-
-  .tablero ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 24px;
+@media (min-width: 900px) {
+  .emotes {
+    justify-content: flex-start;
   }
 }

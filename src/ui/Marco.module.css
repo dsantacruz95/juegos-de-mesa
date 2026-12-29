@@ -1,0 +1,403 @@
+/* Todo lo de aquí se mueve solo con `transform` y `opacity`; con la pestaña oculta el navegador lo detiene. */
+.marco {
+  --luz: color-mix(in srgb, var(--tono) 42%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.cuerpo {
+  width: 100%;
+  flex: 1;
+  padding-top: 4px;
+}
+
+.marco h1 {
+  color: #fff;
+  font-weight: 900;
+  text-shadow: 0 0 6px var(--tono), 0 0 26px var(--luz);
+  text-wrap: balance;
+}
+
+/* --- Botones con cuerpo, como fichas --- */
+
+.marco :global(button) {
+  border-radius: 14px;
+}
+
+.marco :global(button:hover:not(:disabled, [aria-disabled='true'])) {
+  border-color: var(--tono);
+  box-shadow: 0 0 12px var(--luz);
+}
+
+.marco :global(button.principal:not(:disabled, [aria-disabled='true'])) {
+  border-color: var(--tono);
+  background: linear-gradient(rgb(255 255 255 / 26%), rgb(255 255 255 / 0%) 55%) var(--tono);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 22%), 0 0 20px var(--luz);
+  font-weight: 800;
+}
+
+.marco :global(button:active:not(:disabled, [aria-disabled='true'])) {
+  transform: translateY(2px);
+}
+
+/* Los avisos, sobre algo que los deje leer. */
+.marco :global(.alerta) {
+  border-width: 2px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--neon-ambar) 10%, #12102a);
+  font-weight: 700;
+}
+
+.marco :global(.panel) {
+  border-radius: 20px;
+  background: rgb(18 16 42 / 88%);
+}
+
+/* Las reglas se abren con el dedo: el renglón entero llega a 44 px sin crecer a la vista. */
+.marco :global(details.panel > summary) {
+  margin: -12px -8px;
+  padding: 12px 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.marco :global(details.panel[open] > summary) {
+  margin-bottom: 0;
+}
+
+/* Lo que se enfoca o se busca no queda debajo de lo que va pegado abajo. */
+:global(html:has([data-pie])) {
+  scroll-padding-bottom: 160px;
+}
+
+/* --- Fondo --- */
+
+.ambiente {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background:
+    radial-gradient(70rem 34rem at 50% -12%, color-mix(in srgb, var(--tono) 24%, transparent), transparent 70%),
+    radial-gradient(46rem 30rem at 104% 104%, color-mix(in srgb, var(--apoyo) 22%, transparent), transparent 70%),
+    #07060f;
+}
+
+/* El piso de la portada, con el color del juego. */
+.suelo {
+  position: absolute;
+  inset: auto -50% -4%;
+  height: 42%;
+  overflow: hidden;
+  transform: perspective(340px) rotateX(58deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000 85%);
+  opacity: 0.5;
+}
+
+.suelo i {
+  position: absolute;
+  inset: -72px 0 0;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--tono) 55%, transparent) 0 2px, transparent 2px 72px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--apoyo) 50%, transparent) 0 2px, transparent 2px 72px);
+  animation: avanzar 6s linear infinite;
+}
+
+@keyframes avanzar {
+  to {
+    transform: translateY(72px);
+  }
+}
+
+.flota {
+  position: absolute;
+  color: var(--tono);
+  opacity: 0.32;
+  animation: flotar 9s ease-in-out infinite;
+}
+
+.flota svg,
+.personaje svg,
+.objeto svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes flotar {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+
+  50% {
+    transform: translateY(-22px) rotate(9deg);
+  }
+}
+
+/* BICHOS trae su propio ambiente a la sala. */
+:global(body:has([data-fondo])) .flota {
+  display: none;
+}
+
+/* En el celular van más chicas y tenues: detrás hay texto. */
+@media (max-width: 899px) {
+  .flota {
+    opacity: 0.16;
+    scale: 0.72;
+  }
+}
+
+/* --- Barra de arriba --- */
+
+.barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 16px;
+}
+
+.barra p {
+  margin: 0;
+}
+
+.barra a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: var(--toque);
+  padding: 4px 14px;
+  border: 1px solid color-mix(in srgb, var(--tono) 55%, transparent);
+  border-radius: 99px;
+  background: rgb(18 16 42 / 82%);
+  color: var(--texto);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.barra a:hover {
+  border-color: var(--tono);
+  box-shadow: 0 0 14px var(--luz);
+}
+
+.barra > * {
+  flex: 0 1 auto;
+}
+
+.barra > .volver {
+  flex: none;
+}
+
+.flecha {
+  color: var(--tono);
+  font-weight: 900;
+  transition: transform 200ms;
+}
+
+.volver:hover .flecha,
+.volver:focus-visible .flecha {
+  transform: translateX(-4px);
+}
+
+.monedas {
+  display: inline-flex;
+  margin: 0 -6px 0 14px;
+}
+
+@media (max-width: 379px) {
+  .monedas {
+    display: none;
+  }
+}
+
+.monedas svg {
+  width: 26px;
+  height: 26px;
+  margin-left: -8px;
+  border: 1.5px solid var(--moneda);
+  border-radius: 50%;
+  background: #0d0b20;
+  fill: var(--moneda);
+  transition: transform 250ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: asomar 7s ease-in-out infinite;
+}
+
+.monedas svg:nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.monedas svg:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+.volver:is(:hover, :focus-visible) .monedas svg:nth-child(2) {
+  transform: translateX(4px);
+}
+
+.volver:is(:hover, :focus-visible) .monedas svg:nth-child(3) {
+  transform: translateX(8px);
+}
+
+@keyframes asomar {
+  0%,
+  88%,
+  100% {
+    translate: 0;
+  }
+
+  93% {
+    translate: 0 -6px;
+  }
+}
+
+/* Si el nombre no cabe, baja a una segunda línea que no se ve y queda el emblema. */
+.insignia {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  min-width: 0;
+  height: 30px;
+  padding: 2px;
+  overflow: hidden;
+  line-height: 26px;
+  white-space: nowrap;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: var(--tono);
+}
+
+.insignia svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: currentcolor;
+  filter: drop-shadow(0 0 6px var(--luz));
+}
+
+/* --- El personaje --- */
+
+.figura {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--lado, 148px);
+  height: var(--lado, 148px);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--tono) 26%, transparent), transparent 68%);
+  color: var(--tono);
+}
+
+.figura::before,
+.figura::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--tono);
+  border-radius: 50%;
+  opacity: 0.8;
+  animation: rotar 26s linear infinite;
+}
+
+.figura::after {
+  inset: 7%;
+  border: 2px solid var(--apoyo);
+  border-top-color: transparent;
+  animation-duration: 9s;
+  animation-direction: reverse;
+}
+
+@keyframes rotar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.personaje {
+  position: relative;
+  z-index: 1;
+  width: 70%;
+  height: 70%;
+}
+
+.respira {
+  display: block;
+  height: 100%;
+  transform-origin: 50% 90%;
+  animation: respirar 2.8s ease-in-out infinite;
+}
+
+[data-animo='feliz'] .respira {
+  animation: brincar 0.9s ease-in-out infinite;
+}
+
+[data-animo='triste'] .respira {
+  animation-duration: 4.6s;
+}
+
+[data-animo='triste']::before {
+  opacity: 0.35;
+}
+
+@keyframes respirar {
+  50% {
+    transform: scale(1.04, 0.96);
+  }
+}
+
+@keyframes brincar {
+  0%,
+  100% {
+    transform: scale(1.06, 0.93);
+  }
+
+  50% {
+    transform: translateY(-9%) scale(0.97, 1.05);
+  }
+}
+
+/* Lo que explica qué pasó, delante del personaje. */
+.objeto {
+  position: absolute;
+  z-index: 2;
+  right: -12%;
+  bottom: -6%;
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 60%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cuerpo {
+    animation: llegar 260ms ease-out;
+  }
+
+  .objeto {
+    animation: posarse 520ms 160ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+}
+
+@keyframes llegar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes posarse {
+  from {
+    opacity: 0;
+    transform: translateY(-40%) rotate(16deg);
+  }
+}

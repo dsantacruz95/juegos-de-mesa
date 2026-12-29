@@ -8,7 +8,7 @@
 .figuras legend {
   padding: 0;
   margin-bottom: 8px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .rejilla {
@@ -25,8 +25,8 @@
   gap: 4px;
   padding: 6px 1px;
   border: 2px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--fondo);
+  border-radius: 14px;
+  background: rgb(18 16 42 / 88%);
   font-size: clamp(0.66rem, 3.2vw, 0.8rem);
   font-weight: 700;
   line-height: 1.15;

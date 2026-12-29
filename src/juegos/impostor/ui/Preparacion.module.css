@@ -1,6 +1,6 @@
 .preparacion {
   max-width: 34rem;
-  padding: 0 12px;
+  padding: 4px 16px 0;
 }
 
 .preparacion h2 {
@@ -8,13 +8,35 @@
   font-size: 1rem;
 }
 
+/* Quien reparte los secretos. */
+.saludo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.figura {
+  --lado: clamp(88px, 25vw, 128px);
+}
+
+.saludo h1 {
+  margin: 0 0 4px;
+  font-size: clamp(1.9rem, 8.4vw, 2.8rem);
+  font-style: italic;
+}
+
+.saludo p {
+  margin: 0;
+  text-wrap: balance;
+}
+
 .arriba,
 .abajo {
   position: sticky;
   z-index: 1;
-  background: #100828;
-  margin: 0 -12px;
-  padding: 8px 12px;
+  margin: 0 -16px;
+  padding: 8px 16px;
 }
 
 .arriba {
@@ -23,6 +45,8 @@
 
 .abajo {
   bottom: 0;
+  padding-top: 20px;
+  background: linear-gradient(transparent, #0a0816 40%);
 }
 
 .abajo button {
@@ -30,40 +54,18 @@
   min-height: 50px;
 }
 
-.cabecera {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.cabecera h1 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 1.6rem;
-  color: #f4ecff;
-}
-
-.cabecera a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--toque);
-  padding: 0 4px;
-}
-
-.marca {
-  width: 42px;
-  flex: none;
-  fill: var(--neon-cian);
-  filter: drop-shadow(0 0 8px var(--neon-cian));
-}
-
 .alta {
   display: flex;
   gap: 8px;
+  padding: 8px;
+  border: 2px solid color-mix(in srgb, var(--tono) 70%, transparent);
+  border-radius: 22px;
+  background: #160d33;
+  box-shadow: 0 8px 22px rgb(7 6 15 / 80%);
+}
+
+.alta input {
+  min-height: 48px;
 }
 
 .alta button {
@@ -72,6 +74,10 @@
 
 .error {
   margin: 6px 0 0;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: #160d33;
+  font-weight: 700;
   color: var(--neon-ambar);
 }
 
@@ -88,9 +94,10 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding-left: 8px;
-  border-radius: var(--radio);
-  background: rgb(18 16 42 / 70%);
+  padding-left: 12px;
+  border: 1px solid color-mix(in srgb, var(--tono) 45%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tono) 18%, #12102a), #12102a 60%);
 }
 
 .jugadores li[data-editando] {
@@ -142,7 +149,8 @@
 
 .opciones button[aria-pressed='true'] {
   background: #3b2285;
-  border-color: var(--neon-cian);
+  border-color: var(--tono);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tono) 35%, transparent);
   color: var(--texto);
   font-weight: 800;
 }
@@ -168,19 +176,32 @@
   padding: 4px 0 8px;
 }
 
-.categorias label,
-.interruptor {
+.categorias label {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: var(--toque);
 }
 
-.interruptor {
-  justify-content: space-between;
+.interruptores {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
-.preparacion input[type='checkbox'] {
+.antifaces {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  height: 26px;
+}
+
+.antifaces svg {
+  width: 26px;
+  fill: var(--tono);
+}
+
+.categorias input {
   width: 22px;
   height: 22px;
   min-height: 0;
@@ -192,9 +213,8 @@
   margin-top: 0;
 }
 
-/* Apaisado y bajo: el título se va al desplazar; el campo queda. */
-@media (orientation: landscape) and (max-height: 480px) {
-  .arriba {
-    top: -54px;
+@media (max-height: 480px) {
+  .figura {
+    --lado: 72px;
   }
 }

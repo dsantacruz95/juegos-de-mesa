@@ -2,11 +2,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { normalizarCodigo } from '../sala/codigo';
 import { entrarConGoogle, observarCuenta, prepararEntrada, type Cuenta } from '../sala/firebase/sitio';
+import { Cargando } from './Cargando';
 import { Copiar } from './Copiar';
 import { ContextoCuenta } from './cuenta';
-import estilos from './Formulario.module.css';
+import { Entrada } from './Entrada';
+import estilos from './Entrada.module.css';
+import { Volver } from './Marco';
 import { soltarConexion } from './servicios';
-import { Titulo } from './Titulo';
+import { conTransicion } from './transicion';
 
 /** Lo deja el menú de la cuenta, para contarlo al volver a esta puerta. */
 export const CUENTA_BORRADA = 'jdm:borrada';
@@ -33,7 +36,7 @@ const BLOQUEADA = 'Tu navegador no dejó abrir la ventana de Google. Permite las
 /** Un doble toque no abre dos ventanas. */
 const REPETIDO_MS = 1_500;
 
-export function ConCuenta({ salida, children }: { salida: ReactNode; children: ReactNode }) {
+export function ConCuenta({ salida, children }: { salida?: ReactNode; children: ReactNode }) {
   const [cuenta, poner] = useState<Cuenta | null>();
   const [intento, reintentar] = useState(0);
   const dentro = useRef<string | null>(null);
@@ -50,7 +53,7 @@ export function ConCuenta({ salida, children }: { salida: ReactNode; children: R
         // Al salir o cambiar de cuenta, aquí o en otra pestaña, se empieza de cero: nada queda conectado.
         if (dentro.current && dentro.current !== nueva?.uid) return nueva ? location.reload() : volverAEntrar();
         dentro.current = nueva?.uid ?? null;
-        poner((actual) => (actual && actual.uid === nueva?.uid ? actual : nueva));
+        conTransicion(() => poner((actual) => (actual && actual.uid === nueva?.uid ? actual : nueva)));
       }),
     [intento],
   );
@@ -58,9 +61,11 @@ export function ConCuenta({ salida, children }: { salida: ReactNode; children: R
   if (cuenta) return <ContextoCuenta value={cuenta}>{children}</ContextoCuenta>;
   if (cuenta === undefined)
     return (
-      <main className={estilos.pagina}>
-        <p role="status">Un momento…</p>
-      </main>
+      <Cargando
+        momento="cargando"
+        estado="Un momento…"
+        siTarda="Está tardando más de lo normal. Revisa tu internet; si sigue igual, recarga la página."
+      />
     );
   return <Puerta salida={salida} alPreparar={() => reintentar((n) => n + 1)} />;
 }
@@ -73,7 +78,7 @@ function leerMarca(clave: string): boolean {
   }
 }
 
-function Puerta({ salida, alPreparar }: { salida: ReactNode; alPreparar: () => void }) {
+function Puerta({ salida, alPreparar }: { salida?: ReactNode; alPreparar: () => void }) {
   const interno = INTERNOS.test(navigator.userAgent);
   const codigo = normalizarCodigo(new URLSearchParams(location.hash.slice(1)).get('sala') ?? '');
   const [paso, ponerPaso] = useState<'preparando' | 'lista' | 'abriendo' | 'sin_cargar'>('preparando');
@@ -129,15 +134,26 @@ function Puerta({ salida, alPreparar }: { salida: ReactNode; alPreparar: () => v
   };
 
   return (
-    <main className={estilos.pagina}>
-      <Titulo>{perdida && codigo ? 'Entra con tu cuenta para volver' : 'Entra para jugar en salas'}</Titulo>
+    <Entrada
+      titulo={perdida && codigo ? 'Entra con tu cuenta para volver' : 'Entra para jugar en salas'}
+      texto={
+        codigo && (
+          <p>
+            Después de entrar vuelves a la sala {codigo}.
+          </p>
+        )
+      }
+      animo={paso === 'abriendo' ? 'busca' : paso === 'sin_cargar' ? 'triste' : 'normal'}
+      objeto={paso === 'sin_cargar' ? 'cable' : undefined}
+      salto={paso === 'abriendo'}
+      volver={<Volver />}
+    >
       {borrada && (
-        <p className="panel" role="status">
+        <p className={estilos.aviso} role="status">
           Borramos tu cuenta del juego.
         </p>
       )}
-      <div className={`panel ${estilos.formulario}`}>
-        {codigo && <p>Después de entrar vuelves a la sala {codigo}.</p>}
+      <div className={estilos.formulario}>
         {interno ? (
           <>
             <p>Aquí Google no te deja entrar. Abre este enlace en Chrome o Safari.</p>
@@ -147,15 +163,16 @@ function Puerta({ salida, alPreparar }: { salida: ReactNode; alPreparar: () => v
           </>
         ) : (
           <>
-            <p>Solo usamos tu nombre y tu foto, para que te reconozcan en la sala.</p>
             <button
               type="button"
-              className="principal"
+              className={`principal ${estilos.google}`}
               disabled={paso === 'preparando' || paso === 'sin_cargar'}
               onClick={entrar}
             >
+              <LogoGoogle />
               Continuar con Google
             </button>
+            <p>Solo usamos tu nombre y tu foto, para que te reconozcan en la sala.</p>
             <p className="suave" role="status">
               {paso === 'preparando' ? 'Preparando…' : paso === 'abriendo' ? 'Elige tu cuenta en la ventana de Google.' : ''}
             </p>
@@ -172,7 +189,18 @@ function Puerta({ salida, alPreparar }: { salida: ReactNode; alPreparar: () => v
           </>
         )}
       </div>
-      <p>{salida}</p>
-    </main>
+      {salida && <p className={estilos.otra}>{salida}</p>}
+    </Entrada>
+  );
+}
+
+function LogoGoogle() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#ea4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.500 13.700 17.700 9.500 24 9.500z" />
+      <path fill="#4285f4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.300 5.500-4.800 7.200l7.700 6C44.400 38 47 31.900 47 24.500z" />
+      <path fill="#fbbc05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z" />
+      <path fill="#34a853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z" />
+    </svg>
   );
 }

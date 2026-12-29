@@ -33,7 +33,7 @@ export function Portada() {
       <ul className={estilos.catalogo}>
         {PUBLICADOS.map((juego) => (
           <li key={juego.id} className={`${estilos.tarjeta} ${estilos[juego.id]}`}>
-            <div className={estilos.emblema} aria-hidden="true">
+            <div className={estilos.emblema} style={{ viewTransitionName: `emblema-${juego.id}` }} aria-hidden="true">
               <svg className={estilos.trazo} viewBox="0 0 64 64">
                 <path d={juego.emblema} />
               </svg>

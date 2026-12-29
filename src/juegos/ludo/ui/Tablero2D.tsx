@@ -112,13 +112,13 @@ const PUNTOS: Record<Numero, readonly Punto[]> = {
 };
 
 /** El dado sin WebGL: gira mientras rueda y no enseña el número hasta parar. */
-export function Dado2D({ n, rueda: rodando }: { n: Numero | null; rueda: boolean }) {
+export function Dado2D({ n, rueda: rodando }: { n: Numero; rueda: boolean }) {
   // Con movimiento reducido no rueda: enseña el número de una vez.
   const rueda = rodando && !sinMovimiento();
   return (
     <svg className={estilos.dado} viewBox="-3 -3 6 6" data-rueda={rueda || undefined} aria-hidden="true">
       <rect x={-1.9} y={-1.9} width={3.8} height={3.8} rx={0.8} fill="#fff" />
-      {!rueda && n && PUNTOS[n].map(([x, y]) => <circle key={`${x}${y}`} cx={x * 1.05} cy={y * 1.05} r={n === 1 ? 0.55 : 0.37} fill={n === 1 ? '#c01c8f' : '#36208f'} />)}
+      {!rueda && PUNTOS[n].map(([x, y]) => <circle key={`${x}${y}`} cx={x * 1.05} cy={y * 1.05} r={n === 1 ? 0.55 : 0.37} fill={n === 1 ? '#c01c8f' : '#36208f'} />)}
     </svg>
   );
 }

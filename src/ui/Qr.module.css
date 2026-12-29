@@ -1,0 +1,31 @@
+.qr {
+  width: min(100%, max(220px, 45vmin));
+  aspect-ratio: 1;
+  margin: 0 auto 16px;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  border-radius: var(--radio);
+}
+
+.plegado {
+  display: grid;
+  gap: 12px;
+}
+
+.plegado > button {
+  min-height: var(--toque);
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.plegado > button svg {
+  width: 22px;
+  height: 22px;
+  fill: currentcolor;
+}

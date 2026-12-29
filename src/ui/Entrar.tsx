@@ -3,8 +3,9 @@ import { validarNombre } from '../sala/nucleo/anfitrion';
 import { leerAsiento, type Asiento } from '../sala/asiento';
 import { normalizarCodigo } from '../sala/codigo';
 import { apodoSugerido, useCuenta } from './cuenta';
-import estilos from './Formulario.module.css';
-import { Titulo } from './Titulo';
+import { Codigo, Entrada } from './Entrada';
+import estilos from './Entrada.module.css';
+import { Volver } from './Marco';
 
 interface Props {
   /** El del enlace o el del lobby; sin él se pide. */
@@ -41,20 +42,27 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver, antes }: Props) {
   };
 
   return (
-    <main className={estilos.pagina}>
-      <Titulo>{codigo ? `Entrar a la sala ${codigo}` : 'Entrar con código'}</Titulo>
+    <Entrada
+      titulo={codigo ? <>Entrar a la sala <Codigo>{codigo}</Codigo></> : 'Entrar con código'}
+      animo={final ? 'feliz' : 'normal'}
+      salto={!!final}
+      volver={<Volver />}
+    >
       {antes}
-      <form className={`panel ${estilos.formulario}`} onSubmit={entrar} noValidate>
+      <form className={estilos.formulario} onSubmit={entrar} noValidate>
         {!codigo && (
           <label>
             Código de la sala
-            <input
-              value={escrito}
-              onChange={(e) => ponerEscrito(e.target.value.toUpperCase())}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-            />
+            <span className={estilos.cajon}>
+              <input
+                className={estilos.casillas}
+                value={escrito}
+                onChange={(e) => ponerEscrito(e.target.value.toUpperCase())}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </span>
           </label>
         )}
         {guardado ? (
@@ -82,7 +90,7 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver, antes }: Props) {
             {error}
           </p>
         )}
-        <div className="fila">
+        <div className={estilos.acciones}>
           {!guardado && (
             <button type="submit" className="principal">
               Entrar
@@ -99,6 +107,6 @@ export function Entrar({ codigo, alEntrar, alMirar, alVolver, antes }: Props) {
         </div>
       </form>
       <p className="suave">Las salas funcionan con Firebase, de Google.</p>
-    </main>
+    </Entrada>
   );
 }

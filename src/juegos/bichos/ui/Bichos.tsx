@@ -11,10 +11,11 @@ import { crearAnfitrion, tomarAnfitrion, type Anfitrion } from '../red/anfitrion
 import { Cliente } from '../red/cliente';
 import type { TiposBichos } from '../red/juego';
 import { Ayuda } from './Ayuda';
+import { IDENTIDAD_BICHOS } from './identidad';
 import { Qr } from './Qr';
 import { RolYTiempo, type Rol } from './RolYTiempo';
 import { Sala, type MesaBichos } from './Sala';
-import { BICHOS, NEGADOS } from './textos';
+import { BICHOS, NEGADOS, nombreDeTiempo } from './textos';
 
 const pintar = (mesa: MesaBichos, avisos: Avisos) => (
   <Sala mesa={mesa} avisos={avisos} qr={<Qr codigo={mesa.estado.codigo} />} ayuda={<Ayuda mazoCon={mesa.estado.mazoCon} />} />
@@ -24,6 +25,7 @@ type Jugadas = Pick<MesaBichos, 'jugar' | 'descartar' | 'frenar' | 'terminar' | 
 
 const juego: JuegoEnSalas<TiposBichos, Jugadas, Anfitrion, Cliente> = {
   id: 'bichos',
+  identidad: IDENTIDAD_BICHOS,
   cupo: BICHOS.cupo,
   admiteMirar: true,
   negados: NEGADOS,
@@ -47,34 +49,33 @@ const juego: JuegoEnSalas<TiposBichos, Jugadas, Anfitrion, Cliente> = {
   }),
   pintar,
   crear: (props) => <CrearBichos {...props} />,
-  antes: (
-    <p>
-      <a href="../">← Otros juegos</a>
-    </p>
-  ),
-  ayuda: (
-    <>
-      <Definiciones />
-      <Ayuda />
-    </>
-  ),
-  salida: <a href="../">← Otros juegos</a>,
+  ayuda: <Ayuda />,
 };
 
 export function Bichos() {
-  return <Salas juego={juego} />;
+  return (
+    <>
+      <Definiciones />
+      <Salas juego={juego} />
+    </>
+  );
 }
 
 function CrearBichos(props: PropsDeCrearSala<Anfitrion>) {
   const foto = useCuenta()?.foto ?? undefined;
-  const [rol, ponerRol] = useState<Rol | null>(null);
+  const [rol, ponerRol] = useState<Rol>('juego');
   const [segundos, ponerSegundos] = useState<Segundos>(SEGUNDOS_POR_DEFECTO);
   const [mazoCon, ponerMazo] = useState<OpcionesDeMazo>({ expansion: false, viti: true });
   return (
     <Crear
       {...props}
       pideApodo={rol !== 'tablero'}
-      validar={() => (rol ? '' : 'Elige si vas a jugar o si esta pantalla es el tablero.')}
+      resumen={[
+        mazoCon.expansion ? 'Expansión' : 'Básica',
+        nombreDeTiempo(segundos),
+        mazoCon.viti ? 'Con Viti' : 'Sin Viti',
+        ...(rol === 'tablero' ? ['Tablero'] : []),
+      ]}
       crear={(datos) => crearAnfitrion({ transport: transporte, segundos, mazoCon, foto, ...datos })}
     >
       <RolYTiempo

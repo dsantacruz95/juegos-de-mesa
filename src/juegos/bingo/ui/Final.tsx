@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Confirmar } from '../../../ui/Confirmar';
+import { Figura, Marco } from '../../../ui/Marco';
 import { Titulo } from '../../../ui/Titulo';
 import { Ayuda } from './Ayuda';
 import { CartillaFija } from './Cartilla';
@@ -18,7 +19,8 @@ export function Final({ mesa, alertas }: Omit<PropsDeSala, 'avisos'> & { alertas
   const lista = useTregua(partida!.id, 700);
 
   return (
-    <main className={estilos.final}>
+    <Marco className={estilos.final}>
+      <Figura animo={ganador ? 'feliz' : 'triste'} className={estilos.festejo} />
       <Titulo>{ganador ? (ganador.jugadorId === mesa.yo ? '¡Ganaste!' : `¡${ganador.apodo} gana!`) : 'Nadie ganó esta vez'}</Titulo>
       {alertas}
       {ganador && (
@@ -53,6 +55,6 @@ export function Final({ mesa, alertas }: Omit<PropsDeSala, 'avisos'> & { alertas
           Salir de la sala
         </button>
       )}
-    </main>
+    </Marco>
   );
 }

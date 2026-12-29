@@ -5,6 +5,7 @@ import { Marcador } from './Marcador';
 import type { Mesa } from './mesa';
 import estilos from './Partida.module.css';
 import { apodoDe } from './textos';
+import { Marco } from '../../../ui/Marco';
 import { Titulo } from '../../../ui/Titulo';
 
 export function Final({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
@@ -13,7 +14,7 @@ export function Final({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
   const { ganadorId } = partida;
   const faltan = estado.jugadores.filter((j) => j.conectado).length < 2;
   return (
-    <main className={estilos.final}>
+    <Marco className={estilos.final}>
       {alertas}
       <div className={estilos.celebracion}>
         <Escenario partida={partida} sucesos={estado.sucesos} celebrar />
@@ -38,6 +39,6 @@ export function Final({ mesa, alertas }: { mesa: Mesa; alertas: ReactNode }) {
           </button>
         </>
       )}
-    </main>
+    </Marco>
   );
 }

@@ -146,6 +146,8 @@ export function Terminada({ motivo, alSalir }: { motivo: NonNullable<VistaDeSala
   return (
     <Aviso
       titulo={motivo === 'relevada' ? 'La sala sigue' : 'La sala terminó'}
+      objeto={motivo === 'relevada' ? 'pantallas' : motivo === 'suspendida' ? 'reloj' : 'mano'}
+      animo={motivo === 'suspendida' ? 'triste' : 'normal'}
       texto={
         motivo === 'relevada'
           ? 'Ahora la dirige otra pantalla.'

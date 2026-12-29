@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { normalizarCodigo } from '../../../sala/codigo';
+import { Cargando } from '../../../ui/Cargando';
+import { ConMarca } from '../../../ui/identidad';
+import { IDENTIDAD_ZAS } from './identidad';
 
 const Selector = lazy(() => import('../mesa/Selector').then((m) => ({ default: m.Selector })));
 const Mesa = lazy(() => import('../mesa/Mesa').then((m) => ({ default: m.Mesa })));
@@ -38,14 +41,16 @@ export function Zas() {
   };
 
   return (
-    <Suspense>
-      {modo === 'modos' ? (
-        <Selector alElegir={(elegido) => irA(elegido === 'mesa' ? 'mesa' : 'salas')} />
-      ) : modo === 'mesa' ? (
-        <Mesa alSalir={() => irA('modos')} />
-      ) : (
-        <SalasZas ocupada={ocupada} alSalirDeSalas={alCambiar} />
-      )}
-    </Suspense>
+    <ConMarca juego="zas" identidad={IDENTIDAD_ZAS}>
+      <Suspense fallback={<Cargando momento="cargando" />}>
+        {modo === 'modos' ? (
+          <Selector alElegir={(elegido) => irA(elegido === 'mesa' ? 'mesa' : 'salas')} />
+        ) : modo === 'mesa' ? (
+          <Mesa alSalir={() => irA('modos')} />
+        ) : (
+          <SalasZas ocupada={ocupada} alSalirDeSalas={alCambiar} />
+        )}
+      </Suspense>
+    </ConMarca>
   );
 }

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { limpiarTexto } from '../../../texto';
-import { Antifaz } from '../escena/Naipe2D';
+import { useMarca } from '../../../ui/identidad';
+import { Figura, Marco, Volver } from '../../../ui/Marco';
+import { Interruptor } from '../../../ui/Opciones';
 import { cargarEscena } from '../escena/Escenario';
 import { CATEGORIAS, IDS, type IdCategoria } from '../motor/categorias';
 import { conNombres, DEBATES, errorDeNombre, MIN_JUGADORES, topeImpostores, type Ajustes } from '../motor/motor';
+import { Antifaz } from '../escena/Naipe2D';
 import estilos from './Preparacion.module.css';
 
 interface Props {
@@ -80,15 +83,15 @@ export function Preparacion({ ajustes, alCambiar, alRepartir }: Props) {
   const tope = topeImpostores(nombres.length);
 
   return (
-    <main className={estilos.preparacion}>
+    <Marco volver={<Volver />} derecha={<></>} className={estilos.preparacion}>
+      <div className={estilos.saludo}>
+        <Figura salto={nombres.length} animo={nombres.length >= MIN_JUGADORES ? 'feliz' : 'normal'} className={estilos.figura} />
+        <div>
+          <h1>El Impostor</h1>
+          <p>{useMarca().lema}</p>
+        </div>
+      </div>
       <div className={estilos.arriba}>
-        <header className={estilos.cabecera}>
-          <h1>
-            <Antifaz className={estilos.marca} />
-            El Impostor
-          </h1>
-          <a href="../">Juegos</a>
-        </header>
         <form className={estilos.alta} onSubmit={enviar}>
           <input
             ref={campo}
@@ -173,6 +176,11 @@ export function Preparacion({ ajustes, alCambiar, alRepartir }: Props) {
         <legend>Impostores</legend>
         {[1, 2, 3].map((n) => (
           <button key={n} type="button" aria-pressed={impostores === n} disabled={n > tope} onClick={() => alCambiar({ ...ajustes, impostores: n })}>
+            <span className={estilos.antifaces} aria-hidden="true">
+              {Array.from({ length: n }, (_, i) => (
+                <Antifaz key={i} />
+              ))}
+            </span>
             {n}
           </button>
         ))}
@@ -201,21 +209,37 @@ export function Preparacion({ ajustes, alCambiar, alRepartir }: Props) {
         </div>
       </details>
 
-      <label className={estilos.interruptor}>
-        El impostor ve la categoría
-        <input type="checkbox" checked={ajustes.pista} onChange={(e) => alCambiar({ ...ajustes, pista: e.target.checked })} />
-      </label>
-      <label className={estilos.interruptor}>
-        Ver sin mantener presionado
-        <input type="checkbox" checked={ajustes.sinMantener} onChange={(e) => alCambiar({ ...ajustes, sinMantener: e.target.checked })} />
-      </label>
+      <div className={estilos.interruptores}>
+        <Interruptor
+          texto="El impostor ve la categoría"
+          puesto={ajustes.pista}
+          alCambiar={(pista) => alCambiar({ ...ajustes, pista })}
+          dibujo={
+            <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 46V12h34l44 44-34 34Z" />
+              <circle cx="33" cy="33" r="5" fill="currentColor" />
+            </svg>
+          }
+        />
+        <Interruptor
+          texto="Ver sin mantener presionado"
+          puesto={ajustes.sinMantener}
+          alCambiar={(sinMantener) => alCambiar({ ...ajustes, sinMantener })}
+          dibujo={
+            <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M36 62V22a9 9 0 0 1 18 0v28l22 5q10 3 9 13l-3 22H42L22 66q-3-8 5-9Z" />
+              <path d="M18 24a27 27 0 0 1 54 0" />
+            </svg>
+          }
+        />
+      </div>
       {ajustes.sinMantener && <p className="suave">Con lector de pantalla, usa audífonos.</p>}
 
-      <div className={estilos.abajo}>
+      <div className={estilos.abajo} data-pie="">
         <button type="button" className="principal" onClick={repartir}>
           {nombres.length >= MIN_JUGADORES ? `Repartir ${nombres.length} cartas` : 'Repartir'}
         </button>
       </div>
-    </main>
+    </Marco>
   );
 }

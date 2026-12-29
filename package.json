@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "test:firebase": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vitest run --config vitest.firebase.config.ts\"",
     "dev:emulador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"vite --mode emulador --host 127.0.0.1\"",
+    "test:pantallas": "playwright test -c tests/pantallas/playwright.config.ts",
     "test:mesa": "playwright test -c tests/mesa/playwright.config.ts",
     "test:impostor": "playwright test -c tests/impostor/playwright.config.ts",
     "test:bingo": "npm run test:bingo-escena && npm run test:bingo-banco && npm run test:bingo-salas",
