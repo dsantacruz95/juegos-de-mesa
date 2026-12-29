@@ -5,6 +5,8 @@ Juegos para jugar en grupo, juntos o a distancia, sin instalación. Para las sal
 - **¡Zas!** (de 2 a 8): escribe a tiempo una palabra de la categoría y apaga su letra del disco.
 - **BICHOS** (de 2 a 6): junta cuatro órganos sanos de colores distintos mientras sueltas tus bichos a los demás.
 - **BINGO** (de 2 a 20): quien crea la sala canta las bolillas y los demás marcan su cartilla.
+- **Ocho locos** (de 2 a 8): descarta por color o número, suelta los 8 y grita «¡Última!» antes de que te pillen. También en parejas.
+- **Ludo** (de 2 a 4): saca tus fichas, come las ajenas y llega primero a la meta. En salas o en un solo celular al centro.
 - **El Impostor** (de 3 a 20): un solo celular que pasa de mano en mano. Todos ven la misma palabra, menos uno.
 
 Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby usan Firebase Realtime Database con cuenta de Google (solo nombre y foto, sin correo). El navegador de quien crea la sala lleva las reglas del juego, así que es para grupos de confianza.
@@ -24,6 +26,18 @@ El **tablero** es una pantalla grande al centro (PC, tablet o TV): muestra el QR
 3. Quien canta saca las bolillas y acepta o rechaza cada BINGO. Cada quien marca a mano y solo ve la bolilla del momento.
 
 Si quien canta se va a mitad de partida, se le pregunta a otra persona si quiere cantar.
+
+## Jugar Ocho locos
+
+1. En `/ocho-locos/`, **Crear sala**: elige si juegas o si esa pantalla es el tablero, todos contra todos o parejas (4, 6 u 8), si los +2 y +4 se suman, cómo se roba y el tiempo por turno.
+2. Suelta una carta del mismo color o número; todo 8 cambia el color.
+3. Al quedarte con una carta, toca **¡Última!**. Si se te olvida y te tocan **¡Pillado!**, robas dos; quien acusa mal roba una.
+
+## Jugar Ludo
+
+1. En `/ludo/`, elige **Cada quien en su celular** (salas) o **Un solo celular al centro**, que no pide cuenta y sigue sin internet una vez cargado.
+2. Partida rápida (2 fichas, unos 13 minutos entre 4) o clásica (4 fichas, unos 40), todos contra todos o en parejas.
+3. Con 6 se saca ficha y se repite; también se repite al comer o al meter una ficha. En la partida rápida también se sale con 1.
 
 ## Jugar El Impostor
 

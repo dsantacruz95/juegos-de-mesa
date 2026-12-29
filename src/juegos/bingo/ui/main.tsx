@@ -1,10 +1,4 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import '../../../estilos/base.css';
+import { montar } from '../../../ui/raiz';
 import { SalasBingo } from './Salas';
 
-createRoot(document.getElementById('raiz')!).render(
-  <StrictMode>
-    <SalasBingo />
-  </StrictMode>,
-);
+montar(<SalasBingo />);

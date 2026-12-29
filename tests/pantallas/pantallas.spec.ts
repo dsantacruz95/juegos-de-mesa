@@ -117,7 +117,7 @@ for (const [nombre, url, pasos] of PARADAS) {
 
 test('volver va siempre arriba a la izquierda y lleva a la portada', async ({ page }) => {
   const sitios: number[][] = [];
-  for (const url of ['zas/', 'zas/#salas', 'bichos/?cuenta=no', 'bichos/', 'bingo/', 'impostor/']) {
+  for (const url of ['zas/', 'zas/#salas', 'bichos/?cuenta=no', 'bichos/', 'bingo/', 'ludo/', 'ludo/#salas', 'ocho-locos/', 'impostor/']) {
     await page.goto(url);
     const enlace = page.getByRole('link', { name: /^← / });
     const { x, y } = (await enlace.boundingBox())!;
@@ -128,7 +128,7 @@ test('volver va siempre arriba a la izquierda y lleva a la portada', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Juegos de mesa' })).toBeVisible();
 });
 
-for (const juego of ['zas', 'bichos', 'bingo']) {
+for (const juego of ['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos']) {
   test(`${juego}: con lo de siempre, la sala se crea en dos toques`, async ({ page }) => {
     await page.goto(`${juego}/#salas`);
     await boton(page, 'Crear sala').click();
@@ -188,4 +188,16 @@ test('con movimiento reducido nada se mueve; sin él, solo cambian transform y o
     }
     await contexto.close();
   }
+});
+
+// Con la prueba base: aquí sí hay errores en la página.
+base('si falta una parte del juego, no queda en blanco y se puede volver a cargar', async ({ page }) => {
+  const parte = '**/juegos/ludo/ui/Salas.tsx*';
+  await page.route(parte, (ruta) => ruta.abort());
+  await page.goto('ludo/#salas');
+  await expect(page.getByRole('heading', { level: 1, name: 'Algo se rompió' })).toBeVisible();
+  expect(await revisar(page)).toEqual([]);
+  await page.unroute(parte);
+  await boton(page, 'Volver a cargar').click();
+  await expect(boton(page, 'Crear sala')).toBeVisible();
 });
