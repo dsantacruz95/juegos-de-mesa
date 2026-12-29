@@ -164,6 +164,13 @@ export function Partida(props: PropsDePartida) {
     return () => clearTimeout(id);
   }, [hayJugadas]);
 
+  // El botón recién usado desaparece: el foco va a la bandeja del dado, que es «Tirar» cuando me toca.
+  useEffect(() => {
+    if (!conTeclado.current || hayJugadas || terminada) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    pagina.current?.querySelector<HTMLElement>('[data-dado]')?.focus();
+  });
+
   const [tapar, ponerTapar] = useState(false);
   useEffect(() => {
     if (!terminada) return ponerTapar(false);

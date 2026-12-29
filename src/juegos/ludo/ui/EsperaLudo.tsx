@@ -5,7 +5,7 @@ import { DefinicionesNeon } from '../../../ui/emotes/neon';
 import { Espera } from '../../../ui/Espera';
 import { useMedia } from '../../../ui/ganchos';
 import { TONOS } from '../escena/colores';
-import { BASE, MAX_JUGADORES, type Color } from '../motor';
+import { BASE, MAX_JUGADORES, type Color, type JugadorLudo } from '../motor';
 import { BotonAyuda, BotonSonido } from './Ayuda';
 import { NOMBRE_DE_LARGO, NOMBRE_DE_MODO, nombreDeTiempo, Reglas } from './CamposDeSala';
 import estilos from './EsperaLudo.module.css';
@@ -17,7 +17,6 @@ import { DURACION } from './textos';
 
 /** La misma medida que en la hoja de estilos. */
 const TRES_COLUMNAS = '(min-width: 1100px) and (min-height: 600px)';
-const CASAS: readonly Color[] = [0, 1, 2, 3];
 /** En el dibujo se avanza en sentido horario desde abajo a la izquierda. */
 const ORDEN_EN_PANTALLA: readonly Color[] = [1, 2, 0, 3];
 const PAREJAS = [
@@ -89,6 +88,20 @@ export function EsperaLudo({ mesa, alertas, qr }: Omit<PropsDeSala, 'avisos'> & 
         </Espera>
       </div>
     </ConEmotes>
+  );
+}
+
+/** Quién va con quién según las casas. */
+export function Parejas({ jugadores }: { jugadores: readonly JugadorLudo[] }) {
+  return (
+    <ul className={estilos.parejas} aria-label="Parejas">
+      {PAREJAS.map((par) => (
+        <li key={par[0]}>
+          <b>{par.map((c) => TONOS[c].nombre).join(' con ')}</b>
+          <span>{par.map((c) => jugadores.find((j) => j.color === c)?.apodo ?? 'falta alguien').join(' y ')}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -183,16 +196,7 @@ function Casas({ mesa }: { mesa: PropsDeSala['mesa'] }) {
           })}
         </div>
       </Lienzo>
-      {parejas && (
-        <ul className={estilos.parejas}>
-          {PAREJAS.map((par) => (
-            <li key={par[0]}>
-              <b>{par.map((c) => TONOS[c].nombre).join(' con ')}</b>
-              <span>{CASAS.filter((c) => par.some((p) => p === c)).map((c) => en(c)?.apodo ?? 'falta alguien').join(' y ')}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {parejas && <Parejas jugadores={jugadores} />}
     </section>
   );
 }

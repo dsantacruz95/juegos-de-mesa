@@ -7,12 +7,13 @@ import estilos from './Dado.module.css';
 export function BandejaDelDado({ color, puede, dice, className = '', alTirar }: { color: Color | null; puede: boolean; dice: string; className?: string; alTirar(): void }) {
   const estilo = { '--jugador': color === null ? '#7d6bff' : TONOS[color].neon } as CSSProperties;
   return puede ? (
-    <button type="button" className={`${estilos.bandeja} ${className}`} style={estilo} aria-label="Tirar el dado" onClick={alTirar}>
+    <button type="button" data-dado className={`${estilos.bandeja} ${className}`} style={estilo} aria-label="Tirar el dado" onClick={alTirar}>
       <span className={estilos.hueco} data-zona="dado" />
       <span className={estilos.rotulo}>Tirar</span>
     </button>
   ) : (
-    <div className={`${estilos.bandeja} ${className}`} style={estilo}>
+    // Recibe el foco del teclado mientras no toca tirar.
+    <div data-dado tabIndex={-1} role="group" aria-label={dice || 'Dado'} className={`${estilos.bandeja} ${className}`} style={estilo}>
       <span className={estilos.hueco} data-zona="dado" />
       <span className={estilos.leyenda}>{dice}</span>
     </div>

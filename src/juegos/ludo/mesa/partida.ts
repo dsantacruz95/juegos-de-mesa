@@ -52,15 +52,12 @@ export const armadoDe = ({ jugadores, opciones }: EstadoLudo): Armado => ({
 
 const Guardada = v.strictObject({ v: v.literal(1), guardado: v.number(), estado: Guardado });
 
-/** Lo que el motor da por hecho: si no se cumple, se rompería al jugar. */
-function entera({ partida, jugadores }: EstadoLudo): boolean {
-  if (!partida || partida.puestos.length < 2) return false;
-  const de = (color: Color) => partida.puestos.some((p) => p.color === color);
-  if (!partida.puestos.every((p) => jugadores.some((j) => j.id === p.jugadorId && j.color === p.color))) return false;
-  const { fase, turno, orden } = partida;
-  if (fase === 'finPartida') return !turno && orden.length > 0 && orden.every(de);
-  return !!turno && de(turno.color) && de(turno.mueve) && (turno.paso === 'elegir') === (turno.dado !== null);
-}
+/** En la mesa nadie se va: además de coherente (lo mira `Guardado`), hay partida y cada puesto tiene a su jugador. */
+const entera = ({ partida, jugadores }: EstadoLudo): boolean =>
+  !!partida && partida.puestos.every((p) => jugadores.some((j) => j.id === p.jugadorId && j.color === p.color));
+
+/** La hora para el guion. Si el reloj del equipo se atrasó, no puede ser menor que la de lo ya pasado. */
+export const horaDe = ({ sucesos }: EstadoLudo): number => Math.max(Date.now(), sucesos.at(-1)?.t ?? 0);
 
 /** La partida a medias o recién terminada. Lo dañado o de otra versión se descarta. */
 export function leerPartida(): EstadoLudo | null {

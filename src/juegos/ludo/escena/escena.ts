@@ -30,6 +30,8 @@ const RECORRE = 6;
 /** Cada cuánto una ficha se mueve sola mientras nadie juega. */
 const GESTO_MS = 4_600;
 const DURA_GESTO_MS = 620;
+/** Sin toques ni novedades por este rato, todo se queda quieto: no se gasta batería. */
+const REPOSO_MS = 12_000;
 /** La mascota de quien juega da un salto cada tanto. */
 const SALTO_MS = 1_700;
 
@@ -141,6 +143,11 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
   const mascotas = new Map<Casa, { x: number; z: number; lado: number }>();
   const encendida = [0, 0, 0, 0];
   let despertar: ReturnType<typeof setTimeout> | undefined;
+  /** El último toque o novedad. */
+  let novedad = ahora();
+  let enReposo = false;
+  /** Sin nada que moverse solo: por preferencia o por llevar rato esperando. */
+  let quieto = reducido;
 
   const enLugar = (casa: Casa) => (casa - (estado?.frente ?? 0) + 4) % 4;
   const lugar = (casa: Casa, ficha: number, avance: Avance) => girar(lugarDe(casa, ficha, avance), -(estado?.frente ?? 0));
@@ -227,7 +234,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
     const cuenta = [0, 0, 0, 0];
     let n = 0;
     const gesto = Math.floor(t / GESTO_MS);
-    const quienSaluda = cuadro.libre && !reducido ? (gesto * 7919) % cuadro.poses.length : -1;
+    const quienSaluda = cuadro.libre && !quieto ? (gesto * 7919) % cuadro.poses.length : -1;
     for (const [indice, pose] of cuadro.poses.entries()) {
       const { color: casa, ficha } = pose;
       const compas = claveDeSitio(casa, pose.a);
@@ -281,7 +288,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
         x += actual.x;
         z += actual.z;
         const elegible = estado!.elegibles.some((e) => e.color === casa && e.ficha === ficha);
-        if (elegible && !reducido) {
+        if (elegible && !quieto) {
           const f = (t / 560) % 1;
           y += 1.9 * f * (1 - f);
           estira = 1 + 0.12 * Math.sin(Math.PI * f) - 0.13 * (1 - Math.sin(Math.PI * f));
@@ -305,7 +312,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       cuerpos[casa]!.setMatrixAt(cuenta[casa]!++, auxiliar.matrix);
       // Parpadean cada uno a su ritmo.
       const cierra = (t + indice * 1_370) % 3_900;
-      const abierto = !reducido && cierra < 150 ? Math.max(0.08, Math.abs(cierra / 75 - 1)) : 1;
+      const abierto = !quieto && cierra < 150 ? Math.max(0.08, Math.abs(cierra / 75 - 1)) : 1;
       matriz.compose(punto.set(OJOS[0], OJOS[1], OJOS[2]), cuaternion.setFromAxisAngle(otro.set(1, 0, 0), MIRA), new Vector3(1, abierto, 1));
       miradas.setMatrixAt(n, matriz.premultiply(auxiliar.matrix));
       const sube = Math.max(0, y - altoDe(pose.a));
@@ -377,7 +384,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
           const p = Math.min(1, llego / 800);
           salto = 0.95 * Math.abs(Math.sin(p * Math.PI * 2)) * (1 - 0.4 * p);
           giro = suave(p) * Math.PI * 2;
-        } else if (estado!.turno === casa) {
+        } else if (estado!.turno === casa && !enReposo) {
           const f = (t % SALTO_MS) / 460;
           if (f < 1) {
             salto = 0.9 * f * (1 - f);
@@ -392,7 +399,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       auxiliar.updateMatrix();
       cuerpos[casa]!.setMatrixAt(cuenta[casa]!++, auxiliar.matrix);
       const cierra = (t + casa * 990) % 4_300;
-      matriz.compose(punto.set(OJOS[0], OJOS[1], OJOS[2]), cuaternion.setFromAxisAngle(otro.set(1, 0, 0), MIRA), new Vector3(1, !reducido && cierra < 150 ? 0.1 : 1, 1));
+      matriz.compose(punto.set(OJOS[0], OJOS[1], OJOS[2]), cuaternion.setFromAxisAngle(otro.set(1, 0, 0), MIRA), new Vector3(1, !quieto && cierra < 150 ? 0.1 : 1, 1));
       miradas.setMatrixAt(n, matriz.premultiply(auxiliar.matrix));
       sombras.setMatrixAt(n++, matriz.makeScale(m.lado * 1.5, 1, m.lado * 1.2).setPosition(m.x, 0.01, m.z));
       // Solo quien juega: un anillo de luz en el piso, separado de las patas.
@@ -406,7 +413,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
 
   function pintarElegibles(t: number): void {
     const { elegibles, senalada } = estado!;
-    const late = reducido ? 1 : 0.75 + 0.25 * Math.sin(t / 170);
+    const late = quieto ? 1 : 0.75 + 0.25 * Math.sin(t / 170);
     let nPasos = 0;
     let nLuces = 0;
     elegibles.forEach((e, i) => {
@@ -419,7 +426,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       aros.setColorAt(i, tono.clone().multiplyScalar(fuerza));
       const [dx, dz] = lugar(e.color, e.ficha, e.a);
       const y = altoDe(e.a) + 0.05;
-      const abre = reducido ? 1 : 1 + 0.1 * Math.sin(t / 170 + 1);
+      const abre = quieto ? 1 : 1 + 0.1 * Math.sin(t / 170 + 1);
       destinos.setMatrixAt(i, matriz.makeScale(abre, 1, abre).setPosition(dx, y, dz));
       destinos.setColorAt(i, tono.clone().multiplyScalar(fuerza));
       luces.setMatrixAt(nLuces, matriz.makeScale(2.6, 1, 2.6).setPosition(dx, y - 0.02, dz));
@@ -429,7 +436,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       // El camino: puntos que corren hacia el destino.
       for (let a = Math.max(0, e.de) + 1; a < e.a && nPasos < 24; a++) {
         const [px, pz] = lugar(e.color, e.ficha, a);
-        const ola = reducido ? 0.7 : 0.45 + 0.55 * Math.max(0, Math.sin(t / 150 - (a - e.de) * 0.9));
+        const ola = quieto ? 0.7 : 0.45 + 0.55 * Math.max(0, Math.sin(t / 150 - (a - e.de) * 0.9));
         pasos.setMatrixAt(nPasos, matriz.makeScale(0.5, 1, 0.5).setPosition(px, altoDe(a) + 0.04, pz));
         pasos.setColorAt(nPasos++, tono.clone().multiplyScalar(ola * fuerza));
       }
@@ -456,18 +463,18 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
     bandeja.scale.setScalar(radio);
     const casa = estado!.turno ?? tiro?.color ?? 0;
     color.set(TONOS[casa].neon);
-    const late = estado!.invita && !reducido ? 1 + 0.35 * Math.sin(t / 260) : 1;
+    const late = estado!.invita && !quieto ? 1 + 0.35 * Math.sin(t / 260) : 1;
     aroBandeja.material.color.copy(color).multiplyScalar(late);
     luzBandeja.material.color.copy(color);
     luzBandeja.material.opacity = estado!.invita ? 0.6 * late : 0.38;
     dado.scale.setScalar(lado);
     if (estado!.invita) {
-      const flota = reducido ? 0 : Math.sin(t / 420) * 0.07;
+      const flota = quieto ? 0 : Math.sin(t / 420) * 0.07;
       dado.position.copy(centro).setY(centro.y + lado * (0.92 + flota));
-      dado.setRotationFromEuler(invita(reducido ? 900 : t));
+      dado.setRotationFromEuler(invita(quieto ? 900 : t));
       sombraDado.position.copy(centro).setY(centro.y + 0.02);
       sombraDado.scale.setScalar(lado * (1.35 - flota));
-      return !reducido;
+      return !quieto;
     }
     if (!tiro) return false;
     const clave = `${tiro.semilla}:${tiro.n}:${Math.round(centro.x * 4)}:${Math.round(centro.z * 4)}`;
@@ -542,6 +549,8 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
   function pintar(t: number, dt: number): boolean {
     if (!estado || !tablero) return false;
     const cuadro = estado.cuadro(t);
+    enReposo = cuadro.libre && !lanzados.length && t - novedad >= REPOSO_MS;
+    quieto = reducido || enReposo;
     let sigue = !cuadro.libre;
     for (const casa of CASAS) {
       const meta = estado.turno === casa ? 1 : 0;
@@ -549,7 +558,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       if (Math.abs(meta - encendida[casa]!) > 0.01) sigue = true;
       tablero.encender(casa, encendida[casa]!);
     }
-    if (!reducido) {
+    if (!quieto) {
       tablero.gema.rotation.y += dt * 1.1;
       tablero.gema.position.y = 0.78;
     }
@@ -575,11 +584,21 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
   /** En reposo no se dibuja; cada tanto una ficha saluda o parpadea y se vuelve a parar. */
   function dormir(t: number): void {
     clearTimeout(despertar);
-    if (reducido || calidad === 'baja' || opciones.quieta) return;
+    if (quieto || calidad === 'baja' || opciones.quieta) return;
     const conMascota = estado!.turno !== null && !!zonas.mascotas[estado!.turno]?.ancho;
     const falta = (cada: number) => cada - (t % cada) + 10;
     despertar = setTimeout(() => bucle.pedir(), Math.min(falta(GESTO_MS), conMascota ? falta(SALTO_MS) : Infinity));
   }
+
+  /** Algo pasó: si estaba en reposo, se retoma en el acto. */
+  function avivar(): void {
+    novedad = ahora();
+    if (!enReposo) return;
+    enReposo = false;
+    bucle.pedir();
+  }
+  const TOQUES = ['pointerdown', 'pointermove', 'keydown'] as const;
+  for (const toque of TOQUES) addEventListener(toque, avivar, true);
 
   const bucle = crearBucle(
     pintar,
@@ -639,6 +658,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
     colocar(nuevas) {
       const texto = JSON.stringify(nuevas);
       if (liberada || texto === puestas) return;
+      avivar();
       puestas = texto;
       zonas = nuevas;
       situar();
@@ -652,6 +672,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       const ahoraSeVe = JSON.stringify([porCasa, frente, mesa, turno, invita, elegibles, senalada, poses, dado, acto?.suceso.id, libre]);
       const igual = ahoraSeVe === seVe;
       seVe = ahoraSeVe;
+      if (!igual) avivar();
       if (primero || `${porCasa}${frente}${mesa}` !== armado) situar();
       if (visible && !igual) bucle.pedir();
     },
@@ -659,6 +680,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
       // Sin movimiento no hay vuelo que ver: la sacudida de la placa la pone el HTML.
       if (reducido || lanzados.some((x) => x.id === l.id)) return;
       lanzados.push(l);
+      avivar();
       if (visible) bucle.pedir();
     },
     puntos: () =>
@@ -678,6 +700,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
     },
     pausar(si) {
       if (si) clearTimeout(despertar);
+      else novedad = ahora();
       bucle.pausar(si);
     },
     dibujar: () => void (liberada || pintar(ahora(), 0)),
@@ -694,6 +717,7 @@ export async function crearEscena(canvas: HTMLCanvasElement, opciones: OpcionesE
     liberar() {
       if (liberada) return;
       liberada = true;
+      for (const toque of TOQUES) removeEventListener(toque, avivar, true);
       clearTimeout(despertar);
       bucle.pausar(true);
       sol.dispose();

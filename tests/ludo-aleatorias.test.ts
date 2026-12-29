@@ -1,4 +1,5 @@
 // Partidas al azar: siempre terminan y ninguna ficha se pierde ni se duplica.
+import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {
   aplicar,
@@ -14,6 +15,7 @@ import {
   type Modo,
   type Partida,
 } from '../src/juegos/ludo/motor';
+import { Guardado } from '../src/juegos/ludo/red/mensajes';
 import { semilla } from './apoyo';
 
 const PARTIDAS = 25;
@@ -78,6 +80,8 @@ function jugar(personas: number, modo: Modo, largo: Largo, n: number): void {
       hacer({ tipo: 'mover', turnoId: turno.id, ficha: jugadas[Math.floor(azar() * jugadas.length)]!.ficha, jugadorId: puesto.jugadorId });
     }
     revisar(p, e, desde);
+    // Nada de lo que produce el motor puede rechazarse por incoherente.
+    exigir(v.is(Guardado, e), 'la copia no se aceptaría');
     const ahoraP = e.partida;
     if (!ahoraP) break;
     for (const x of ahoraP.puestos) {

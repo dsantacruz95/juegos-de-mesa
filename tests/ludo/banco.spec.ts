@@ -150,7 +150,17 @@ test('un turno con el teclado: se tira una sola vez, se elige y se cuenta lo que
   await page.keyboard.press('Enter');
   expect((await enviados(page)).filter((e) => e[0] === 'mover')).toHaveLength(1);
   await expect(estado).toContainText(/Avanzaste|Sacaste una ficha|Te comiste/, { timeout: 10_000 });
-  await expect(tirar).toBeVisible();
+  // Con 6 me vuelve a tocar: el foco queda en «Tirar».
+  await expect(tirar).toBeFocused();
+
+  // Con 4 pasa el turno: queda en la bandeja del dado.
+  await page.evaluate(() => (window.api.dado = 4));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-ficha]').first()).toBeFocused({ timeout: 10_000 });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Turno de /, { timeout: 10_000 });
+  await libre(page);
+  await expect(page.locator('[data-dado]')).toBeFocused();
   expect(errores).toEqual([]);
 });
 

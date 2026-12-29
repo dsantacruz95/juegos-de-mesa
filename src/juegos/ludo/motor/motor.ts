@@ -9,6 +9,7 @@ import {
   MAX_SUCESOS,
   META,
   MIN_JUGADORES,
+  REMATE_MS,
   SEGUNDOS_POR_DEFECTO,
   VENCIDOS_PARA_AUTOMATICO,
 } from './constantes';
@@ -75,6 +76,7 @@ export function avanzar(estado: EstadoLudo, { ahora, azar, sinRed }: Contexto): 
     const turno = e.partida!.turno!;
     turno.desde += hueco;
     if (turno.limite !== null) turno.limite += hueco;
+    if (e.privado.repuesto) e.privado.repuesto.tope += hueco;
     if (sinRed) return e;
   }
   if (ahora >= vence(e)) jugarSolo(e, { ahora, azar });
@@ -186,11 +188,23 @@ function conectar(e: EstadoLudo, jugadorId: string, conectado: boolean, { ahora 
   if (!puesto) return null;
   if (conectado) puesto.vencidos = 0;
   if (turno && turno.color === puesto.color) {
-    if (conectado) reiniciarReloj(e, turno, ahora);
+    if (conectado) volverAlTurno(e, turno, ahora);
     // La espera del automático cuenta desde que se fue, no desde que empezó su turno.
     else turno.desde = Math.max(turno.desde, ahora);
   }
   return null;
+}
+
+/** El tiempo entero se devuelve una vez por turno: si no, saliendo y volviendo no se acababa nunca. */
+function volverAlTurno(e: EstadoLudo, turno: Turno, ahora: number): void {
+  const { repuesto } = e.privado;
+  if (repuesto?.turno !== turno.id) {
+    reiniciarReloj(e, turno, ahora);
+    if (turno.limite !== null) e.privado.repuesto = { turno: turno.id, tope: turno.limite + REMATE_MS };
+  } else if (turno.limite !== null) {
+    // Otro corte breve al filo del límite no hace perder el turno, pero hay un tope.
+    turno.limite = Math.min(repuesto.tope, Math.max(turno.limite, ahora + REMATE_MS));
+  }
 }
 
 function iniciar(e: EstadoLudo, { ahora, azar }: Contexto): MotivoNegado | MotivoLocal | null {

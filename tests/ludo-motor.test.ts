@@ -355,6 +355,48 @@ describe('reloj', () => {
   });
 });
 
+describe('salir y volver en el propio turno', () => {
+  const caerse = (s: ReturnType<typeof jugando>, fuera: number, dentro: number) => {
+    s.hacer({ tipo: 'conexion', conectado: false }, 'j0');
+    s.pasar(fuera);
+    s.hacer({ tipo: 'conexion', conectado: true }, 'j0');
+    s.pasar(dentro);
+  };
+
+  it('el tiempo entero se devuelve una sola vez: repitiendo no se frena la partida', () => {
+    const s = jugando();
+    const turno = s.p.turno!.id;
+    s.dado(2);
+    for (let i = 0; i < 12 && s.p.turno!.id === turno; i++) caerse(s, 500, 8_000);
+    expect(s.p.turno!.id).not.toBe(turno);
+  });
+
+  it('un corte breve no hace perder el turno, ni el segundo al filo del límite', () => {
+    const s = jugando();
+    const turno = s.p.turno!.id;
+    s.pasar(12_000);
+    caerse(s, 1_500, 0);
+    expect(s.p.turno!.limite).toBe(s.ahora + 15_000);
+    s.pasar(14_000);
+    caerse(s, 1_500, 4_000);
+    expect(s.p.turno!.id).toBe(turno);
+    s.pasar(2_000);
+    expect(s.p.turno!.id).not.toBe(turno);
+  });
+
+  it('el turno siguiente vuelve a tener su devolución', () => {
+    const s = jugando();
+    caerse(s, 500, 0);
+    s.tirar(2);
+    s.pasar(10_000);
+    s.hacer({ tipo: 'conexion', conectado: false }, s.deQuien());
+    const quien = s.deQuien();
+    s.pasar(500);
+    s.hacer({ tipo: 'conexion', conectado: true }, quien);
+    expect(s.p.turno!.limite).toBe(s.ahora + 15_000);
+  });
+});
+
 describe('salir y expulsar', () => {
   for (const tipo of ['salir', 'expulsar'] as const) {
     it(`${tipo} en todos contra todos retira las fichas en cada fase (CL29, CL30)`, () => {

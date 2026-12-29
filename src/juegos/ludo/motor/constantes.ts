@@ -16,6 +16,8 @@ export const SEGUNDOS_DE_TURNO = [15, 30, null] as const;
 export const SEGUNDOS_POR_DEFECTO = 15;
 /** Margen para una jugada enviada a tiempo, como en los demás juegos. */
 export const GRACIA_MS = 500;
+/** Lo mínimo que le queda a quien vuelve por segunda vez en el mismo turno. */
+export const REMATE_MS = 5_000;
 /** Vencidos seguidos que dejan a alguien en automático. */
 export const VENCIDOS_PARA_AUTOMATICO = 3;
 /** Lo que espera el juego antes de cada paso de quien está en automático o desconectado. */

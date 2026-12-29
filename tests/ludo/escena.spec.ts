@@ -238,6 +238,20 @@ test.describe('con movimiento', () => {
     expect(errores).toEqual([]);
   });
 
+  test('esperando sin toques deja de dibujar, y un toque la despierta en el acto', async ({ page }) => {
+    const errores = await abrir(page, 'momento=tira');
+    await libre(page);
+    // El dado flota: hay cuadros todo el rato, hasta que pasan unos 12 s sin nada.
+    await quieta(page);
+    const antes = await cuadros(page);
+    // Ni gestos sueltos.
+    await page.waitForTimeout(5_000);
+    expect(await cuadros(page)).toBe(antes);
+    await page.mouse.move(5, 5);
+    await expect.poll(() => cuadros(page)).toBeGreaterThan(antes + 1);
+    expect(errores).toEqual([]);
+  });
+
   test('con la pestaña oculta no dibuja, y al volver sigue', async ({ page }) => {
     await abrir(page);
     const ocultar = (oculta: boolean) =>

@@ -113,6 +113,21 @@ test('crear en dos toques, entrar con código, elegir casa, una partida rápida 
   await ana.setViewportSize(PC);
   await foto(ana, 'final-1366x768');
 
+  // Al elegir parejas se ve quién va con quién, y quien dirige puede expulsar desde aquí.
+  const parejas = (p: Page) => final(p).getByRole('list', { name: 'Parejas' });
+  await expect(parejas(ana)).toHaveCount(0);
+  await final(ana).getByText('Cambiar reglas').click();
+  await ana.getByRole('radio', { name: 'En parejas' }).check();
+  await expect(parejas(beto)).toContainText(/Celeste con Lima.+ y Beto/);
+  await ana.setViewportSize(CELULAR);
+  await parejas(ana).scrollIntoViewIfNeeded();
+  await foto(ana, 'final-parejas-390x780');
+  await ana.getByRole('radio', { name: 'Todos contra todos' }).check();
+  await final(ana).getByText('Expulsar a alguien').click();
+  await expect(boton(ana, 'Expulsar a Beto')).toBeVisible();
+  await expect(final(beto).getByText('Expulsar a alguien')).toHaveCount(0);
+  await ana.setViewportSize(PC);
+
   // Otra partida con los mismos colores.
   await boton(ana, 'Otra partida').click();
   await expect(final(beto)).toHaveCount(0);
@@ -222,6 +237,26 @@ test('quien no juega pasa a automático y vuelve con «Aquí estoy»', async ({ 
   await jugarHasta([ana], () => aqui.isVisible());
   await aqui.click();
   await expect(aqui).toHaveCount(0);
+});
+
+test('quien creó la sala expulsa desde el menú en plena partida', async ({ persona }) => {
+  const ana = await persona({ pantalla: CELULAR });
+  const codigo = await crear(ana, { apodo: 'Ana', ajustes: sinLimite });
+  const beto = await persona({ pantalla: CELULAR });
+  await entrar(beto, codigo, 'Beto');
+  await empezar(ana);
+
+  await boton(beto, 'Menú de la sala').click();
+  await expect(boton(beto, /^Expulsar/)).toHaveCount(0);
+  await boton(beto, 'Volver al juego').click();
+
+  await boton(ana, 'Menú de la sala').click();
+  await foto(ana, 'menu-expulsar-390x780');
+  await boton(ana, 'Expulsar a Beto').click();
+  await boton(ana, 'Sí').click();
+  await expect(beto.getByText('Quien creó la sala te sacó de ella.')).toBeVisible();
+  // Con una sola persona la partida se detiene y se vuelve a la espera.
+  await expect(boton(ana, 'Empezar partida')).toBeVisible();
 });
 
 test('con un solo celular no sale ninguna petición a Firebase ni a Google', async ({ page }) => {

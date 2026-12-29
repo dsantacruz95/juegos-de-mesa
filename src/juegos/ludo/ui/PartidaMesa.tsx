@@ -8,7 +8,7 @@ import { TONOS } from '../escena/colores';
 import type { EstadoEscena } from '../escena/tipos';
 import { distintas, jugadasDe, META, type Color, type EstadoLudo, type Suceso } from '../motor';
 import { Muneco } from '../mesa/Muneco';
-import { jugarEnMesa } from '../mesa/partida';
+import { horaDe, jugarEnMesa } from '../mesa/partida';
 import { BandejaDelDado } from './Dado';
 import { Fondo } from './Fondo';
 import { IconoMenu } from './Iconos';
@@ -44,7 +44,7 @@ export function PartidaMesa({ inicial, alCambiar, alRepetir, alArmar, alSalir }:
   const ultimo = useRef(inicial);
   const partida = estado.partida!;
   const { turno, puestos } = partida;
-  const { cuadro, actual, actos } = useGuion(partida, estado.sucesos, Date.now());
+  const { cuadro, actual, actos } = useGuion(partida, estado.sucesos, horaDe(estado));
   const [senalada, senalar] = useState<number | null>(null);
   const [enPausa, pausar] = useState(false);
   useDespierto(true);

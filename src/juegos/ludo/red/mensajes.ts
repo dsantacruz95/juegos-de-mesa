@@ -4,9 +4,11 @@ import type { DatosDeSala } from '../../../sala/nucleo/juego';
 import { camposDeHola, camposDeSala, Emote, EmoteDeOtro, entero, Fin, id, MOTIVOS_RECHAZO, numero, Ping, Pong, Salir, texto } from '../../../sala/nucleo/mensajes';
 import {
   BASE,
+  jugadasDe,
   MAX_JUGADORES,
   MAX_SUCESOS,
   META,
+  MIN_JUGADORES,
   type EstadoLudo,
   type JugadorLudo,
   type Opciones,
@@ -83,15 +85,33 @@ const turno = v.strictObject({
   desde: numero,
   limite: v.nullable(numero),
 });
+const distintos = (colores: readonly number[]) => new Set(colores).size === colores.length;
+
+/** Lo que el motor y las pantallas dan por hecho: si no se cumple, se romperían. */
+function coherente({ fase, modo, largo, puestos, turno, orden }: Partida): boolean {
+  if (puestos.length < (modo === 'parejas' ? MAX_JUGADORES : MIN_JUGADORES)) return false;
+  // En orden de turno, que es el de los colores, y con las fichas de ese largo.
+  if (!puestos.every((p, i) => (i === 0 || puestos[i - 1]!.color < p.color) && p.fichas.length === (largo === 'rapido' ? 2 : 4))) return false;
+  const de = (color: number) => puestos.some((p) => p.color === color);
+  if (fase === 'finPartida') return !turno && orden.length === puestos.length && distintos(orden) && orden.every(de);
+  if (!turno || orden.length > 0 || !de(turno.color)) return false;
+  if (turno.mueve !== turno.color && !(modo === 'parejas' && turno.mueve === (turno.color + 2) % 4)) return false;
+  if (turno.paso === 'tirar') return turno.dado === null;
+  return turno.dado !== null && jugadasDe({ fase, modo, largo, puestos, turno, orden }, turno.mueve, turno.dado).length > 0;
+}
+
 const partida = v.nullable(
-  v.strictObject({
-    fase: v.picklist(['jugando', 'finPartida']),
-    modo,
-    largo,
-    puestos: v.pipe(v.array(puesto), v.maxLength(MAX_JUGADORES)),
-    turno: v.nullable(turno),
-    orden,
-  }),
+  v.pipe(
+    v.strictObject({
+      fase: v.picklist(['jugando', 'finPartida']),
+      modo,
+      largo,
+      puestos: v.pipe(v.array(puesto), v.maxLength(MAX_JUGADORES)),
+      turno: v.nullable(turno),
+      orden,
+    }),
+    v.check(coherente),
+  ),
 );
 
 const comun = { id: entero, t: numero };
@@ -140,13 +160,13 @@ export const Guardado: v.GenericSchema<unknown, EstadoLudo> = v.pipe(
     partida,
     sucesos,
     version: entero,
-    privado: v.strictObject({ siguienteId: entero, revisado: v.nullable(numero) }),
+    privado: v.strictObject({
+      siguienteId: entero,
+      revisado: v.nullable(numero),
+      repuesto: v.optional(v.strictObject({ turno: entero, tope: numero })),
+    }),
   }),
-  v.check(({ jugadores, partida }) => {
-    const distintos = (lista: { color: number }[]) => new Set(lista.map((x) => x.color)).size === lista.length;
-    if (!distintos(jugadores)) return false;
-    return !partida || (distintos(partida.puestos) && partida.puestos.every((p) => p.fichas.length === (partida.largo === 'rapido' ? 2 : 4)));
-  }),
+  v.check(({ jugadores }) => distintos(jugadores.map((j) => j.color))),
 );
 
 const cambio = {

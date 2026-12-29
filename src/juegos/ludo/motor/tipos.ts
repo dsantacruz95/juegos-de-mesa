@@ -97,7 +97,12 @@ export interface EstadoLudo {
   sucesos: Suceso[];
   version: number;
   /** No se difunde. */
-  privado: { siguienteId: number; revisado: number | null };
+  privado: {
+    siguienteId: number;
+    revisado: number | null;
+    /** El turno al que ya se le devolvió el tiempo por volver, y hasta cuándo puede estirarse. */
+    repuesto?: { turno: number; tope: number };
+  };
 }
 
 export type AccionLudo =

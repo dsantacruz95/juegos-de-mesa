@@ -66,3 +66,36 @@ button.icono {
   align-items: center;
   gap: 8px;
 }
+
+/* La lista para expulsar, en el menú y en el final. */
+.personas,
+.ayuda .personas {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 30rem);
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.personas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.personas svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--jugador);
+}
+
+.personas li > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

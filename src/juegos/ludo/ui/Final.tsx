@@ -7,8 +7,10 @@ import { apodoDe as apodoDeSala } from '../../../ui/textos';
 import { TONOS } from '../escena/colores';
 import { BASE, MAX_JUGADORES, META, MIN_JUGADORES, type Color, type Puesto } from '../motor';
 import { Reglas } from './CamposDeSala';
+import { Parejas } from './EsperaLudo';
 import estilos from './Final.module.css';
 import { Ficha } from './identidad';
+import { Personas } from './Menu';
 import { useTregua, type PropsDeSala } from './Sala';
 import { Simbolo } from './Simbolo';
 import { apodoDe, unir } from './textos';
@@ -76,6 +78,7 @@ function Pantalla({ mesa, orden, alertas, nombres, gane }: Omit<Props, 'celebrar
             </li>
           ))}
         </ol>
+        {opciones.modo === 'parejas' && <Parejas jugadores={jugadores.filter((j) => j.conectado)} />}
         {esAnfitrion ? (
           <>
             <button type="button" className={`principal ${estilos.otra}`} aria-disabled={!puede} onClick={() => puede && mesa.iniciar()}>
@@ -92,6 +95,12 @@ function Pantalla({ mesa, orden, alertas, nombres, gane }: Omit<Props, 'celebrar
           <details className={estilos.reglas}>
             <summary>Cambiar reglas</summary>
             <Reglas opciones={opciones} alCambiar={dirigir.cambiarOpciones} de="-final" />
+          </details>
+        )}
+        {esAnfitrion && jugadores.some((j) => j.id !== yo) && (
+          <details className={estilos.reglas}>
+            <summary>Expulsar a alguien</summary>
+            <Personas mesa={mesa} />
           </details>
         )}
         {esAnfitrion ? (
