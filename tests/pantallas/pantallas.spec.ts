@@ -171,7 +171,7 @@ test('con movimiento reducido nada se mueve; sin él, solo cambian transform y o
     const contexto = await browser.newContext({ reducedMotion: reducido ? 'reduce' : 'no-preference' });
     const page = await contexto.newPage();
     await page.route('https://lh3.googleusercontent.com/**', fotoSimulada);
-    for (const url of ['bichos/?cuenta=no', 'bichos/', 'bingo/?lista=vacia', 'zas/', 'bichos/?ajena=1&gente=3']) {
+    for (const url of ['./', 'bichos/?cuenta=no', 'bichos/', 'bingo/?lista=vacia', 'zas/', 'bichos/?ajena=1&gente=3']) {
       await page.goto(url);
       await page.locator('h1').first().waitFor();
       const animadas = await page.evaluate(() =>
@@ -188,6 +188,28 @@ test('con movimiento reducido nada se mueve; sin él, solo cambian transform y o
     }
     await contexto.close();
   }
+});
+
+test('si la sala termina de crearse justo al volver al lobby, se queda en ella', async ({ browser }) => {
+  const contexto = await browser.newContext({ reducedMotion: 'no-preference' });
+  const page = await contexto.newPage();
+  await page.goto('zas/?abrir=luego#salas');
+  await boton(page, 'Crear sala').click();
+  await boton(page, 'Crear sala').click();
+  await page.waitForFunction(() => 'abrir' in (window as unknown as { pantallas: object }).pantallas);
+  // La transición hacia el lobby espera su cuadro; ahí en medio se abre la sala.
+  await page.evaluate(() => {
+    document.startViewTransition = ((cambiar: () => void) => {
+      Object.assign(window, { cambiar });
+      return { ready: Promise.resolve() };
+    }) as never;
+  });
+  await page.getByRole('button', { name: /Volver|Cancelar/ }).click();
+  await page.evaluate(() => (window as unknown as { pantallas: { abrir(): void } }).pantallas.abrir());
+  await expect(page).toHaveURL(/#sala=/);
+  await page.evaluate(() => (window as unknown as { cambiar(): void }).cambiar());
+  await expect(page.getByRole('heading', { name: /^Jugadores \(1\// })).toBeVisible();
+  await contexto.close();
 });
 
 // Con la prueba base: aquí sí hay errores en la página.

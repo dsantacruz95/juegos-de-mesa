@@ -181,7 +181,9 @@ function Dentro<T extends TiposDeSala, J, A extends AnfitrionDeSala<T>, C extend
     if (nueva.tipo === 'entrar' || nueva.tipo === 'retomar') ponerEnlace(nueva.codigo);
     if (nueva.tipo === 'propia') ponerEnlace(nueva.anfitrion.codigo);
     // Con una sala de por medio el cambio es inmediato: nada queda a medias.
-    if (['lobby', 'crear', 'entrar'].includes(nueva.tipo) && libre()) conTransicion(() => poner(nueva));
+    // Y si mientras tanto terminó de crearse una, se queda en ella: con el lobby encima seguiría viva sin que se vea.
+    const enSala = (p: Pantalla<A, C>) => p !== pantalla && ['propia', 'ajena', 'retomar'].includes(p.tipo);
+    if (['lobby', 'crear', 'entrar'].includes(nueva.tipo) && libre()) conTransicion(() => poner((ahora) => (enSala(ahora) ? ahora : nueva)));
     else poner(nueva);
   };
   const alLobby = () => irA({ tipo: 'lobby' });

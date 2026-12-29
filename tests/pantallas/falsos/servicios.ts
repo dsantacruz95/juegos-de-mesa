@@ -1,5 +1,5 @@
 // Las salas, en la memoria de esta página: el núcleo real, sin red. Reemplaza a `src/ui/servicios.ts`.
-// lista=vacia|buscando|caida: el lobby · abrir=nunca|falla: al crear · unirse=nunca|falla: al entrar
+// lista=vacia|buscando|caida: el lobby · abrir=nunca|falla|luego: al crear (`luego` espera a `pantallas.abrir()`) · unirse=nunca|falla: al entrar
 // guardada=1: hay una sala propia que retomar · entran=3&cada=500: gente que llega a la sala que se cree
 // ajena=1: Beto ya creó una sala y la dirección apunta a ella, con &gente=2, &clave=secreta, &tablero=1
 import type { AnuncioSala, EstadoServicio } from '../../../src/sala/directorio/tipos';
@@ -56,6 +56,7 @@ export const transporte: TransporteConRelevo = {
   abrir: async (codigo) => {
     if (q.get('abrir') === 'nunca') return nunca;
     if (q.get('abrir') === 'falla') throw 'senalizacion_caida';
+    if (q.get('abrir') === 'luego') await new Promise<void>((abrir) => Object.assign((window as unknown as { pantallas: object }).pantallas, { abrir }));
     const sala = await propio.abrir(codigo);
     const cada = Number(q.get('cada') ?? 0);
     for (let i = 0; i < Number(q.get('entran') ?? 0); i++) setTimeout(() => void sentar(codigo, i), 300 + i * cada);
