@@ -1,0 +1,6 @@
+.carta {
+  display: block;
+  width: var(--ancho, 100%);
+  aspect-ratio: 5 / 7;
+  overflow: visible;
+}

@@ -1,0 +1,136 @@
+.marco {
+  position: relative;
+  min-width: 0;
+}
+
+.rollo {
+  /* Sitio para que las que sirven se asomen. */
+  padding: 12px 0 4px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.desplaza .rollo {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.abanico .rollo {
+  padding: 0;
+}
+
+.mano {
+  position: relative;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.mano li {
+  position: absolute;
+  transform: rotate(var(--giro));
+  transform-origin: 50% 160%;
+}
+
+.fluye li {
+  transition: left 260ms cubic-bezier(0.2, 0.9, 0.3, 1), top 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.mano button {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--ancho) * 0.12);
+  background: none;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 55%);
+  transition: transform 160ms, filter 160ms;
+}
+
+.mano button:hover:not(:disabled, [aria-disabled='true']) {
+  box-shadow: none;
+}
+
+.miTurno button[aria-disabled='true'] {
+  filter: brightness(0.62) saturate(0.75);
+}
+
+.vale button {
+  transform: translateY(-9px);
+  box-shadow: 0 0 0 2px #fff, 0 0 18px 3px var(--neon);
+}
+
+/* En filas no se asoma: le quitaría dedo a la de arriba. Brilla y las demás se apagan. */
+.filas .vale button {
+  transform: none;
+}
+
+.abanico .vale button {
+  transform: translateY(-20px);
+}
+
+.elegida {
+  z-index: 2;
+}
+
+.elegida button {
+  transform: translateY(-14px) scale(1.06);
+  box-shadow: 0 0 0 3px #fff, 0 0 26px 8px #fff;
+}
+
+.mano button:focus-visible {
+  z-index: 3;
+  outline-width: 4px;
+}
+
+@media (hover: hover) {
+  .abanico li:hover {
+    z-index: 3;
+  }
+
+  .abanico .vale:hover button {
+    transform: translateY(-34px) scale(1.05);
+  }
+}
+
+.mala {
+  animation: niega 320ms;
+}
+
+@keyframes niega {
+  25% {
+    transform: translateX(-7px) rotate(-3deg);
+  }
+  50% {
+    transform: translateX(6px) rotate(3deg);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+
+/* La mano sigue hacia ese lado. */
+.sigue {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 34px;
+  padding-right: 4px;
+  background: linear-gradient(90deg, transparent, #07060fee);
+  color: #fff;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.antes {
+  right: auto;
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(-90deg, transparent, #07060fee);
+}

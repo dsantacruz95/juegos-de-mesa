@@ -1,0 +1,70 @@
+button.ultima {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 10px;
+  border: 2px solid #4a4478;
+  border-radius: 16px;
+  background: #151230;
+  line-height: 1.1;
+}
+
+.ultima svg {
+  width: 100%;
+  min-height: 0;
+  max-height: 34px;
+}
+
+.ultima:disabled svg {
+  opacity: 0.35;
+}
+
+.ultima small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+button.lista {
+  border-color: #fff;
+  background: radial-gradient(circle at 50% 20%, #ffd24a, #ff7a00 60%, #d81e3f);
+  box-shadow: 0 0 22px 4px #ff8a1c;
+}
+
+/* Lo que se toca no se mueve: late el resplandor de fuera. */
+.lista::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border: 5px solid #ffd24a;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: urge 520ms ease-in-out infinite alternate;
+}
+
+button.armada {
+  background: radial-gradient(circle at 50% 20%, #d5ff7a, #4fa50e 70%);
+  box-shadow: 0 0 22px 4px #8fe62a;
+}
+
+.armada::after {
+  display: none;
+}
+
+@keyframes urge {
+  from {
+    opacity: 0.15;
+  }
+}
+
+button.redondo {
+  width: clamp(124px, 11vw, 176px);
+  height: clamp(124px, 11vw, 176px);
+  border-width: 4px;
+  border-radius: 50%;
+}
+
+.redondo svg {
+  max-height: none;
+}

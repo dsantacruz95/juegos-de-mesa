@@ -1,0 +1,166 @@
+.elegir {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 24px;
+  background: radial-gradient(closest-side, rgb(7 6 15 / 92%), rgb(7 6 15 / 72%));
+}
+
+.rueda {
+  --lado: min(46cqw, (100cqh - 74px) / 2, 210px);
+  --ancho-color: var(--lado);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, var(--ancho-color));
+  gap: 10px;
+}
+
+.rueda button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: var(--lado);
+  padding: 4px;
+  border: 3px solid var(--c);
+  background: radial-gradient(circle at 50% 30%, var(--luz-c), var(--fondo-c) 75%);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--c) 60%, transparent);
+  color: #fff;
+  line-height: 1.15;
+  text-shadow: 0 0 5px #000, 0 1px 3px #000;
+  animation: brota 260ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.rueda button:hover:not(:disabled) {
+  border-color: #fff;
+  box-shadow: 0 0 34px 6px var(--c);
+}
+
+.rueda button:nth-child(1) {
+  border-radius: 34% 14px 14px;
+}
+
+.rueda button:nth-child(2) {
+  border-radius: 14px 34% 14px 14px;
+  animation-delay: 40ms;
+}
+
+.rueda button:nth-child(3) {
+  border-radius: 14px 14px 14px 34%;
+  animation-delay: 80ms;
+}
+
+.rueda button:nth-child(4) {
+  border-radius: 14px 14px 34%;
+  animation-delay: 120ms;
+}
+
+.rueda button svg {
+  width: 42%;
+  min-height: 0;
+}
+
+.rueda b {
+  font-size: clamp(15px, calc(var(--lado) * 0.15), 26px);
+}
+
+.rueda small {
+  font-size: clamp(12px, calc(var(--lado) * 0.1), 17px);
+}
+
+.fucsia {
+  --c: #ff5fdc;
+  --luz-c: #d6129a;
+  --fondo-c: #4f0550;
+}
+
+.cian {
+  --c: #4beeff;
+  --luz-c: #0b93d6;
+  --fondo-c: #062a6b;
+}
+
+.lima {
+  --c: #c3ff4a;
+  --luz-c: #4fa50e;
+  --fondo-c: #0f3d12;
+}
+
+.ambar {
+  --c: #ffcf4a;
+  --luz-c: #d96a05;
+  --fondo-c: #742000;
+}
+
+/* La carta que se está jugando, en el cruce de los cuatro. */
+.carta {
+  --ancho: calc(var(--lado) * 0.36);
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  filter: drop-shadow(0 4px 12px #000);
+  pointer-events: none;
+}
+
+.carta svg {
+  width: var(--ancho);
+}
+
+button.volver {
+  min-height: var(--toque);
+}
+
+/* En la mesa ancha ocupa el óvalo entero, con «Mejor otra carta» a un lado. */
+@container (min-width: 700px) {
+  .rueda {
+    --lado: calc((72cqh - 34px) / 2);
+    --ancho-color: calc(var(--lado) * 1.7);
+  }
+
+  .rueda button svg {
+    width: 30%;
+  }
+
+  .carta {
+    --ancho: calc(var(--lado) * 0.62);
+  }
+
+  button.volver {
+    position: absolute;
+    right: 5%;
+    max-width: 110px;
+  }
+}
+
+@media (max-height: 559px), (max-height: 700px) and (max-width: 899px) {
+  /* Sin sitio para dos filas: los cuatro en una, y se suelta tocando fuera. */
+  .rueda {
+    --lado: min(24cqw, 100cqh - 60px, 130px);
+
+    grid-template-columns: repeat(4, 23.5cqw);
+    gap: 4px;
+  }
+
+  .rueda .carta {
+    display: none;
+  }
+
+  .rueda b {
+    font-size: 14px;
+  }
+}
+
+@keyframes brota {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}

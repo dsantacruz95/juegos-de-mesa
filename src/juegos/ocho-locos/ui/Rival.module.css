@@ -1,0 +1,418 @@
+.asiento,
+.ficha {
+  position: relative;
+  display: grid;
+  margin: 0;
+  list-style: none;
+}
+
+.nombre {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.nombre > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figura {
+  flex: none;
+  width: 0.85em;
+  height: 0.85em;
+  color: #fff;
+}
+
+.mia {
+  width: 1em;
+  height: 1em;
+  color: #ffd24a;
+}
+
+.sigue {
+  position: absolute;
+  top: -8px;
+  z-index: 1;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--neon);
+  color: #0b0620;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.ganadas {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: #ffd24a;
+  font-size: 0.85em;
+}
+
+.ganadas svg {
+  width: 1em;
+  height: 1em;
+}
+
+.foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.cara {
+  display: grid;
+  place-items: center;
+  width: var(--foto);
+  height: var(--foto);
+  border: 3px solid var(--tono);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, var(--tono), color-mix(in srgb, var(--tono) 35%, #0b0620));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 55%);
+  color: #fff;
+  font-size: calc(var(--foto) * 0.46);
+  font-weight: 800;
+  object-fit: cover;
+}
+
+.suTurno .cara {
+  border-color: #fff;
+}
+
+.suTurno .foto::before {
+  content: '';
+  position: absolute;
+  width: var(--foto);
+  height: var(--foto);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--neon), 0 0 32px 12px var(--neon);
+  animation: respira 700ms ease-in-out infinite alternate;
+}
+
+@keyframes respira {
+  from {
+    opacity: 0.45;
+  }
+}
+
+.ausente .cara {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.tuPareja,
+.sinSenal {
+  position: absolute;
+  bottom: -7px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0620;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sinSenal {
+  background: #ffc93b;
+}
+
+/* Mi pareja: dorado, aro punteado y letrero; nada de eso lo tiene un rival. */
+.miPareja .cara {
+  border-color: #ffd24a;
+  outline: 3px dashed #ffd24a;
+  outline-offset: 4px;
+  box-shadow: 0 0 22px 6px rgb(255 210 74 / 55%);
+}
+
+.miPareja .nombre {
+  color: #ffd24a;
+}
+
+.miPareja .tuPareja {
+  background: #ffd24a;
+}
+
+.cartas {
+  display: flex;
+  align-items: center;
+}
+
+/* El ancho cuenta lo que las puntas giran y se salen: así no pisa la foto. */
+.abanico {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--mini) * (1.2 + (var(--n) - 1) * 0.26));
+  height: calc(var(--mini) * 1.62);
+}
+
+.abanico i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--mini);
+  margin-left: calc(var(--mini) / -2);
+  transform: rotate(calc(var(--i) * 8deg)) translateX(calc(var(--i) * var(--mini) * 0.16));
+  transform-origin: 50% 118%;
+}
+
+.cartas b {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding: 0 0.28em;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 60%);
+  color: #17093a;
+  font-size: var(--cuenta);
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cartas b.una {
+  background: #ff3355;
+  color: #fff;
+}
+
+button.pillado {
+  position: relative;
+  min-width: 0;
+  min-height: var(--toque);
+  padding: 0 6px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ff5470, #c4082f);
+  box-shadow: 0 0 16px 2px #ff3355;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 2px #6b0724;
+  white-space: nowrap;
+}
+
+/* Lo que se toca no se mueve: late el borde. */
+.pillado::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px #ffd24a, 0 0 18px 6px #ff3355;
+  pointer-events: none;
+  animation: tienta 600ms ease-in-out infinite alternate;
+}
+
+@keyframes tienta {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- Asiento de la mesa ancha --- */
+
+.asiento {
+  --foto: clamp(52px, min(15cqh, 7cqw), 112px);
+  --mini: clamp(24px, min(8cqh, 2.6cqw), 60px);
+  --cuenta: clamp(20px, 5cqh, 36px);
+
+  position: absolute;
+  grid-template: 'foto nombre' auto 'foto cartas' auto / auto minmax(0, 1fr);
+  column-gap: clamp(6px, 0.9cqw, 12px);
+  align-items: center;
+  /* Los de los lados se centran al 9,5 % de la mesa: más ancho que el 19 % se saldría. */
+  width: min(clamp(214px, 17.5cqw, 330px), 19cqw);
+  transform: translate(-50%, -50%);
+}
+
+.asiento .nombre {
+  grid-area: nombre;
+  font-size: clamp(16px, 3.7cqh, 26px);
+}
+
+.asiento .foto {
+  grid-area: foto;
+}
+
+.asiento .cartas b {
+  margin: 0 0 -4px -8px;
+  align-self: flex-end;
+}
+
+.asiento .cartas {
+  grid-area: cartas;
+  min-height: calc(var(--mini) * 1.62);
+}
+
+.asiento .pillado {
+  grid-area: cartas;
+  min-height: max(var(--toque), calc(var(--mini) * 1.62));
+  min-width: 0;
+  padding: 0 clamp(4px, 1cqw, 14px);
+  font-size: clamp(16px, min(4.4cqh, 2.2cqw), 32px);
+}
+
+/* --- Ficha del celular --- */
+
+.ficha {
+  --foto: min(38px, 8.6vw);
+  --mini: min(21px, 4.7vw);
+  --cuenta: 16px;
+
+  grid-template: 'nombre nombre' 18px 'foto cartas' 46px / auto minmax(0, 1fr);
+  column-gap: 4px;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+  padding: 3px 4px 4px;
+  border: 1.5px solid color-mix(in srgb, var(--tono) 60%, transparent);
+  border-radius: 12px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tono) 26%, #0d0a22), #0d0a22);
+}
+
+.ficha.suTurno {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--neon), 0 0 14px 2px var(--neon);
+}
+
+.ficha.suTurno .foto::before {
+  display: none;
+}
+
+.ficha .nombre {
+  grid-area: nombre;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+  font-size: 12px;
+}
+
+.ficha .foto {
+  position: static;
+  grid-area: foto;
+}
+
+/* Sobre el borde de la ficha, para no tapar la cara. */
+.ficha .sigue {
+  top: -7px;
+  left: 6px;
+  font-size: 11px;
+}
+
+.ficha .cara {
+  border-width: 2px;
+  box-shadow: none;
+}
+
+.ficha .cartas {
+  grid-area: cartas;
+  /* Si no entra, sobra hacia la derecha y nunca sobre la cara. */
+  justify-self: safe center;
+  gap: 0;
+}
+
+.ficha .cartas b {
+  margin-left: -8px;
+}
+
+/* Abierto menos que en la mesa: la ficha es angosta. */
+.ficha .abanico {
+  width: calc(var(--mini) * 1.55);
+}
+
+.ficha .abanico i {
+  transform: rotate(calc(var(--i) * 6deg)) translateX(calc(var(--i) * var(--mini) * 0.1));
+}
+
+.ficha.miPareja {
+  border: 2px dashed #ffd24a;
+  background: linear-gradient(180deg, #5a4308, #1d1606);
+}
+
+.ficha.miPareja .cara {
+  outline: none;
+}
+
+.ficha .tuPareja,
+.ficha .sinSenal {
+  bottom: -5px;
+  left: 6px;
+  padding: 0 4px;
+  font-size: 9.5px;
+}
+
+/* «¡Pillado!» ocupa la fila de abajo entera; la foto se achica junto al nombre y los dos se siguen viendo. */
+.ficha:has(.pillado) {
+  grid-template: 'foto nombre' 20px 'pillado pillado' 46px / auto minmax(0, 1fr);
+}
+
+.ficha:has(.pillado) .cara {
+  width: 18px;
+  height: 18px;
+  border-width: 1px;
+  font-size: 10px;
+}
+
+.ficha .pillado {
+  grid-area: pillado;
+  justify-self: stretch;
+  padding: 0 2px;
+  font-size: clamp(11.5px, 3.6vw, 15px);
+}
+
+/* Los letreros que irían abajo taparían el botón. */
+.ficha:has(.pillado) :is(.sinSenal, .sigue) {
+  top: -8px;
+  right: 2px;
+  bottom: auto;
+  left: auto;
+}
+
+/* Pantalla bajita: la ficha entera mide lo que el botón. */
+@media (max-height: 559px), (max-height: 700px) and (max-width: 899px) {
+  .ficha {
+    --foto: min(27px, 8vw);
+    --mini: min(14px, 4.2vw);
+    --cuenta: 14px;
+
+    grid-template: 'nombre nombre' 15px 'foto cartas' 29px / auto minmax(0, 1fr);
+    padding: 0 3px;
+  }
+
+  .ficha .nombre {
+    font-size: 11px;
+  }
+
+  .ficha .sigue {
+    top: -9px;
+    left: 0;
+    padding: 0 4px;
+    font-size: 9.5px;
+  }
+
+  .ficha:has(.pillado) {
+    grid-template: 'foto nombre' 16px 'pillado pillado' 44px / auto minmax(0, 1fr);
+  }
+
+  .ficha:has(.pillado) .cara {
+    width: 15px;
+    height: 15px;
+    font-size: 9px;
+  }
+
+  .ficha .pillado {
+    padding: 0 1px;
+    font-size: 12px;
+  }
+}

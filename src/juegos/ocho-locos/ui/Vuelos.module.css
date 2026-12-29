@@ -1,0 +1,57 @@
+.capa {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dorso,
+.pieza,
+.onda,
+.onda0,
+.onda1,
+.onda2,
+.onda3 {
+  position: absolute;
+  will-change: transform;
+}
+
+.dorso svg,
+.pieza svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 60%));
+}
+
+/* Los símbolos de salta y vuelta toman el color vigente. */
+.pieza {
+  color: var(--neon, #8d3bff);
+}
+
+.onda,
+.onda0,
+.onda1,
+.onda2,
+.onda3 {
+  border: 5px solid var(--neon, #fff);
+  border-radius: 50%;
+}
+
+.onda0 {
+  border-color: #ff5fdc;
+}
+
+.onda1 {
+  border-color: #4beeff;
+}
+
+.onda2 {
+  border-color: #c3ff4a;
+}
+
+.onda3 {
+  border-color: #ffcf4a;
+}
