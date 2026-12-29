@@ -63,6 +63,22 @@ export function Mano({ cartas, jugada, yo, robada, alto, abanico: pideAbanico }:
     if (robada !== null) marco.current!.querySelector(`[data-carta="${robada}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [robada, ancho]);
 
+  /** La que se tocó: al irse (o sacudirse) con el foco encima, el foco se queda en la mano y no al inicio de la página. */
+  const tocada = useRef<number | null>(null);
+  useEffect(() => {
+    const activo = document.activeElement as HTMLButtonElement | null;
+    if (activo && activo !== document.body && !activo.disabled) return;
+    const botones = marco.current!.querySelectorAll<HTMLElement>('button[data-carta]');
+    const destino =
+      robada !== null
+        ? marco.current!.querySelector<HTMLElement>(`[data-carta="${robada}"]`)
+        : tocada.current === null
+          ? null
+          : botones[Math.min(tocada.current, botones.length - 1)];
+    destino?.focus({ preventScroll: true });
+    destino?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [cartas.length, robada, mala?.vez]);
+
   const n = cartas.length;
   const w = Math.round((alto - 34) / 1.4);
   // Las puntas giran y se salen: el abanico deja aire a los lados.
@@ -113,7 +129,10 @@ export function Mano({ cartas, jugada, yo, robada, alto, abanico: pideAbanico }:
                   className={mala?.carta === carta ? estilos.mala : undefined}
                   aria-disabled={!vale}
                   aria-pressed={loca === carta || undefined}
-                  onClick={() => jugada.tocar(carta)}
+                  onClick={() => {
+                    tocada.current = i;
+                    jugada.tocar(carta);
+                  }}
                 >
                   <Carta carta={carta} />
                   <span className="oculto">

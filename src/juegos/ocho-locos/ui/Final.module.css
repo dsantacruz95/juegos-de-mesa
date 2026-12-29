@@ -1,0 +1,251 @@
+.final {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  max-width: 42rem;
+}
+
+.final > * {
+  margin: 0;
+}
+
+.botones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.botones button {
+  min-width: var(--toque);
+  height: var(--toque);
+  padding: 0 10px;
+}
+
+.gloria {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 16px 12px;
+  border: 3px solid #ffd24a;
+  border-radius: 30px;
+  background: radial-gradient(circle at 50% 30%, #6b2bd9, #2a1180 55%, #130640);
+  box-shadow: 0 0 34px rgb(255 201 59 / 35%);
+  text-align: center;
+}
+
+.gloria p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.rayos {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: -1;
+  width: 160%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(rgb(255 201 59 / 17%) 0 9deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(circle, #000, transparent 62%);
+}
+
+.ocho {
+  width: clamp(92px, 28vw, 150px);
+}
+
+.titulo {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 3.4rem);
+  line-height: 1.05;
+}
+
+.campeones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 28px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campeones li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: 12rem;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.corona {
+  width: 46px;
+  margin-bottom: -10px;
+  z-index: 1;
+}
+
+.cara {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 4px solid #ffd24a;
+  border-radius: 50%;
+  background: #2a1180;
+  box-shadow: 0 0 22px rgb(255 210 74 / 70%);
+  font-size: 2.2rem;
+  font-weight: 900;
+  object-fit: cover;
+}
+
+.manos {
+  padding: 16px;
+  border: 2px solid color-mix(in srgb, var(--tono) 50%, transparent);
+  border-radius: 26px;
+  background: #12102a;
+}
+
+.manos h2 {
+  text-align: center;
+  font-weight: 800;
+}
+
+.manos ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgb(7 6 15 / 55%);
+}
+
+.manos b {
+  overflow-wrap: anywhere;
+}
+
+.cuantas {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #17093a;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.cartas {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cartas > span {
+  width: 38px;
+}
+
+.cartas > span:not(:first-child) {
+  margin-left: -16px;
+}
+
+.cartas em {
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tono) 35%, #12102a);
+  font-style: normal;
+  font-weight: 900;
+}
+
+.pie {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 14px 16px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #0a0816 26%);
+  text-align: center;
+}
+
+.pie p {
+  margin: 0;
+}
+
+.pie > button {
+  width: 100%;
+  max-width: 30rem;
+  min-height: 56px;
+  font-size: 1.25rem;
+}
+
+.esperando {
+  padding: 10px 18px;
+  border: 2px solid color-mix(in srgb, var(--tono) 60%, transparent);
+  border-radius: 99px;
+  background: #12102a;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rayos {
+    animation: girar 36s linear infinite;
+  }
+
+  .ocho {
+    animation: brincar 900ms ease-in-out infinite alternate;
+  }
+
+  .titulo {
+    animation: entrar 700ms cubic-bezier(0.3, 1.7, 0.5, 1) both;
+  }
+
+  .campeones li {
+    animation: entrar 700ms 200ms cubic-bezier(0.3, 1.7, 0.5, 1) both;
+  }
+
+  .manos li {
+    animation: subir 450ms calc(var(--i) * 90ms + 300ms) ease-out both;
+  }
+}
+
+@keyframes girar {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes brincar {
+  to {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-8deg);
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

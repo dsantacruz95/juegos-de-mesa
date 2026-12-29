@@ -1,0 +1,58 @@
+.boton {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--toque);
+  padding: 0;
+}
+
+.dialogo {
+  width: min(32rem, calc(100vw - 20px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px;
+  border: 2px solid #ff4d6a;
+  border-radius: 22px;
+  background: #12102a;
+  color: var(--texto);
+}
+
+.dialogo::backdrop {
+  background: rgb(4 3 10 / 75%);
+}
+
+.dialogo > * {
+  margin-bottom: 12px;
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.encabezado h2 {
+  margin: 0;
+}
+
+.personas {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.personas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+
+.personas li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}

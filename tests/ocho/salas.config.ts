@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: 'sala.spec.ts',
   outputDir: '../../node_modules/.cache/ocho-salas-resultados',
   workers: 1,
-  timeout: 240_000,
+  timeout: 90_000,
   retries: process.env.GITHUB_ACTIONS ? 2 : 0,
   reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : 'list',
   use: {
