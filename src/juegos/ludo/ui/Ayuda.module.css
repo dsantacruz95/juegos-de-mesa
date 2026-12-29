@@ -1,0 +1,68 @@
+button.icono {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+/* Tachado: sin sonido. */
+.icono i {
+  position: absolute;
+  width: 28px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--neon-ambar);
+  rotate: -45deg;
+}
+
+.ayuda {
+  width: min(30rem, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  padding: 18px;
+  overflow-y: auto;
+  border: 1px solid var(--neon-cian);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #1b1f52, #100f2e);
+  box-shadow: 0 0 24px rgb(34 230 255 / 35%);
+  color: var(--texto);
+  text-align: left;
+  text-shadow: none;
+  white-space: normal;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.ayuda::backdrop {
+  background: rgb(4 3 14 / 75%);
+}
+
+.ayuda h2 {
+  color: var(--neon-cian);
+  font-size: 1.3rem;
+}
+
+.ayuda ul {
+  margin: 0 0 12px;
+  padding-left: 1.1em;
+}
+
+.ayuda li {
+  margin-bottom: 6px;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sonido {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

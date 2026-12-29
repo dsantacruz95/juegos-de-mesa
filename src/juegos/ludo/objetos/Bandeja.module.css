@@ -1,0 +1,97 @@
+.panel {
+  position: fixed;
+  inset: auto 0 max(10px, env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100dvh - 20px);
+  margin: 0 auto;
+  padding: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--neon-magenta);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #2a1650, #100f2e);
+  box-shadow:
+    0 0 18px rgb(255 59 212 / 45%),
+    0 10px 30px rgb(0 0 0 / 60%);
+  color: var(--texto);
+  text-align: center;
+}
+
+.bandeja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.destinos {
+  display: flex;
+  gap: 6px;
+}
+
+.destinos button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 40%, transparent);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.destinos button[aria-pressed='true'] {
+  border-color: var(--jugador);
+  background: color-mix(in srgb, var(--jugador) 28%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--jugador) 60%, transparent);
+}
+
+.destinos svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--jugador);
+}
+
+.destinos span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.objetos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.objetos button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 56px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 7%);
+}
+
+.objetos svg {
+  width: 100%;
+  max-width: 46px;
+  height: 46px;
+}
+
+.objetos button[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.aviso {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+/* Sigue tocable: al abrirlo explica cómo volver a lanzar. */
+button.apagado {
+  opacity: 0.45;
+}

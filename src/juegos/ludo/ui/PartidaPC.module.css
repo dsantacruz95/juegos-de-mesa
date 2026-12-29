@@ -1,0 +1,154 @@
+.partida {
+  display: grid;
+  grid-template:
+    'barra barra barra' auto
+    'l1 tablero l2' minmax(0, 1fr)
+    'l0 tablero l3' minmax(0, 1fr) / minmax(244px, 1fr) minmax(0, min(60vw, 118vh)) minmax(244px, 1fr);
+  gap: 10px 16px;
+  width: 100%;
+  max-width: 125rem;
+  height: 100%;
+  padding: 10px 18px 16px;
+}
+
+.barra {
+  grid-area: barra;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.marca {
+  margin: 0;
+  color: var(--texto-suave);
+  letter-spacing: 0.05em;
+}
+
+.marca b {
+  color: var(--neon-magenta);
+  font-size: 1.5rem;
+  font-style: italic;
+  text-shadow: var(--halo-magenta);
+}
+
+.titular {
+  text-align: center;
+}
+
+.titular h1 {
+  margin: 0;
+  color: color-mix(in srgb, var(--jugador) 55%, #fff);
+  font-size: clamp(1.7rem, 5vh, 3.2rem);
+  text-shadow: 0 0 8px var(--jugador), 0 0 30px var(--jugador);
+}
+
+.titular p {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: clamp(1rem, 2.3vh, 1.3rem);
+}
+
+.mandos {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.mandos button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.lanzar {
+  color: var(--neon-magenta);
+}
+
+.marca span {
+  margin-left: 12px;
+}
+
+.marca strong {
+  color: var(--texto);
+  font-size: 1.3rem;
+  letter-spacing: 0.12em;
+}
+
+.tablero {
+  position: relative;
+  grid-area: tablero;
+}
+
+/* La placa pegada a la esquina de afuera; el dado, hacia el centro. */
+.esquina {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* Cada esquina, bañada por la luz de su color. */
+.sitio::before {
+  content: '';
+  position: absolute;
+  inset: -34% -22%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jugador) 26%, transparent), transparent);
+}
+
+.sitio[data-juega]::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jugador) 46%, transparent), transparent);
+}
+
+.sitio {
+  position: relative;
+  --dado: clamp(120px, min(21vh, 13vw), 230px);
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+}
+
+/* La ficha de cada quien en grande, junto a su placa. En su turno se corre y le deja lugar al dado. */
+.mascota {
+  flex: none;
+  width: clamp(110px, 12vw, 200px);
+  height: clamp(130px, 23vh, 240px);
+}
+
+.sitio[data-juega] {
+  justify-content: space-between;
+}
+
+.sitio[data-juega] .mascota {
+  width: clamp(76px, 7vw, 130px);
+  height: clamp(96px, 15vh, 160px);
+}
+
+.lugar2 .sitio,
+.lugar3 .sitio {
+  flex-direction: row-reverse;
+}
+
+.lugar0 {
+  grid-area: l0;
+  flex-direction: column-reverse;
+}
+
+.lugar1 {
+  grid-area: l1;
+}
+
+.lugar2 {
+  grid-area: l2;
+}
+
+.lugar3 {
+  grid-area: l3;
+  flex-direction: column-reverse;
+}

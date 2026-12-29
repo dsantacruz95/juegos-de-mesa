@@ -1,0 +1,198 @@
+.placa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: clamp(44px, 7.6vh, 64px);
+  padding: 4px 10px 4px 5px;
+  border: 1.5px solid color-mix(in srgb, var(--jugador) 42%, transparent);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--jugador) 26%, transparent), transparent 70%),
+    linear-gradient(170deg, rgb(36 28 82 / 92%), rgb(13 10 32 / 92%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 6px 16px rgb(0 0 0 / 40%);
+  color: var(--texto);
+  text-align: left;
+}
+
+.placa[data-turno] {
+  border-color: var(--jugador);
+  box-shadow:
+    inset 0 0 16px color-mix(in srgb, var(--jugador) 28%, transparent),
+    0 0 6px var(--jugador),
+    0 0 22px color-mix(in srgb, var(--jugador) 60%, transparent);
+}
+
+.placa[data-golpeada] {
+  animation: golpe 0.5s ease-out;
+}
+
+@keyframes golpe {
+  20% {
+    transform: translate(-7px, 4px) rotate(-3deg);
+  }
+
+  50% {
+    transform: translate(6px, -2px) rotate(2deg);
+  }
+
+  75% {
+    transform: translate(-3px, 1px);
+  }
+}
+
+/* El aro es el tiempo: se vacía en sentido horario. */
+.foto {
+  --lado: clamp(36px, 6vh, 50px);
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--lado);
+  height: var(--lado);
+  border-radius: 50%;
+  background: conic-gradient(var(--jugador) calc(var(--queda) * 1turn), rgb(255 255 255 / 14%) 0);
+}
+
+.foto > span {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  border-radius: 50%;
+  background: linear-gradient(160deg, #3a2f7c, #150f36);
+  font-size: calc(var(--lado) * 0.42);
+  font-weight: 800;
+}
+
+.simbolo {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: calc(var(--lado) * 0.46);
+  padding: 2px;
+  border-radius: 50%;
+  background: #120c30;
+  color: var(--jugador);
+  filter: drop-shadow(0 0 4px var(--jugador));
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.apodo {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(0.92rem, 2.1vh, 1.12rem);
+  line-height: 1.15;
+}
+
+.apodo small {
+  color: var(--jugador);
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+.fichas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fichas i {
+  width: clamp(9px, 1.5vh, 12px);
+  height: clamp(9px, 1.5vh, 12px);
+  border: 1.5px solid var(--jugador);
+  border-radius: 50%;
+}
+
+.fichas i[data-en='camino'] {
+  background: linear-gradient(90deg, var(--jugador) 50%, transparent 50%);
+}
+
+.fichas i[data-en='meta'] {
+  background: var(--jugador);
+  box-shadow: 0 0 6px var(--jugador);
+}
+
+.fichas em {
+  margin-left: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--texto);
+  font-size: 0.95rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.grande {
+  gap: 14px;
+  padding: 12px 16px 12px 12px;
+  border-radius: 20px;
+}
+
+.grande .foto {
+  --lado: clamp(54px, 9vh, 76px);
+}
+
+.grande .apodo {
+  font-size: clamp(1.15rem, 2.8vh, 1.55rem);
+}
+
+.grande .fichas i {
+  width: 14px;
+  height: 14px;
+}
+
+.barra {
+  height: 7px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--jugador) calc(var(--avance) * 100%), rgb(255 255 255 / 12%) 0);
+}
+
+/* Con quién hace pareja: el símbolo del otro, junto a sus fichas. */
+.pareja {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+  color: var(--pareja);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.pareja svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Junto a las fichas no cabe: va de etiqueta sobre el borde. */
+.fichas em[data-nota] {
+  position: absolute;
+  top: -7px;
+  right: 8px;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 0 7px;
+  border: 1px solid var(--jugador);
+  border-radius: 999px;
+  background: #150f36;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.grande .fichas em[data-nota] {
+  font-size: 0.85rem;
+}

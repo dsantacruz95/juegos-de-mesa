@@ -1,0 +1,55 @@
+.bandeja {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.hueco {
+  display: block;
+  width: var(--dado, 112px);
+  height: var(--dado, 112px);
+}
+
+.rotulo,
+.leyenda {
+  position: relative;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.rotulo {
+  margin-top: -20px;
+  padding: 6px 26px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--jugador);
+  color: #0d0824;
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 0 20px var(--jugador),
+    0 5px 12px rgb(0 0 0 / 50%);
+  animation: latir 1.1s ease-in-out infinite;
+}
+
+.leyenda {
+  min-height: 1.3em;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.bandeja:hover:not(:disabled, [aria-disabled='true']) {
+  box-shadow: none;
+}
+
+@keyframes latir {
+  50% {
+    transform: scale(1.07);
+  }
+}
