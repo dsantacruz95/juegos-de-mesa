@@ -295,7 +295,8 @@ function lugarDe(de: string, lista: ListaDeEmotes) {
 const entre = (min: number, valor: number, max: number) => Math.max(min, Math.min(valor, max));
 
 /**
- * `dentro`: arriba del lugar. `derecha`: al lado de su nombre. `fila`: igual y en chico, para no pisar la de al lado.
+ * `dentro`: arriba del lugar. `derecha`: al lado de su nombre. `asiento`: sobre su foto y del ancho del asiento, para no
+ * pisar su nombre, sus botones ni la de al lado.
  * `arriba`: encima, sin taparlo. `propio`: a un lado de mi cuerpo, que no se toca.
  */
 function colocar(globo: HTMLElement, de: string, lista: ListaDeEmotes) {
@@ -303,9 +304,10 @@ function colocar(globo: HTMLElement, de: string, lista: ListaDeEmotes) {
   const lado = lugar?.el.dataset.emoteLado ?? 'dentro';
   // Antes de medir: el nombre y el ancho libre cambian el tamaño.
   globo.dataset.lugar = lugar ? '' : 'sin';
-  globo.toggleAttribute('data-compacto', lado === 'fila');
+  globo.toggleAttribute('data-compacto', lado === 'asiento');
   globo.style.maxWidth = '';
-  const alLado = lado === 'derecha' || lado === 'fila';
+  const alLado = lado === 'derecha';
+  if (lugar && lado === 'asiento') globo.style.maxWidth = `${lugar.caja.width + 4}px`;
   if (lugar && alLado) {
     const { el, caja } = lugar;
     // Hasta el botón que tenga a su derecha, como el de expulsar.
@@ -330,6 +332,11 @@ function colocar(globo: HTMLElement, de: string, lista: ListaDeEmotes) {
       izquierda = caja.right + 12;
       arriba = caja.top + (caja.height - alto) / 2;
       cola = 'izquierda';
+    } else if (lado === 'asiento') {
+      const foto = lugar.el.querySelector('.foto')!.getBoundingClientRect();
+      izquierda = centro - ancho / 2;
+      arriba = foto.bottom - alto - 8;
+      cola = 'abajo';
     } else if (lado === 'dentro') {
       izquierda = centro - ancho / 2;
       arriba = caja.top + (caja.height > alto ? Math.min(24, caja.height - alto) : (caja.height - alto) / 2);
