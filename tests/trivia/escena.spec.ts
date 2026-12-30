@@ -1,5 +1,5 @@
 // La ruleta en 3D y la dibujada: paran donde dice quien dirige, a la misma hora en todas las pantallas.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 import type { EscenaRuleta } from '../../src/juegos/trivia/escena/escena';
 import { anguloEn, casillaEn, finDe, RUEDA_MS } from '../../src/juegos/trivia/escena/giro';
 import { RULETA } from '../../src/juegos/trivia/motor/constantes';
@@ -8,6 +8,9 @@ import type { Api } from './escena';
 type Ventana = typeof window & { api: Api; contextos: WebGL2RenderingContext[] };
 type ConEscena = HTMLElement & { escena: EscenaRuleta };
 type Medidas = ReturnType<EscenaRuleta['medidas']>;
+
+/** `ritmo`: los ms que dice haber tardado cada cuadro. Sin tarjeta gráfica, el equipo real no decide la prueba. */
+const test = base.extend<{ ritmo: number }>({ ritmo: [16, { option: true }] });
 
 const RUEDA = '#hueco > div';
 const medidas = (page: Page): Promise<Medidas> => page.locator(RUEDA).evaluate((e) => (e as ConEscena).escena.medidas());
@@ -28,8 +31,19 @@ async function quieta(page: Page): Promise<void> {
 }
 
 const errores: string[] = [];
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context, ritmo }) => {
   errores.length = 0;
+  await context.addInitScript((paso) => {
+    const original = window.requestAnimationFrame.bind(window);
+    let real = 0;
+    let marca = 1_000;
+    window.requestAnimationFrame = (listo) =>
+      original((ahora) => {
+        if (ahora !== real) marca += paso;
+        real = ahora;
+        listo(marca);
+      });
+  }, ritmo);
   // Con 4 núcleos un equipo táctil arranca en calidad baja: aquí lo decide cada prueba.
   await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 8 }));
   await page.addInitScript(() => {
@@ -68,10 +82,8 @@ for (const [modo, consulta] of [
         expect(casillaEn(await dibujada(page))).toBe(casilla);
         continue;
       }
-      await quieta(page);
-      const { angulo } = await medidas(page);
-      expect(angulo).toBeCloseTo(finDe({ casilla, semilla: 100 + casilla }), 6);
-      expect(casillaEn(angulo)).toBe(casilla);
+      await expect.poll(async () => (await medidas(page)).angulo).toBeCloseTo(finDe({ casilla, semilla: 100 + casilla }), 6);
+      expect(casillaEn((await medidas(page)).angulo)).toBe(casilla);
     }
   });
 }
@@ -162,6 +174,28 @@ test('si se pierde la tarjeta gráfica sigue la dibujada, en el mismo giro', asy
   await expect.poll(async () => casillaEn(await dibujada(page))).toBe(6);
 });
 
+test.describe('cuadros de 40 ms', () => {
+  test.use({ ritmo: 40 });
+  test('baja la calidad y sigue en 3D', async ({ page }) => {
+    await abrir(page);
+    await poner(page, { invita: true });
+    await expect.poll(async () => (await medidas(page)).calidad, { timeout: 60_000 }).toBe('baja');
+    await expect(page.locator(RUEDA)).toHaveAttribute('data-lista', 'true');
+  });
+});
+
+test.describe('cuadros de 120 ms', () => {
+  test.use({ ritmo: 120 });
+  test('se rinde, y la dibujada para en la misma casilla', async ({ page }) => {
+    await abrir(page);
+    await girar(page, 4, 9);
+    await expect(page.locator(RUEDA)).not.toHaveAttribute('data-lista', 'true', { timeout: 20_000 });
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await paro(page, 4);
+    await expect.poll(async () => casillaEn(await dibujada(page))).toBe(4);
+  });
+});
+
 test('montarla y desmontarla no deja contextos vivos', async ({ page }) => {
   await abrir(page);
   for (let i = 0; i < 12; i++) {
@@ -191,7 +225,8 @@ test('en un equipo modesto empieza en calidad baja y el giro no se atasca', asyn
         const van: number[] = [];
         let antes = performance.now();
         const fin = antes + ms;
-        requestAnimationFrame(function mide(t) {
+        requestAnimationFrame(function mide() {
+          const t = performance.now();
           van.push(t - antes);
           antes = t;
           t < fin ? requestAnimationFrame(mide) : listo(van);

@@ -1,7 +1,7 @@
 // BINGO con la sala llena, por el adaptador real y contra los emuladores.
 import { get, goOffline, ref } from 'firebase/database';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { objetivoDe } from '../../src/juegos/bingo/motor';
+import { objetivoDe, tiene } from '../../src/juegos/bingo/motor';
 import { crearAnfitrion, tomarAnfitrion, type Anfitrion } from '../../src/juegos/bingo/red/anfitrion';
 import { Cliente } from '../../src/juegos/bingo/red/cliente';
 import type { Sesion } from '../../src/sala/firebase/sesion';
@@ -115,6 +115,12 @@ it('20 jugadores entran a la vez, nadie recibe lo ajeno y otro puede seguir cant
   }
 
   const salidas = [...cantador.cabina().salidas];
+  // Una marca que sigue en camino llega a la copia antes que a su pantalla: se espera a que las vean todos.
+  const marcadas = ({ cliente }: Invitado) => {
+    const { cartilla, marcas } = cliente.vista().estado!.mia!;
+    return cartilla.numeros.every((n, i) => !salidas.includes(n) || tiene(marcas, i));
+  };
+  await hasta(() => gente.every(marcadas), 'llegan todas las marcas');
   const sucesor = gente[3]!;
   const restantes = gente.filter((g) => g !== sucesor);
   const suya = sucesor.cliente.vista().estado!.mia!;
