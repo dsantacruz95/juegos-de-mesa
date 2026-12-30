@@ -1,4 +1,5 @@
 // Ocho locos en las pantallas comunes: el 8 loco, con la mirada arriba y la carcajada abajo.
+import { juegoDe } from '../../../catalogo';
 import { Cara } from '../../../ui/Cara';
 import type { Animo, Identidad } from '../../../ui/identidad';
 
@@ -54,7 +55,7 @@ export const IDENTIDAD_OCHO: Identidad = {
     <Carta key="3" texto="3" color="#5cae12" />,
     <Carta key="+4" texto="+4" color="#f08a00" />,
   ],
-  lema: 'Suelta tus cartas y que robe otro.',
+  lema: juegoDe('ocholocos').lema,
   salas: ['Locos de remate', 'Más cuatro para ti', 'La última y me voy', 'Nadie se salva del ocho', 'Roba, primo, roba'],
   frases: {
     cargando: ['Despertando a los ocho…', 'Peinando al loco…', 'Contando las cartas…'],

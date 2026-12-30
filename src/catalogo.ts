@@ -6,7 +6,8 @@ import type { IdJuego } from './ui/enlace';
 export interface Juego {
   id: IdJuego | 'impostor';
   nombre: string;
-  resumen: string;
+  /** Qué se hace, en una línea: en la portada y en su lobby. */
+  lema: string;
   /** Relativa a la portada. */
   ruta: string;
   jugadores: string;
@@ -30,7 +31,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'zas',
     nombre: '¡Zas!',
-    resumen: 'Escribe una palabra de la categoría, apaga su letra y pasa el turno antes de que se acabe el tiempo.',
+    lema: 'Piensa rápido, que se te va la letra.',
     ruta: './zas/',
     tono: '#ffc93b',
     jugadores: `2 a ${CUPO_ZAS} jugadores`,
@@ -41,7 +42,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'bichos',
     nombre: 'BICHOS',
-    resumen: 'Junta cuatro órganos sanos de colores distintos antes que nadie, mientras les sueltas tus bichos.',
+    lema: 'Cuida tu cuerpo y contagia al resto.',
     ruta: './bichos/',
     tono: '#b6ff3b',
     jugadores: `2 a ${CUPO_BICHOS} jugadores`,
@@ -59,7 +60,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'bingo',
     nombre: 'BINGO',
-    resumen: 'Uno canta las bolillas y los demás marcan su cartilla. Completa la figura y grita ¡BINGO!',
+    lema: 'Uno canta, los demás a marcar.',
     ruta: './bingo/',
     tono: '#ff3bd4',
     jugadores: `2 a ${CUPO_BINGO} jugadores`,
@@ -74,7 +75,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'ocholocos',
     nombre: 'Ocho locos',
-    resumen: 'Descarta por color o número, suelta tus 8 locos y grita «¡Última!» antes de que te pillen.',
+    lema: 'Suelta tus cartas y que robe otro.',
     ruta: './ocho-locos/',
     tono: '#ff4d6a',
     jugadores: '2 a 8 jugadores',
@@ -90,7 +91,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'ludo',
     nombre: 'Ludo',
-    resumen: 'Tira el dado, saca tus fichas, come las ajenas y llega antes a la meta. Cada quien por su lado o en parejas.',
+    lema: 'Tira, corre y no te dejes comer.',
     ruta: './ludo/',
     tono: '#22e6ff',
     jugadores: '2 a 4 jugadores',
@@ -105,7 +106,7 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
   {
     id: 'impostor',
     nombre: 'El Impostor',
-    resumen: 'Todos reciben la misma palabra, menos uno. Den pistas, sospechen y descubran al impostor.',
+    lema: 'Uno de ustedes no sabe la palabra.',
     ruta: './impostor/',
     tono: '#b07bff',
     jugadores: '3 a 20 · un solo celular',

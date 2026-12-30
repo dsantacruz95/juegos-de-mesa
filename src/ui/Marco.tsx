@@ -4,6 +4,7 @@ import { PUBLICADOS } from '../catalogo';
 import { useMedia } from './ganchos';
 import { useMarca, type Animo } from './identidad';
 import estilos from './Marco.module.css';
+import { Cabeza } from './viti/Cabeza';
 
 /** Dónde flota cada pieza, en % de la pantalla; lejos del centro, que es donde se lee. */
 const SITIOS = [
@@ -52,7 +53,7 @@ export function Insignia() {
   );
 }
 
-/** El enlace de siempre para irse, con los otros juegos asomándose. */
+/** El enlace de siempre para irse, con Viti y los otros juegos asomándose. */
 export function Volver({ href = '../', texto = 'Otros juegos' }: { href?: string; texto?: string }) {
   const { id } = useMarca();
   const otros = href === '../' ? PUBLICADOS.filter((j) => j.id !== id).slice(0, 3) : [];
@@ -61,6 +62,9 @@ export function Volver({ href = '../', texto = 'Otros juegos' }: { href?: string
       <span className={estilos.flecha}>←</span> {texto}
       {otros.length > 0 && (
         <span className={estilos.monedas} aria-hidden="true">
+          <svg className={estilos.guino} viewBox="-4 -6 108 108">
+            <Cabeza ojos="guino" boca="picaro" cejas="picaro" />
+          </svg>
           {otros.map((j) => (
             <svg key={j.id} viewBox="-14 -14 92 92" style={{ '--moneda': j.tono } as CSSProperties}>
               <path d={j.emblema} />

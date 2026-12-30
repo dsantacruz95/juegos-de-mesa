@@ -1,4 +1,5 @@
 // El Impostor en las pantallas comunes: el del antifaz, mirando de reojo.
+import { CATALOGO } from '../../../catalogo';
 import { Cara } from '../../../ui/Cara';
 import type { Animo, Identidad } from '../../../ui/identidad';
 
@@ -38,7 +39,7 @@ export const IDENTIDAD_IMPOSTOR: Identidad = {
     <Carta key="b" signo="!" color="#22e6ff" />,
     <Carta key="c" signo="?" color="#ff3bd4" />,
   ],
-  lema: 'Uno de ustedes no sabe la palabra.',
+  lema: CATALOGO.find((j) => j.id === 'impostor')!.lema,
   salas: ['Alguien miente'],
   frases: { cargando: ['Poniéndose el antifaz…'], creando: ['Repartiendo secretos…'], entrando: ['Entrando de puntitas…'] },
   consejos: [],

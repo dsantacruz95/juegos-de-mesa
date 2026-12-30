@@ -1,4 +1,5 @@
 // BINGO en las pantallas comunes: una bolilla con cara y sus cinco compañeras de columna.
+import { juegoDe } from '../../../catalogo';
 import { Cara } from '../../../ui/Cara';
 import type { Animo, Identidad } from '../../../ui/identidad';
 import { COLORES, css } from '../escena/colores';
@@ -53,7 +54,7 @@ export const IDENTIDAD_BINGO: Identidad = {
       </text>
     </svg>
   )),
-  lema: 'Uno canta, los demás a marcar.',
+  lema: juegoDe('bingo').lema,
   salas: ['Bingo de los domingos', 'El bingo de la tía', 'Hoy se canta bingo', 'La bolilla de la suerte', 'Nadie se me adelanta'],
   frases: {
     cargando: ['Dándole vueltas al bombo…', 'Puliendo las bolillas…', 'Afinando la voz…'],

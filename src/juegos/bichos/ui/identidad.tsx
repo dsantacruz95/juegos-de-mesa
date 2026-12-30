@@ -1,4 +1,5 @@
 // BICHOS en las pantallas comunes: los mismos cinco bichos de las cartas. Necesitan `Definiciones` en la página.
+import { juegoDe } from '../../../catalogo';
 import type { CSSProperties } from 'react';
 import type { Animo, Identidad } from '../../../ui/identidad';
 import type { Color } from '../motor/cartas';
@@ -23,7 +24,7 @@ export const IDENTIDAD_BICHOS: Identidad = {
   apoyo: '#ff4d6a',
   Personaje,
   piezas: (['rojo', 'amarillo', 'azul', 'verde', 'multi'] as const).map((color) => <Bicho key={color} color={color} />),
-  lema: 'Cuida tu cuerpo y contagia al resto.',
+  lema: juegoDe('bichos').lema,
   salas: ['Contagio en familia', 'La cuarentena', 'Sálvese quien pueda', 'Bichos a domicilio', 'Estornudo general'],
   frases: {
     cargando: ['Despertando a los bichos…', 'Desinfectando la mesa…', 'Contando los órganos…'],

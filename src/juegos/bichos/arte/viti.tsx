@@ -1,33 +1,33 @@
-// Viti, el bebé de la casa: su carta, dormido y sus caras para los emotes.
+// Viti, la mascota de la web: su carta, dormido y sus caras para los emotes.
 import type { ReactNode } from 'react';
+import { BRILLO, CABEZA, CACHETES, FLEQUILLO, NARIZ, OREJAS, PELO, RISA, RULO, SONRISA, dientes, encia } from '../../../ui/viti/trazos';
 import { Dibujo, Neon, Ojo, TINTA, Trazo } from './pincel';
 
-const PELO = '#5a2f1c';
 const LAGRIMA = '#7fd8ff';
 
 /** Cabeza pelona con su rulo. */
 function Cabeza({ rulo = true }: { rulo?: boolean }) {
   return (
     <>
-      <Neon d="M50 14C73 14 86 28 87 47C95 47 96 62 87 64C82 82 68 91 50 91C32 91 18 82 13 64C4 62 5 47 13 47C14 28 27 14 50 14Z" color="#ffc46b" relleno="url(#bx-piel)" />
-      <Trazo d="M10.500 53q-2 4 2 7M89.500 53q2 4-2 7" color="#b8683c" grosor={2} />
+      <Neon d={CABEZA} color="#ffc46b" relleno="url(#bx-piel)" />
+      <Trazo d={OREJAS} color="#b8683c" grosor={2} />
       {rulo && (
         <>
-          <path d="M31 21C37 15 43 13.500 50 13.500C57 13.500 64 15.500 69 20C61 19 58 25 51 21C45 26 39 19 31 21Z" fill={PELO} />
-          <Trazo d="M50 15C44 8 49 0 56 3C62 6 57 12 53 9" color={PELO} grosor={3.6} />
+          <path d={FLEQUILLO} fill={PELO} />
+          <Trazo d={RULO} color={PELO} grosor={3.6} />
         </>
       )}
-      <path d="M22 37q1-11 10-14" fill="none" stroke="#fff" strokeWidth={4.500} opacity={0.55} />
+      <path d={BRILLO} fill="none" stroke="#fff" strokeWidth={4.500} opacity={0.55} />
     </>
   );
 }
 
 function Cachetes() {
-  return <path d="M17 62a7.500 5 0 1 0 15 0a7.500 5 0 1 0-15 0ZM68 62a7.500 5 0 1 0 15 0a7.500 5 0 1 0-15 0Z" fill="#ff6f8f" opacity={0.5} />;
+  return <path d={CACHETES} fill="#ff6f8f" opacity={0.5} />;
 }
 
 function Nariz() {
-  return <Trazo d="M47 57.500q3 2.600 6 0" color="#a85a34" grosor={2.4} />;
+  return <Trazo d={NARIZ} color="#a85a34" grosor={2.4} />;
 }
 
 /** Boca abierta con la encía de abajo y sus dos dientitos, que recién salen. `y` es la altura de los dientes. */
@@ -39,20 +39,14 @@ function Boca({ id, d, y }: { id: string; d: string; y: number }) {
       </clipPath>
       <path d={d} fill="#6b0f2c" />
       <g clipPath={`url(#${id})`}>
-        <path d={`M36.500 ${y + 4}Q50 ${y - 1} 63.500 ${y + 4}Q60 ${y + 12} 50 ${y + 12}Q40 ${y + 12} 36.500 ${y + 4}Z`} fill="#ff8fa6" />
-        <path
-          d={`M43.200 ${y + 3.2}v-4.200q0-2.800 3.300-2.800t3.300 2.800v3.800ZM50.200 ${y + 2.8}v-3.800q0-2.800 3.300-2.800t3.300 2.800v4.200Z`}
-          fill="#fff"
-          stroke="#cdbfe0"
-          strokeWidth={0.9}
-        />
+        <path d={encia(y)} fill="#ff8fa6" />
+        <path d={dientes(y)} fill="#fff" stroke="#cdbfe0" strokeWidth={0.9} />
       </g>
       <path d={d} fill="none" stroke={TINTA} strokeWidth={2.6} />
     </>
   );
 }
 
-const SONRISA = 'M32 64.500Q50 70 68 64.500Q67 85 50 85Q33 85 32 64.500Z';
 const CEJAS = 'M28 35q6-4 12-1M60 34q6-3 12 1';
 
 /** Corazón y destellos de la carta. */
@@ -120,7 +114,7 @@ export function Viti() {
         <Trazo d="M26 49q9-12 18 0M56 49q9-12 18 0" grosor={4.4} />
         <Cachetes />
         <Nariz />
-        <Boca id="bx-boca-rie" d="M27 62Q50 68 73 62Q73 90 50 90Q27 90 27 62Z" y={78} />
+        <Boca id="bx-boca-rie" d={RISA} y={78} />
         <path d="M22 50Q7 52 8 63a6 6 0 0 0 11 0ZM78 50Q93 52 92 63a6 6 0 0 1-11 0Z" fill={LAGRIMA} stroke={TINTA} strokeWidth={1.6} />
       </Cara>
 

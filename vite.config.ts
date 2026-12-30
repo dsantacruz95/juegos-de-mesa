@@ -19,6 +19,7 @@ export default defineConfig({
         impostor: resolve(import.meta.dirname, 'impostor/index.html'),
         ocholocos: resolve(import.meta.dirname, 'ocho-locos/index.html'),
         ludo: resolve(import.meta.dirname, 'ludo/index.html'),
+        privacidad: resolve(import.meta.dirname, 'privacidad/index.html'),
       },
     },
   },

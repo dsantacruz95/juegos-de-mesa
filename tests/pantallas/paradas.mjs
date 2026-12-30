@@ -68,6 +68,7 @@ const deCadaJuego = (juego) => {
 
 export const PARADAS = [
   ['portada', ''],
+  ['privacidad', 'privacidad/'],
   ['zas-00-modos', 'zas/'],
   ['ludo-00-modos', 'ludo/'],
   ['impostor-01', 'impostor/'],

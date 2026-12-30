@@ -169,6 +169,22 @@
   font-weight: 700;
 }
 
+.privacidad {
+  margin: 0;
+  text-align: center;
+}
+
+.privacidad a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0 12px;
+  color: var(--texto-suave);
+  font-size: 0.86rem;
+}
+
 .aviso {
   padding: 10px 16px;
   border: 1px solid var(--borde);

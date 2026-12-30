@@ -213,7 +213,14 @@
   margin: 0 -6px 0 14px;
 }
 
+/* En los angostos queda solo la de Viti; en los muy angostos, ninguna. */
 @media (max-width: 379px) {
+  .monedas svg:not(.guino) {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
   .monedas {
     display: none;
   }
@@ -231,19 +238,28 @@
   animation: asomar 7s ease-in-out infinite;
 }
 
-.monedas svg:nth-child(2) {
-  animation-delay: 180ms;
+/* El guiño de la marca: la carita de Viti va primera, encima de las demás. */
+.monedas .guino {
+  position: relative;
+  z-index: 1;
+  border-color: #ffc46b;
+  fill: none;
+  animation: none;
 }
 
 .monedas svg:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.monedas svg:nth-child(4) {
   animation-delay: 360ms;
 }
 
-.volver:is(:hover, :focus-visible) .monedas svg:nth-child(2) {
+.volver:is(:hover, :focus-visible) .monedas svg:nth-child(3) {
   transform: translateX(4px);
 }
 
-.volver:is(:hover, :focus-visible) .monedas svg:nth-child(3) {
+.volver:is(:hover, :focus-visible) .monedas svg:nth-child(4) {
   transform: translateX(8px);
 }
 

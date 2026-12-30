@@ -1,4 +1,5 @@
 // Ludo en las pantallas comunes: sus cuatro fichas, cada una con su símbolo, y el dado.
+import { juegoDe } from '../../../catalogo';
 import { Cara } from '../../../ui/Cara';
 import type { Animo, Identidad } from '../../../ui/identidad';
 
@@ -48,7 +49,7 @@ export const IDENTIDAD_LUDO: Identidad = {
     <Ficha key="trebol" cual="trebol" animo="normal" />,
     <Ficha key="luna" cual="luna" animo="feliz" />,
   ],
-  lema: 'Tira, corre y no te dejes comer.',
+  lema: juegoDe('ludo').lema,
   salas: ['Ludo sin piedad', 'El dado manda', 'Hoy no me comen', 'Vuelta y a casa', 'Revancha en el tablero'],
   frases: {
     cargando: ['Despertando a las fichas…', 'Soplando el dado…', 'Desdoblando el tablero…'],

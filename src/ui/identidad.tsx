@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react';
 import { juegoDe, type Juego } from '../catalogo';
 import type { IdJuego } from './enlace';
+import { EMBLEMA_VITI, IDENTIDAD_VITI } from './viti/marca';
 
 export type Animo = 'normal' | 'feliz' | 'triste' | 'busca';
 
@@ -24,8 +25,6 @@ export interface Identidad {
 }
 
 export type Marca = Identidad & Pick<Juego, 'nombre' | 'emblema' | 'tono'> & { id: string; cupo?: number };
-
-const RAYO = 'M36 3 11 36h18l-4 25 28-36H34z';
 
 /** Con solo el emblema ya se ve digno: es lo que sale mientras un juego no trae su identidad. */
 const conEmblema = (trazo: string): Identidad => {
@@ -49,7 +48,8 @@ const conEmblema = (trazo: string): Identidad => {
   };
 };
 
-const NEUTRA: Marca = { ...conEmblema(RAYO), id: 'ninguno', nombre: 'Juegos de mesa', emblema: RAYO, tono: '#22e6ff' };
+/** La del sitio, donde no hay un juego en particular. */
+const NEUTRA: Marca = { ...IDENTIDAD_VITI, id: 'ninguno', nombre: 'Los Juegos de Viti', emblema: EMBLEMA_VITI, tono: '#ffc21a' };
 
 const Contexto = createContext<Marca>(NEUTRA);
 export const useMarca = () => useContext(Contexto);

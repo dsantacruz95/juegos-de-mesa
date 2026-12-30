@@ -125,7 +125,56 @@ test('volver va siempre arriba a la izquierda y lleva a la portada', async ({ pa
   }
   expect(new Set(sitios.map(String)).size, String(sitios)).toBe(1);
   await page.getByRole('link', { name: '← Otros juegos' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Juegos de mesa' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Los Juegos de Viti' })).toBeVisible();
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [768, 1024],
+  [1366, 768],
+  [1920, 1080],
+] as const) {
+  test(`portada en ${width}×${height}: nada cortado y los juegos a mano`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1, name: 'Los Juegos de Viti' })).toBeVisible();
+    expect(await revisar(page)).toEqual([]);
+    const juegos = page.getByRole('link', { name: /^Jugar a / });
+    await expect(juegos).toHaveCount(6);
+    // En el celular y en la compu de siempre se ven los seis sin bajar.
+    if (width !== 390 && width !== 1366) return;
+    for (const juego of await juegos.all()) await expect(juego).toBeInViewport({ ratio: 0.99 });
+    // Con letra más ancha basta con que asomen bien.
+    await page.addStyleTag({ content: ANCHA });
+    for (const juego of await juegos.all()) await expect(juego).toBeInViewport({ ratio: 0.8 });
+  });
+}
+
+test('Viti se ríe cuando lo tocan y vuelve a lo suyo', async ({ page }) => {
+  await page.goto('./');
+  const logo = page.getByRole('heading', { level: 1 }).getByRole('img', { name: 'Los Juegos de Viti' });
+  const antes = await logo.getAttribute('class');
+  await page.getByRole('button', { name: 'Hacer reír a Viti' }).tap();
+  await expect(logo).toHaveAttribute('class', /riendo/);
+  await expect(logo).toHaveAttribute('class', antes!);
+});
+
+test('con movimiento reducido la portada se queda quieta', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('h1').waitFor();
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length)).toBe(0);
+});
+
+test('privacidad: se llega desde la portada y desde donde se pide entrar', async ({ page }) => {
+  await page.goto('bingo/?cuenta=no#salas');
+  await expect(page.getByRole('link', { name: 'Privacidad' })).toHaveAttribute('href', '../privacidad/');
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Privacidad' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacidad, sin vueltas' })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText('no tu correo');
+  await expect(page.getByRole('link', { name: 'Escríbenos en GitHub' })).toHaveAttribute('href', 'https://github.com/dsantacruz95/juegos-de-mesa/issues');
 });
 
 for (const juego of ['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos']) {

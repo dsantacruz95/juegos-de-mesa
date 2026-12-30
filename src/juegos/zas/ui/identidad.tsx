@@ -1,4 +1,5 @@
 // ¡Zas! en las pantallas comunes: el rayo del disco y las letras que se apagan.
+import { juegoDe } from '../../../catalogo';
 import { Cara } from '../../../ui/Cara';
 import type { Animo, Identidad } from '../../../ui/identidad';
 
@@ -35,7 +36,7 @@ export const IDENTIDAD_ZAS: Identidad = {
     <Letra key="m" letra="M" color="#ffc93b" />,
     <Letra key="p" letra="P" color="#a98bff" />,
   ],
-  lema: 'Piensa rápido, que se te va la letra.',
+  lema: juegoDe('zas').lema,
   salas: ['A ver quién piensa más rápido', 'La lengua más veloz', 'Diez segundos y ya', 'Duelo de palabras', 'No vale repetir'],
   frases: {
     cargando: ['Cargando el rayo…', 'Ordenando el abecedario…', 'Afilando las palabras…'],

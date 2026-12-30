@@ -190,6 +190,12 @@ function Puerta({ salida, alPreparar }: { salida?: ReactNode; alPreparar: () => 
         )}
       </div>
       {salida && <p className={estilos.otra}>{salida}</p>}
+      <p className={estilos.privacidad}>
+        {/* En otra pestaña: no se pierde la invitación que trae la dirección. */}
+        <a href="../privacidad/" target="_blank" rel="noopener">
+          Privacidad
+        </a>
+      </p>
     </Entrada>
   );
 }
