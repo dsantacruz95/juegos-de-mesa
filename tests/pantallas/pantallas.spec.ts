@@ -117,7 +117,7 @@ for (const [nombre, url, pasos] of PARADAS) {
 
 test('volver va siempre arriba a la izquierda y lleva a la portada', async ({ page }) => {
   const sitios: number[][] = [];
-  for (const url of ['zas/', 'zas/#salas', 'bichos/?cuenta=no', 'bichos/', 'bingo/', 'ludo/', 'ludo/#salas', 'ocho-locos/', 'impostor/']) {
+  for (const url of ['zas/', 'zas/#salas', 'bichos/?cuenta=no', 'bichos/', 'bingo/', 'ludo/', 'ludo/#salas', 'ocho-locos/', 'trivia/', 'impostor/']) {
     await page.goto(url);
     const enlace = page.getByRole('link', { name: /^← / });
     const { x, y } = (await enlace.boundingBox())!;
@@ -177,7 +177,7 @@ test('privacidad: se llega desde la portada y desde donde se pide entrar', async
   await expect(page.getByRole('link', { name: 'Escríbenos en GitHub' })).toHaveAttribute('href', 'https://github.com/dsantacruz95/juegos-de-mesa/issues');
 });
 
-for (const juego of ['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos']) {
+for (const juego of ['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos', 'trivia']) {
   test(`${juego}: con lo de siempre, la sala se crea en dos toques`, async ({ page }) => {
     await page.goto(`${juego}/#salas`);
     await boton(page, 'Crear sala').click();

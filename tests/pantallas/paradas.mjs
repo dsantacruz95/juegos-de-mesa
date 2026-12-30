@@ -72,10 +72,11 @@ export const PARADAS = [
   ['zas-00-modos', 'zas/'],
   ['ludo-00-modos', 'ludo/'],
   ['impostor-01', 'impostor/'],
-  ...['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos'].flatMap(deCadaJuego),
+  ...['zas', 'bichos', 'bingo', 'ludo', 'ocho-locos', 'trivia'].flatMap(deCadaJuego),
   ['bichos-21-tablero', 'bichos/?entran=3#salas', abrirTablero],
   ['ludo-21-tablero', 'ludo/?entran=3#salas', abrirTablero],
   ['ocho-locos-21-tablero', 'ocho-locos/?entran=3#salas', abrirTablero],
+  ['trivia-21-tablero', 'trivia/?entran=3#salas', abrirTablero],
   ['bichos-22-llena', 'bichos/?ajena=1&gente=6', entrar],
   ...['zas', 'bingo'].map((juego) => [`${juego}-23-final`, `tests/pantallas/identidades.html?juego=${juego}&ver=final`]),
   ...['ludo', 'ocholocos'].flatMap((juego) => {

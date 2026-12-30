@@ -4,7 +4,7 @@ import { normalizarCodigo } from '../sala/codigo';
 import { rutaDeSala, type IdJuego } from './enlace';
 
 const APODO = 'jdm:apodo';
-const JUEGOS: readonly IdJuego[] = ['zas', 'bichos', 'bingo', 'ocholocos', 'ludo'];
+const JUEGOS: readonly IdJuego[] = ['zas', 'bichos', 'bingo', 'ocholocos', 'ludo', 'trivia'];
 
 // Se leen al cargar: al entrar, la dirección pierde el `de`.
 const parametros = new URLSearchParams(location.hash.slice(1));

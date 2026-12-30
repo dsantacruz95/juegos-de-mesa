@@ -1,0 +1,166 @@
+.foco {
+  flex: none;
+  width: var(--foco, 20px);
+  height: auto;
+  fill: #1c1742;
+  stroke: #7a70c4;
+}
+
+.foco path + path {
+  fill: none;
+}
+
+.foco[data-prendido] {
+  fill: #ffd65c;
+  stroke: #fff3c4;
+  filter: drop-shadow(0 0 5px var(--neon-ambar));
+}
+
+.focos {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* --- La banda --- */
+
+.album {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.album li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 2px solid color-mix(in srgb, var(--c) 30%, #2a2550);
+  border-radius: 12px;
+  background: #0c0a1f;
+}
+
+.album svg {
+  width: 84%;
+  height: 84%;
+  filter: brightness(0) invert(0.32);
+}
+
+.album li[data-mio] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 30%, #12102a);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent);
+}
+
+.album li[data-mio] svg {
+  filter: none;
+}
+
+.tiras {
+  display: inline-flex;
+  gap: 3px;
+  width: var(--tiras, 92px);
+}
+
+.tiras i {
+  flex: 1;
+  height: 12px;
+  border-radius: 4px;
+  background: #2a2550;
+}
+
+/* --- La gente --- */
+
+.gente {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  width: var(--cara, 32px);
+  height: var(--cara, 32px);
+}
+
+.cara {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2.5px solid var(--c);
+  border-radius: 50%;
+  background: linear-gradient(160deg, #3a2f7c, #150f36);
+  object-fit: cover;
+  color: #fff;
+  font-weight: 800;
+  font-size: calc(var(--cara, 32px) * 0.44);
+  line-height: 1;
+}
+
+.gente[data-ausente] .cara {
+  opacity: 0.4;
+  border-style: dashed;
+}
+
+.gente b {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: calc(var(--cara, 32px) * 0.5);
+  height: calc(var(--cara, 32px) * 0.5);
+  border-radius: 50%;
+  background: var(--neon-lima);
+  color: #07060f;
+  font-size: calc(var(--cara, 32px) * 0.34);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.caras {
+  display: inline-flex;
+}
+
+.caras > * + * {
+  margin-left: -7px;
+}
+
+/* --- El reloj --- */
+
+.reloj {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--reloj, 60px);
+  height: var(--reloj, 60px);
+  border-radius: 50%;
+  background: conic-gradient(var(--tono) calc(var(--q) * 1turn), rgb(255 255 255 / 14%) 0);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tono) 45%, transparent);
+}
+
+.reloj i {
+  display: grid;
+  place-items: center;
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+  background: #150f36;
+  font-size: calc(var(--reloj, 60px) * 0.42);
+  font-style: normal;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.reloj[data-poco] i {
+  color: var(--neon-ambar);
+}
+
+.faltan {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

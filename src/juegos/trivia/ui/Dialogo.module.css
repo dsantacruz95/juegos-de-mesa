@@ -1,0 +1,55 @@
+.dialogo {
+  width: min(32rem, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  padding: 14px;
+  border: 1px solid var(--tono, var(--neon-ambar));
+  border-radius: 20px;
+  background: var(--superficie);
+  color: var(--texto);
+  overflow: auto;
+}
+
+.dialogo::backdrop {
+  background: rgb(7 6 15 / 80%);
+}
+
+.dialogo[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.dialogo > * {
+  margin: 0;
+}
+
+.encima {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.encima h2 {
+  margin: 0;
+}
+
+.gente {
+  padding: 0;
+  list-style: none;
+}
+
+.gente li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--borde);
+  overflow-wrap: anywhere;
+}
+
+.gente li > :global(.fila),
+.gente li > button {
+  margin-left: auto;
+}

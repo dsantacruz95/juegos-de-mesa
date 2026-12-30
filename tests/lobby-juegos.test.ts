@@ -74,6 +74,7 @@ describe('anuncio de cada juego', () => {
   it.each([
     ['ocholocos', 8],
     ['ludo', 4],
+    ['trivia', 20],
   ] as const)('el de %s viaja como j, con cupo %i', (juego, cupo) => {
     expect(aValor(anuncioDe(estado, juego)!)).toMatchObject({ n: 0, j: juego });
     expect(leer({ n: 0, j: juego })).toEqual([expect.objectContaining({ juego })]);
@@ -101,10 +102,11 @@ describe('catálogo y orden', () => {
       ['BINGO', './bingo/', '2 a 20 jugadores'],
       ['Ocho locos', './ocho-locos/', '2 a 8 jugadores'],
       ['Ludo', './ludo/', '2 a 4 jugadores'],
+      ['Trivia', './trivia/', '2 a 20 jugadores'],
       ['El Impostor', './impostor/', '3 a 20 · un solo celular'],
     ]);
     // Sin sala ni cupo: el lobby no lo conoce.
-    expect(CATALOGO.filter((j) => 'cupo' in j).map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo', 'ocholocos', 'ludo']);
+    expect(CATALOGO.filter((j) => 'cupo' in j).map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo', 'ocholocos', 'ludo', 'trivia']);
   });
 
   // Un juego a medias lleva `listo: false` en el catálogo y no sale aquí.

@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { BANCO } from '../src/juegos/trivia/preguntas';
+
 const SITIO = 'https://ejemplo.test/juegos';
 const MARCA = 'Los Juegos de Viti';
 const PAGINAS = [
@@ -15,6 +17,7 @@ const PAGINAS = [
   ['impostor/', `El Impostor · ${MARCA}`],
   ['ocho-locos/', `Ocho locos · ${MARCA}`],
   ['ludo/', `Ludo · ${MARCA}`],
+  ['trivia/', `Trivia · ${MARCA}`],
   ['privacidad/', `Privacidad · ${MARCA}`],
 ] as const;
 
@@ -69,6 +72,17 @@ describe('páginas construidas', () => {
     // Ni código ni rutas relativas a la página.
     expect(html).not.toMatch(/<script|\ssrc=|href="(?!https:|#)/);
     expect(html).toContain('aria-label="Los Juegos de Viti"');
+  });
+
+  it('las preguntas de Trivia van en un archivo aparte, que ninguna página carga al abrir', () => {
+    const scripts = readdirSync(join(dist, 'assets')).filter((a) => a.endsWith('.js'));
+    const conPreguntas = new Set(Object.values(BANCO).map(([p]) => scripts.find((a) => leer(`assets/${a}`).includes(p!.texto))));
+    expect(conPreguntas).not.toContain(undefined);
+    for (const [ruta] of PAGINAS) {
+      const html = leer(`${ruta}index.html`);
+      for (const archivo of conPreguntas) expect(html, ruta).not.toContain(archivo);
+      for (const [, principal] of html.matchAll(/assets\/([\w.-]+\.js)/g)) expect(conPreguntas).not.toContain(principal);
+    }
   });
 
   it('el sitio ya no se llama «Juegos de mesa»', () => {

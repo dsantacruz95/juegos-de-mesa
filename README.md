@@ -8,6 +8,7 @@ Juegos para jugar en grupo, juntos o a distancia, sin instalación. Para las sal
 - **Ocho locos** (de 2 a 8): descarta por color o número, suelta los 8 y grita «¡Última!» antes de que te pillen. También en parejas.
 - **Ludo** (de 2 a 4): saca tus fichas, come las ajenas y llega primero a la meta. En salas o en un solo celular al centro.
 - **El Impostor** (de 3 a 20): un solo celular que pasa de mano en mano. Todos ven la misma palabra, menos uno.
+- **Trivia** (de 2 a 20): gira la ruleta, respondan todos a la vez y junta a los 7 personajes. Individual o por equipos. Su página funciona, pero todavía no sale en la portada: falta pasar `listo` a `true` en `src/catalogo.ts`.
 
 Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby usan Firebase Realtime Database con cuenta de Google (solo nombre y foto, sin correo). El navegador de quien crea la sala lleva las reglas del juego, así que es para grupos de confianza.
 
@@ -47,6 +48,14 @@ Si quien canta se va a mitad de partida, se le pregunta a otra persona si quiere
 
 No usa salas ni Firebase ni pide cuenta. Las palabras están en `src/juegos/impostor/palabras/`, un archivo por categoría; `tests/impostor-palabras.test.ts` revisa repetidas, orden, largo y vetadas.
 
+## Jugar Trivia
+
+1. En `/trivia/`, **Crear sala**: elige si juegas o si esa pantalla es el tablero, todos contra todos o de 2 a 4 equipos, 7 personajes (completa) o 4 (corta) y el tiempo por pregunta (15, 20 o 30 s).
+2. Quien tiene la ruleta gira y todos responden la misma pregunta. Acertar prende un foco, o dos con la ruleta; quien acierta con ella gira otra vez, hasta tres seguidas, y quien falla la pasa.
+3. Con 3 focos, tu siguiente pregunta es por el personaje que elijas. En la casilla de Viti se va directo por uno. Gana quien junte primero a todos.
+
+Las preguntas están en `src/juegos/trivia/preguntas/`, un archivo por materia; `tests/trivia-banco.test.ts` revisa cantidad, repetidas, opciones y largos. Solo las carga el navegador de quien dirige la sala, y la respuesta correcta sale de ahí recién con el resultado. Quien dirige podría verlas con las herramientas de desarrollador, y el banco es público en este repositorio.
+
 ## Requisitos
 
 - Node 22.12 o superior.
@@ -83,6 +92,8 @@ $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$($HOME -replace '\\','/')/.
 | `npm run test:navegador` | Partidas de ¡Zas! en Chrome, accesibilidad y publicación en la raíz y bajo una subruta |
 | `npm run test:bichos` | BICHOS en Chrome: la pantalla de partida y salas completas, con emuladores |
 | `npm run test:bingo` | BINGO en Chrome: la escena 3D, las pantallas y salas completas, con emuladores |
+| `npm run test:trivia-pantallas` · `test:trivia-escena` | Trivia en Chrome, sin emuladores: las pantallas y la ruleta 3D |
+| `npm run test:trivia-salas` | Trivia en salas completas, con emuladores |
 | `npm run build` | Sitio final en `dist/` |
 
 Ninguna prueba toca el proyecto real.

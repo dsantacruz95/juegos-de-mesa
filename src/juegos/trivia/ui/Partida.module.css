@@ -1,0 +1,436 @@
+/* Celular: una columna que llena la pantalla. En PC y tele, las posiciones van al lado. */
+.partida {
+  --tono: #ff9a3c;
+  --apoyo: #b07bff;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2dvh, 12px);
+  max-width: 34rem;
+  height: 100vh;
+  height: 100dvh;
+  min-height: max-content;
+  padding: 6px 12px 10px;
+}
+
+.partida p,
+.partida h2 {
+  margin: 0;
+}
+
+.partida :global(button.principal:not([aria-disabled='true'])) {
+  border-color: var(--tono);
+  background: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 0%) 55%) var(--tono);
+  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 22%), 0 0 26px color-mix(in srgb, var(--tono) 55%, transparent);
+}
+
+/* --- Fondo --- */
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(72rem 34rem at 50% -8%, color-mix(in srgb, var(--tono) 32%, transparent), transparent 72%),
+    radial-gradient(46rem 30rem at 104% 104%, color-mix(in srgb, var(--apoyo) 28%, transparent), transparent 70%),
+    var(--fondo);
+}
+
+.fondo i {
+  position: absolute;
+  inset: auto -50% -4%;
+  height: 42%;
+  transform: perspective(340px) rotateX(58deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(transparent, #000 85%);
+  opacity: 0.45;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--tono) 55%, transparent) 0 2px, transparent 2px 72px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--apoyo) 50%, transparent) 0 2px, transparent 2px 72px);
+}
+
+.fondo[data-rayos]::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: max(150vw, 900px);
+  height: 900px;
+  translate: -50% -34%;
+  background: repeating-conic-gradient(from 4.5deg, color-mix(in srgb, var(--tono) 20%, transparent) 0 9deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent 90%);
+}
+
+/* --- Barra --- */
+
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.barra h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--tono);
+  font-size: 1.05rem;
+  font-style: italic;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.lleva {
+  --cara: 28px;
+
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 14px 3px 5px;
+  border: 1px solid color-mix(in srgb, var(--tono) 60%, transparent);
+  border-radius: 99px;
+  background: rgb(18 16 42 / 85%);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.barra button {
+  flex: none;
+  min-width: var(--toque);
+  padding: 4px 10px;
+}
+
+.icono {
+  font-size: 1.2rem;
+}
+
+.icono[aria-pressed='true'] {
+  color: var(--texto-suave);
+  text-decoration: line-through 3px;
+}
+
+.alertas > * {
+  margin: 0 0 6px;
+}
+
+/* --- El centro --- */
+
+.centro {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: clamp(6px, 1.4dvh, 14px);
+  min-width: 0;
+}
+
+.centro > [aria-hidden]:not([hidden]) {
+  flex: 1 1 0;
+  min-height: 170px;
+  margin: 0 -12px;
+}
+
+.anuncio {
+  text-align: center;
+}
+
+.anuncio h2 {
+  color: #fff;
+  font-size: clamp(1.45rem, 4.2dvh, 2.6rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 0 6px var(--tono), 0 0 26px color-mix(in srgb, var(--tono) 60%, transparent);
+  text-wrap: balance;
+}
+
+.anuncio p {
+  margin-top: 4px;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.pista {
+  min-height: 1.4em;
+  text-align: center;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.pista b {
+  color: var(--texto);
+}
+
+.girar {
+  display: grid;
+  gap: 4px;
+}
+
+.girar button {
+  min-height: clamp(54px, 8dvh, 72px);
+  border-radius: 20px;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.eligiendo {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.eligiendo > section {
+  width: 100%;
+}
+
+.figura {
+  width: min(46vmin, 220px);
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--tono) 70%, transparent));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anuncio[data-cayo] h2 {
+    animation: caer 420ms cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+
+  .figura {
+    animation: pensar 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes caer {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes pensar {
+  50% {
+    transform: translateY(-3%) rotate(3deg);
+  }
+}
+
+/* --- Lo mío --- */
+
+.mio > * {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  background: rgb(18 16 42 / 90%);
+}
+
+.mio > button {
+  width: 100%;
+}
+
+.mio:empty {
+  display: none;
+}
+
+.banda {
+  display: grid;
+  gap: 8px;
+}
+
+.banda > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.banda > p:first-child span:last-child {
+  margin-left: auto;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+.lado {
+  display: none;
+}
+
+@media (min-width: 560px) {
+  .lleva {
+    display: flex;
+  }
+}
+
+/* --- PC y tele --- */
+
+@media (min-width: 900px) and (min-height: 521px) {
+  .partida {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 29vw, 560px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 24px;
+    max-width: 1800px;
+    padding: 10px 24px 16px;
+  }
+
+  .barra {
+    grid-column: 1 / -1;
+    gap: 10px;
+  }
+
+  .barra h1 {
+    font-size: 1.4rem;
+  }
+
+  .lleva {
+    font-size: 1rem;
+  }
+
+  .alertas {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  .centro {
+    grid-area: 3 / 1;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .mio {
+    grid-area: 4 / 1;
+    width: min(100%, 720px);
+    margin: 0 auto;
+  }
+
+  .banda {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+
+  .banda ul {
+    max-width: 30rem;
+  }
+
+  .girar {
+    justify-self: center;
+    width: 22rem;
+    margin: 0 auto;
+  }
+
+  .lado {
+    grid-area: 3 / 2 / 5 / 3;
+    display: block;
+    min-height: 0;
+    overflow: hidden auto;
+  }
+}
+
+/* --- Celular echado --- */
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .partida {
+    max-width: 60rem;
+    padding: 4px 12px 8px;
+  }
+
+  .partida:is([data-fase='gira'], [data-fase='girando']) .centro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: 16px;
+  }
+
+  .centro > [aria-hidden]:not([hidden]) {
+    grid-area: 1 / 1 / 5 / 2;
+    min-height: 150px;
+    margin: 0;
+  }
+
+  .anuncio {
+    grid-area: 2 / 2;
+  }
+
+  .eligiendo .anuncio {
+    grid-area: auto;
+  }
+
+  .centro > .pista,
+  .girar {
+    grid-area: 3 / 2;
+  }
+
+  .girar button {
+    min-height: 48px;
+  }
+
+  .eligiendo {
+    gap: 6px;
+  }
+
+  .figura {
+    width: 84px;
+  }
+
+  .mio > * {
+    padding: 5px 12px;
+  }
+
+  .banda {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+
+  .banda ul {
+    justify-content: end;
+    grid-template-columns: repeat(7, 32px);
+  }
+  /* Elegir de antemano va al lado, no debajo. */
+  .partida[data-elige] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: 14px;
+  }
+
+  .partida[data-elige] > :is(.barra, .alertas) {
+    grid-column: 1 / -1;
+  }
+
+  .partida[data-elige] > .centro {
+    grid-area: 3 / 1;
+    display: flex;
+  }
+
+  .partida[data-elige] > .mio {
+    grid-area: 3 / 2;
+    align-self: center;
+  }
+}
+
+/* Tele: se lee de lejos. */
+@media (min-width: 1700px) and (min-height: 900px) {
+  .barra h1 {
+    font-size: 2rem;
+  }
+
+  .lleva {
+    --cara: 40px;
+
+    padding-right: 20px;
+    font-size: 1.5rem;
+  }
+
+  .anuncio h2 {
+    font-size: 3.6rem;
+  }
+
+  .anuncio p,
+  .pista {
+    font-size: 1.6rem;
+  }
+}

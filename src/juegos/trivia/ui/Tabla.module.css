@@ -1,0 +1,131 @@
+.tabla {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabla li {
+  --cara: 30px;
+  --foco: 14px;
+  --tiras: clamp(66px, 22%, 130px);
+
+  display: grid;
+  grid-template-columns: 1.4em auto minmax(0, 1fr) var(--tiras) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 3px 10px 3px 6px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(170deg, rgb(36 28 82 / 88%), rgb(13 10 32 / 92%));
+}
+
+.tabla li[data-mio] {
+  border-color: #fff;
+}
+
+.tabla li[data-ruleta] {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent);
+}
+
+.tabla li[data-ruleta] .nombre b::before {
+  content: '▼ ';
+  color: var(--neon-ambar);
+}
+
+.puesto {
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.nombre {
+  min-width: 0;
+  line-height: 1.12;
+}
+
+.nombre b {
+  overflow-wrap: anywhere;
+}
+
+.nombre small {
+  color: var(--texto-suave);
+  font-size: 0.76rem;
+}
+
+.hace {
+  display: block;
+}
+
+.suyos {
+  --cara: 24px;
+
+  grid-area: 2 / 2 / 3 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Un equipo no lleva cara al lado del nombre: la suya va debajo. */
+.tabla li:has(.suyos) .nombre {
+  grid-column: 2 / 4;
+}
+
+.tabla li:has(.suyos) {
+  padding-block: 7px;
+}
+
+.focos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+}
+
+/* De 11 a 20: una línea por persona. */
+.tabla[data-muchos] {
+  gap: 3px;
+}
+
+.tabla[data-muchos] li {
+  --cara: 22px;
+
+  min-height: 0;
+  padding-block: 2px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.tabla[data-muchos] .nombre small {
+  display: none;
+}
+
+.tabla[data-muchos] .nombre b {
+  display: block;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 1700px) and (min-height: 900px) {
+  .tabla li {
+    --cara: 40px;
+    --foco: 18px;
+
+    min-height: 60px;
+    font-size: 1.25rem;
+  }
+
+  .tabla[data-muchos] li {
+    --cara: 32px;
+
+    min-height: 42px;
+    font-size: 1.1rem;
+  }
+
+  .suyos {
+    --cara: 34px;
+  }
+}

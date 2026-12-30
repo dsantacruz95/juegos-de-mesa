@@ -1,0 +1,38 @@
+.final {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  max-width: 40rem;
+  padding-bottom: 28px;
+  text-align: center;
+}
+
+.final > * {
+  margin: 0;
+}
+
+.final > h1 {
+  font-size: clamp(1.8rem, 8vw, 3.2rem);
+  color: var(--neon-ambar);
+}
+
+.figura {
+  --lado: clamp(96px, 18dvh, 160px);
+
+  justify-self: center;
+}
+
+.banda {
+  justify-self: center;
+  width: min(100%, 26rem);
+}
+
+.puestos {
+  text-align: left;
+}
+
+.final .otra {
+  min-height: 56px;
+  font-size: 1.25rem;
+}

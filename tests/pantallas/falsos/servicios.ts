@@ -47,7 +47,9 @@ async function sentar(codigo: string, i: number, clave?: string) {
           ? await import('../../../src/juegos/ludo/red/cliente')
           : juego === 'ocho-locos'
             ? await import('../../../src/juegos/ocho-locos/red/cliente')
-            : await import('../../../src/juegos/bingo/red/cliente');
+            : juego === 'trivia'
+              ? await import('../../../src/juegos/trivia/red/cliente')
+              : await import('../../../src/juegos/bingo/red/cliente');
   clientes.push(new Cliente({ transport: red.transporte(apodo), codigo, apodo, foto: fotoDe(apodo, i), clave }));
 }
 
@@ -98,6 +100,10 @@ async function crearAjena() {
   if (juego === 'ocho-locos') {
     const { crearAnfitrion } = await import('../../../src/juegos/ocho-locos/red/anfitrion');
     return crearAnfitrion(comunes);
+  }
+  if (juego === 'trivia') {
+    const [{ crearAnfitrion }, { DE_SIEMPRE }] = await Promise.all([import('../../../src/juegos/trivia/red/anfitrion'), import('../../../src/juegos/trivia/motor')]);
+    return crearAnfitrion({ ...comunes, opciones: DE_SIEMPRE });
   }
   const [{ crearAnfitrion }, { objetivoDe }] = await Promise.all([import('../../../src/juegos/bingo/red/anfitrion'), import('../../../src/juegos/bingo/motor')]);
   return crearAnfitrion({ ...comunes, objetivo: objetivoDe('full') });

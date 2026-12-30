@@ -1,5 +1,6 @@
 import { MAX_JUGADORES as CUPO_BINGO } from './juegos/bingo/motor/constantes';
 import { MAX_JUGADORES as CUPO_BICHOS } from './juegos/bichos/motor/constantes';
+import { MAX_JUGADORES as CUPO_TRIVIA } from './juegos/trivia/motor/constantes';
 import { MAX_JUGADORES as CUPO_ZAS } from './juegos/zas/motor/constantes';
 import type { IdJuego } from './ui/enlace';
 
@@ -102,6 +103,21 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
       'M4 4h24v24H4zM36 4h24v24H36zM4 36h24v24H4zM36 36h24v24H36z' +
       'M16 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM48 9a7 7 0 1 0 0 14 7 7 0 0 0 0-14z' +
       'M16 41a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM48 41a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM32 22 42 32 32 42 22 32z',
+  },
+  {
+    id: 'trivia',
+    nombre: 'Trivia',
+    lema: 'Gira, acierta y junta a la banda.',
+    ruta: './trivia/',
+    tono: '#ff9a3c',
+    jugadores: `2 a ${CUPO_TRIVIA} jugadores`,
+    cupo: CUPO_TRIVIA,
+    familia: 5,
+    listo: false,
+    // Aro; luego la interrogación.
+    emblema:
+      'M32 3a29 29 0 1 1 0 58 29 29 0 0 1 0-58zM32 10a22 22 0 1 0 0 44 22 22 0 0 0 0-44z' +
+      'M22 27a10 10 0 1 1 14 9.200V39.500H28.500V31H32a4 4 0 1 0-4-4zM28.500 42.500H36V49.500H28.500z',
   },
   {
     id: 'impostor',

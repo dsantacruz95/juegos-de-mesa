@@ -1,0 +1,110 @@
+.elegir {
+  display: grid;
+  gap: 8px;
+}
+
+.elegir h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.elegir ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.elegir li {
+  flex: 1 1 66px;
+  max-width: 130px;
+}
+
+.elegir button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 5px 2px 6px;
+  border: 2px solid color-mix(in srgb, var(--c) 60%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 30%, #1a1542), #12102a);
+  line-height: 1.1;
+}
+
+.elegir button[aria-pressed='true'] {
+  border-color: #fff;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 65%, #1a1542), color-mix(in srgb, var(--c) 30%, #12102a));
+  box-shadow: 0 0 16px var(--c);
+}
+
+.elegir button[aria-pressed='true'] b::after {
+  content: ' ✓';
+}
+
+.elegir svg {
+  width: 38px;
+  height: 40px;
+}
+
+.elegir b {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.elegir small {
+  display: none;
+}
+
+.elegir[data-grande] {
+  gap: 14px;
+}
+
+.elegir[data-grande] h2 {
+  font-size: clamp(1.35rem, 4.6vmin, 2.2rem);
+  text-shadow: 0 0 20px var(--tono);
+}
+
+.elegir[data-grande] ul {
+  gap: 10px;
+}
+
+.elegir[data-grande] li {
+  flex-basis: clamp(88px, 21%, 150px);
+  max-width: 170px;
+}
+
+.elegir[data-grande] svg {
+  width: clamp(48px, 13vmin, 96px);
+  height: auto;
+}
+
+.elegir[data-grande] b {
+  font-size: 1.05rem;
+}
+
+.elegir[data-grande] small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .elegir[data-grande] li {
+    flex-basis: 78px;
+    max-width: 108px;
+  }
+
+  .elegir[data-grande] svg {
+    width: 44px;
+  }
+}

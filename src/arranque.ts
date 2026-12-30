@@ -23,6 +23,7 @@ const DESCRIPCIONES: Record<Juego['id'] | 'portada' | 'privacidad', string> = {
   bingo: 'Bingo online con amigos y familia, sin instalar nada: uno canta las bolillas y los demás marcan su cartilla desde el celular.',
   ocholocos: 'Juega ocho locos en línea con amigos y familia: descarta por color o número y grita «¡Última!». Sin instalar nada.',
   ludo: 'Ludo online con amigos y familia, hasta 4 jugadores, cada quien en su celular o todos en la misma pantalla. Sin instalar nada.',
+  trivia: 'Trivia en línea con amigos y familia, de 2 a 20 personas: gira la ruleta, responde y junta a toda la banda. Con preguntas del Perú. Sin instalar nada.',
   impostor: 'El juego del impostor para jugar en grupo con un solo celular: todos reciben la palabra menos uno. De 3 a 20 personas, sin instalar nada.',
 };
 

@@ -26,6 +26,7 @@ const Anuncio = v.union([
   v.strictObject({ ...comun, n: sentados(0, 20), j: v.literal('bingo') }),
   v.strictObject({ ...comun, n: sentados(0, 8), j: v.literal('ocholocos') }),
   v.strictObject({ ...comun, n: sentados(0, 4), j: v.literal('ludo') }),
+  v.strictObject({ ...comun, n: sentados(0, 20), j: v.literal('trivia') }),
 ]);
 
 export function aValor({ titulo, ubicacion, jugadores, fase, conClave, juego, expansion }: AnuncioSala) {

@@ -1,0 +1,366 @@
+.pregunta {
+  --figura: clamp(58px, 14dvh, 150px);
+  --reloj: clamp(46px, 8.4dvh, 78px);
+
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: clamp(6px, 1.3dvh, 14px);
+}
+
+.cabeza {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: calc(var(--figura) * -0.2);
+}
+
+.cabeza > svg {
+  width: var(--figura);
+  height: calc(var(--figura) * 1.036);
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 55%));
+}
+
+.cabeza > :last-child {
+  justify-self: end;
+}
+
+.materia {
+  justify-self: start;
+  max-width: 100%;
+  padding: 5px 11px;
+  border-radius: 16px;
+  background: var(--tono);
+  color: #0b0718;
+  font-size: 0.92rem;
+  font-weight: 900;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.por {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto calc(var(--figura) * -0.12) !important;
+  padding: 2px 14px;
+  border-radius: 99px;
+  background: #fff;
+  color: #0b0718;
+  font-weight: 900;
+  text-align: center;
+}
+
+.texto {
+  display: grid;
+  place-content: center;
+  min-height: clamp(76px, 15dvh, 190px);
+  padding: calc(var(--figura) * 0.2 + 8px) 14px 12px;
+  border: 2px solid var(--tono);
+  border-radius: 24px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tono) 30%, #17133a), #110e2b 70%);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--tono) 30%, transparent), inset 0 1px 0 rgb(255 255 255 / 20%);
+  font-size: clamp(1.15rem, 3.1dvh, 2.1rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.texto[data-largo] {
+  font-size: clamp(1.02rem, 2.6dvh, 1.8rem);
+}
+
+/* --- Opciones --- */
+
+.opciones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(6px, 1.2dvh, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opciones li {
+  display: grid;
+  min-width: 0;
+}
+
+.opciones button,
+.opciones div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: clamp(46px, 7.4dvh, 78px);
+  padding: 4px 12px;
+  border: 2px solid #5d53a8;
+  border-radius: 18px;
+  background: linear-gradient(170deg, #332a72, #1a1542);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%), inset 0 -4px 0 rgb(0 0 0 / 25%);
+  color: var(--texto);
+  font-size: clamp(1rem, 2.5dvh, 1.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.opciones button:hover:not([aria-disabled='true']) {
+  border-color: var(--tono);
+}
+
+.opciones button[aria-disabled='true'] {
+  color: var(--texto-suave);
+  border-style: solid;
+}
+
+.opciones u {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 11px;
+  background: #0e0b26;
+  color: #fff;
+  font-size: 0.88em;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.opciones button[data-mia] {
+  border-color: #fff;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--tono) 50%, #241d58), color-mix(in srgb, var(--tono) 26%, #1a1542));
+  box-shadow: 0 0 20px color-mix(in srgb, var(--tono) 55%, transparent);
+  color: #fff;
+}
+
+.opciones button[data-mia] u {
+  background: #fff;
+  color: #0b0718;
+}
+
+.opciones button[data-fuera] {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  text-decoration: line-through 2px;
+}
+
+.votos {
+  --cara: 28px;
+
+  display: flex;
+  margin-left: auto;
+}
+
+.votos > * + * {
+  margin-left: -8px;
+}
+
+/* --- Lo de abajo --- */
+
+.nota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 1.5em;
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.abajo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: auto;
+}
+
+.quita {
+  flex: none;
+  padding: 4px 16px;
+  border-color: var(--neon-ambar);
+  border-radius: 99px;
+  font-weight: 800;
+}
+
+.van {
+  flex: 1 1 auto;
+  font-weight: 700;
+  text-align: right;
+}
+
+.gente {
+  --cara: 32px;
+
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gente[data-muchos] {
+  --cara: 25px;
+
+  gap: 4px;
+}
+
+/* En PC y tele, quién respondió se ve en las posiciones. */
+@media (min-width: 900px) and (min-height: 521px) {
+  .opciones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pregunta {
+    justify-content: center;
+  }
+
+  .texto {
+    min-height: clamp(120px, 24dvh, 300px);
+    font-size: clamp(1.5rem, 4.3dvh, 3rem);
+  }
+
+  .texto[data-largo] {
+    font-size: clamp(1.4rem, 3.6dvh, 2.5rem);
+  }
+
+  .materia {
+    padding: 8px 18px;
+    font-size: clamp(1rem, 2.4dvh, 1.5rem);
+  }
+
+  .abajo {
+    margin-top: 0;
+  }
+
+  .gente {
+    display: none;
+  }
+}
+
+/* Celular chico: basta cuántos respondieron. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .pregunta {
+    --figura: 62px;
+  }
+
+  .gente {
+    display: none;
+  }
+
+  .nota {
+    font-size: 0.82rem;
+  }
+
+  .abajo {
+    flex-wrap: nowrap;
+  }
+
+  .quita {
+    padding-inline: 12px;
+  }
+
+  .van {
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .pregunta {
+    --figura: 64px;
+    --reloj: 48px;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    column-gap: 14px;
+  }
+
+  .tarjeta {
+    display: grid;
+    grid-template-rows: auto auto;
+    grid-area: 1 / 1;
+    align-content: center;
+  }
+
+  .opciones {
+    grid-area: 1 / 2 / 3 / 3;
+    align-content: center;
+  }
+
+  .nota {
+    grid-area: 2 / 1;
+    font-size: 0.86rem;
+  }
+
+  .abajo {
+    grid-area: 3 / 1 / 4 / 3;
+    flex-wrap: nowrap;
+  }
+
+  .van {
+    flex: none;
+  }
+
+  .gente {
+    --cara: 25px;
+
+    flex: 1 1 0;
+    justify-content: end;
+    gap: 3px;
+  }
+
+  .gente[data-muchos] {
+    --cara: 20px;
+
+    gap: 2px;
+  }
+}
+
+/* Tele: se lee de lejos. */
+@media (min-width: 1700px) and (min-height: 900px) {
+  .pregunta {
+    --figura: 190px;
+    --reloj: 116px;
+  }
+
+  .materia {
+    font-size: 2rem;
+  }
+
+  .por {
+    font-size: 1.6rem;
+  }
+
+  .texto {
+    font-size: 3.4rem;
+  }
+
+  .texto[data-largo] {
+    font-size: 2.9rem;
+  }
+
+  .opciones button,
+  .opciones div {
+    min-height: 100px;
+    padding: 6px 22px;
+    font-size: 2.1rem;
+  }
+
+  .nota,
+  .van,
+  .quita {
+    font-size: 1.6rem;
+  }
+}

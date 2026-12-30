@@ -1,0 +1,299 @@
+.resultado {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: clamp(6px, 1.4dvh, 14px);
+}
+
+.respuesta {
+  padding: 10px 14px;
+  border: 2px solid var(--neon-lima);
+  border-radius: 22px;
+  background: linear-gradient(165deg, rgb(182 255 59 / 20%), #110e2b 70%);
+  box-shadow: 0 0 22px rgb(182 255 59 / 22%);
+}
+
+.respuesta > p {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.respuesta h2 {
+  font-size: clamp(1.35rem, 4dvh, 2.6rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.respuesta .texto {
+  display: none;
+}
+
+.respuesta .dato {
+  margin-top: 4px;
+  color: var(--texto);
+  line-height: 1.3;
+}
+
+.aciertan {
+  --cara: 26px;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.aciertan > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* --- Alguien se llevó un personaje --- */
+
+.premio {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: 1 0 auto;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+  text-align: center;
+}
+
+.papeles {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.papeles i {
+  position: absolute;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  opacity: 0.8;
+}
+
+.pista {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0 20px 6px;
+}
+
+.pista::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  z-index: -1;
+  width: 120%;
+  height: 24%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 40%, transparent) 55%, transparent);
+}
+
+.pista svg {
+  width: clamp(76px, 19dvh, 230px);
+  height: auto;
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--c) 70%, transparent));
+}
+
+.premio h2 {
+  font-size: clamp(1.3rem, 3.8dvh, 2.6rem);
+  font-weight: 900;
+  line-height: 1.12;
+  text-shadow: 0 0 6px var(--c), 0 0 26px var(--c);
+  text-wrap: balance;
+}
+
+/* --- Yo --- */
+
+.yo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  background: rgb(18 16 42 / 90%);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.yo > b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #5d53a8;
+  line-height: 1;
+}
+
+.yo[data-bien] > b {
+  background: var(--neon-lima);
+  color: #07060f;
+}
+
+.yo > :last-child:not(:nth-child(2)) {
+  margin-left: auto;
+}
+
+.casi {
+  color: var(--texto-suave);
+  font-weight: 600;
+  text-align: center;
+}
+
+.sigue {
+  margin-top: auto !important;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pista svg {
+    animation: llegar 620ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+
+  .papeles i {
+    animation: soltar 900ms ease-out both;
+  }
+
+  .respuesta {
+    animation: asomar 260ms ease-out;
+  }
+}
+
+@keyframes llegar {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.4) rotate(-20deg);
+  }
+}
+
+@keyframes soltar {
+  from {
+    opacity: 0;
+    transform: translateY(-90px) rotate(-120deg);
+  }
+}
+
+@keyframes asomar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (min-width: 900px) and (min-height: 521px) {
+  .resultado {
+    justify-content: center;
+    width: min(100%, 860px);
+    margin: 0 auto;
+  }
+
+  .respuesta {
+    padding: 18px 24px;
+  }
+
+  /* Con espacio, se vuelve a ver la pregunta. */
+  .respuesta .texto {
+    display: block;
+    font-size: clamp(1.1rem, 2.6dvh, 1.7rem);
+  }
+
+  .rotulo {
+    display: none;
+  }
+
+  .premio {
+    flex-grow: 0;
+  }
+
+  /* Ya están al lado. */
+  .tabla {
+    display: none;
+  }
+
+  .sigue {
+    margin-top: 0 !important;
+  }
+}
+
+/* Celular chico: lo que no cabe está en el menú. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .tabla {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .resultado {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    column-gap: 14px;
+  }
+
+  .resultado > * {
+    grid-column: 1;
+  }
+
+  .premio {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .premio ~ .tabla {
+    display: none;
+  }
+
+  .tabla {
+    grid-area: 1 / 2 / span 4;
+    align-self: center;
+  }
+
+  .pista svg {
+    width: 84px;
+  }
+  /* La otra columna es para elegir. */
+  [data-elige] .resultado {
+    display: flex;
+    justify-content: center;
+  }
+
+  [data-elige] .tabla {
+    display: none;
+  }
+}
+
+/* Tele: se lee de lejos. */
+@media (min-width: 1700px) and (min-height: 900px) {
+  .respuesta .texto {
+    font-size: 2rem;
+  }
+
+  .respuesta h2,
+  .premio h2 {
+    font-size: 3.6rem;
+  }
+
+  .respuesta .dato,
+  .aciertan,
+  .yo,
+  .casi,
+  .sigue {
+    font-size: 1.6rem;
+  }
+
+  .aciertan {
+    --cara: 44px;
+  }
+}

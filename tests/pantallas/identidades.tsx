@@ -11,6 +11,7 @@ import { IDENTIDAD_BINGO } from '../../src/juegos/bingo/ui/identidad';
 import { IDENTIDAD_IMPOSTOR } from '../../src/juegos/impostor/ui/identidad';
 import { IDENTIDAD_LUDO } from '../../src/juegos/ludo/ui/identidad';
 import { IDENTIDAD_OCHO } from '../../src/juegos/ocho-locos/ui/identidad';
+import { IDENTIDAD_TRIVIA } from '../../src/juegos/trivia/ui/identidad';
 import { LETRAS } from '../../src/juegos/zas/motor/letras';
 import { Final as FinalZas } from '../../src/juegos/zas/ui/Final';
 import type { Mesa as MesaZas } from '../../src/juegos/zas/ui/mesa';
@@ -28,6 +29,7 @@ const IDENTIDADES: Record<string, Identidad> = {
   impostor: IDENTIDAD_IMPOSTOR,
   ludo: IDENTIDAD_LUDO,
   ocholocos: IDENTIDAD_OCHO,
+  trivia: IDENTIDAD_TRIVIA,
 };
 
 const datos = new URLSearchParams(location.search);
