@@ -20,6 +20,7 @@ export default defineConfig({
         ocholocos: resolve(import.meta.dirname, 'ocho-locos/index.html'),
         ludo: resolve(import.meta.dirname, 'ludo/index.html'),
         privacidad: resolve(import.meta.dirname, 'privacidad/index.html'),
+        panel: resolve(import.meta.dirname, 'panel/index.html'),
       },
     },
   },

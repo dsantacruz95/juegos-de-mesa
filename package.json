@@ -30,6 +30,7 @@
     "test:ludo-salas": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/ludo/salas.config.ts\"",
     "test:ocho-pantallas": "playwright test -c tests/ocho/playwright.config.ts",
     "test:ocho-salas": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/ocho/salas.config.ts\"",
+    "test:panel": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/panel/playwright.config.ts\"",
     "test:navegador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test\""
   },
   "dependencies": {

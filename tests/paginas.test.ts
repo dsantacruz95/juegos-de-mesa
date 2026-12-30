@@ -55,6 +55,17 @@ describe('páginas construidas', () => {
     expect(descripciones.size).toBe(PAGINAS.length);
   });
 
+  it('el panel no sale en buscadores, no se anuncia y ninguna página lleva a él', () => {
+    const html = leer('panel/index.html');
+    expect(dato(html, 'robots')).toBe('noindex');
+    expect(html).not.toMatch(/rel="canonical"|og:/);
+    for (const [ruta] of PAGINAS) {
+      expect(dato(leer(`${ruta}index.html`), 'robots'), ruta).toBeUndefined();
+      expect(leer(`${ruta}index.html`), ruta).not.toContain('panel');
+    }
+    for (const archivo of readdirSync(join(dist, 'assets'))) if (archivo.endsWith('.js')) expect(leer(`assets/${archivo}`), archivo).not.toMatch(/["'`/]panel\/["'`]/);
+  });
+
   it('la tarjeta mide 1200 × 630 y es liviana', () => {
     const png = readFileSync(join(dist, 'tarjeta.png'));
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);

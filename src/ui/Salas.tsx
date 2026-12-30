@@ -1,5 +1,6 @@
 // Las salas de cualquier juego: la puerta, el lobby, crear, entrar, y dirigir o seguir la sala.
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { contar } from '../metricas/contar';
 import { leerAsiento } from '../sala/asiento';
 import { normalizarCodigo } from '../sala/codigo';
 import type { Cuenta } from '../sala/firebase/sitio';
@@ -20,7 +21,7 @@ import { Retomando } from './Retomando';
 import { SalaAjena } from './SalaAjena';
 import { SalaPropia } from './SalaPropia';
 import { apodoDelSalto, saltoA } from './salto';
-import { directorio, transporte } from './servicios';
+import { directorio, metricas, transporte } from './servicios';
 import { conTransicion } from './transicion';
 import { guardarUbicacion, leerUbicacion } from './ubicacionElegida';
 
@@ -192,7 +193,14 @@ function Dentro<T extends TiposDeSala, J, A extends AnfitrionDeSala<T>, C extend
 
   // Lo mismo para quien creó la sala y para quien tomó el mando.
   const propia = (codigo: () => string) => ({
-    anunciar: (anfitrion: AnfitrionDeSala<T>) => juego.anunciar(anfitrion as A, directorio),
+    anunciar: (anfitrion: AnfitrionDeSala<T>) => {
+      const dejarDeAnunciar = juego.anunciar(anfitrion as A, directorio);
+      const dejarDeContar = contar(juego.id, anfitrion, metricas);
+      return () => {
+        dejarDeAnunciar();
+        dejarDeContar();
+      };
+    },
     jugadas: (anfitrion: AnfitrionDeSala<T>, avisar: (motivo: T['negado'] | null) => void) =>
       juego.jugadasPropias(anfitrion as A, avisar),
     negados: juego.negados,

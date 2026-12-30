@@ -38,12 +38,12 @@ describe('publicación', () => {
     expect(job('build')).toMatch(/upload-pages-artifact@v\d+\n +with: \{ path: mudanza \}/);
   });
 
-  it('la matriz corre las 18 suites, y todas existen', () => {
+  it('la matriz corre las 19 suites, y todas existen', () => {
     const suites = job('pruebas')
       .match(/prueba: \[(.*)\]/)![1]!
       .split(',')
       .map((s) => s.trim().replace(/'/g, ''));
-    expect(new Set(suites).size).toBe(18);
+    expect(new Set(suites).size).toBe(19);
     const { scripts } = JSON.parse(leer('package.json')) as { scripts: Record<string, string> };
     for (const suite of suites) expect(scripts, suite).toHaveProperty([suite]);
   });

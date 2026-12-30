@@ -199,10 +199,90 @@
             ".validate": false
           }
         },
+        "ficha": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.hasChildren(['t', 'r']) && newData.child('t').val() === now",
+          ".validate": "newData.hasChildren(['t', 'r'])",
+          "t": {
+            ".validate": "newData.val() === now && (!data.exists() || data.val() < now - 20000)"
+          },
+          "r": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        },
         "$otro": {
           ".validate": false
         }
       }
+    },
+    "metricas": {
+      "ahora": {
+        ".read": "auth != null && root.child('duenos').child(auth.uid).val() === true",
+        ".indexOn": [
+          "ts"
+        ],
+        "$codigo": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('salas').child($codigo).child('anfitrion').val() === auth.uid",
+          ".write": "auth != null && ((root.child('salas').child($codigo).child('anfitrion').val() === auth.uid && (!newData.exists() || (auth.token.firebase.sign_in_provider === 'google.com' && !root.child('salas').child($codigo).child('caida').exists() && root.child('limites').child(auth.uid).child('sala').child('c').val() === $codigo && (!data.exists() || data.child('ts').val() < now - 4000)))) || (!newData.exists() && root.child('duenos').child(auth.uid).val() === true))",
+          ".validate": "newData.hasChildren(['j', 'n', 'c', 'e', 'ts'])",
+          "j": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,12}$/)"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 99"
+          },
+          "c": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 199"
+          },
+          "e": {
+            ".validate": "newData.val() === 'esperando' || newData.val() === 'jugando'"
+          },
+          "ts": {
+            ".validate": "newData.val() === now"
+          },
+          "p": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{16}$/)"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        }
+      },
+      "partidas": {
+        ".read": "auth != null && root.child('duenos').child(auth.uid).val() === true",
+        ".indexOn": [
+          "i"
+        ],
+        "$id": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists() && newData.exists() && !newData.child('f').exists() && root.child('salas').child(root.child('limites').child(auth.uid).child('sala').child('c').val()).child('anfitrion').val() === auth.uid && newData.parent().parent().parent().child('limites').child(auth.uid).child('ficha').child('t').val() === now && newData.parent().parent().parent().child('limites').child(auth.uid).child('ficha').child('r').val() === $id",
+          ".validate": "$id.matches(/^[0-9a-f]{16}$/) && newData.hasChildren(['j', 'i', 'n'])",
+          "j": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,12}$/)"
+          },
+          "i": {
+            ".validate": "newData.val() === now"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 99"
+          },
+          "o": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,4}$/)"
+          },
+          "f": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists() && newData.exists() && data.parent().exists() && root.child('salas').child(root.child('limites').child(auth.uid).child('sala').child('c').val()).child('anfitrion').val() === auth.uid",
+            ".validate": "newData.val() === now"
+          },
+          "$otro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "duenos": {
+      ".read": false,
+      ".write": false
     }
   }
 }

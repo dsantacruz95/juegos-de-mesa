@@ -36,7 +36,14 @@ const BLOQUEADA = 'Tu navegador no dejó abrir la ventana de Google. Permite las
 /** Un doble toque no abre dos ventanas. */
 const REPETIDO_MS = 1_500;
 
-export function ConCuenta({ salida, children }: { salida?: ReactNode; children: ReactNode }) {
+interface Textos {
+  /** Para qué se entra. */
+  titulo?: string;
+  /** Bajo el botón: qué se hace con la cuenta. */
+  uso?: string;
+}
+
+export function ConCuenta({ salida, children, ...textos }: Textos & { salida?: ReactNode; children: ReactNode }) {
   const [cuenta, poner] = useState<Cuenta | null>();
   const [intento, reintentar] = useState(0);
   const dentro = useRef<string | null>(null);
@@ -67,7 +74,7 @@ export function ConCuenta({ salida, children }: { salida?: ReactNode; children: 
         siTarda="Está tardando más de lo normal. Revisa tu internet; si sigue igual, recarga la página."
       />
     );
-  return <Puerta salida={salida} alPreparar={() => reintentar((n) => n + 1)} />;
+  return <Puerta {...textos} salida={salida} alPreparar={() => reintentar((n) => n + 1)} />;
 }
 
 function leerMarca(clave: string): boolean {
@@ -78,7 +85,12 @@ function leerMarca(clave: string): boolean {
   }
 }
 
-function Puerta({ salida, alPreparar }: { salida?: ReactNode; alPreparar: () => void }) {
+function Puerta({
+  titulo = 'Entra para jugar en salas',
+  uso = 'Solo usamos tu nombre y tu foto, para que te reconozcan en la sala.',
+  salida,
+  alPreparar,
+}: Textos & { salida?: ReactNode; alPreparar: () => void }) {
   const interno = INTERNOS.test(navigator.userAgent);
   const codigo = normalizarCodigo(new URLSearchParams(location.hash.slice(1)).get('sala') ?? '');
   const [paso, ponerPaso] = useState<'preparando' | 'lista' | 'abriendo' | 'sin_cargar'>('preparando');
@@ -135,7 +147,7 @@ function Puerta({ salida, alPreparar }: { salida?: ReactNode; alPreparar: () => 
 
   return (
     <Entrada
-      titulo={perdida && codigo ? 'Entra con tu cuenta para volver' : 'Entra para jugar en salas'}
+      titulo={perdida && codigo ? 'Entra con tu cuenta para volver' : titulo}
       texto={
         codigo && (
           <p>
@@ -172,7 +184,7 @@ function Puerta({ salida, alPreparar }: { salida?: ReactNode; alPreparar: () => 
               <LogoGoogle />
               Continuar con Google
             </button>
-            <p>Solo usamos tu nombre y tu foto, para que te reconozcan en la sala.</p>
+            <p>{uso}</p>
             <p className="suave" role="status">
               {paso === 'preparando' ? 'Preparando…' : paso === 'abriendo' ? 'Elige tu cuenta en la ventana de Google.' : ''}
             </p>

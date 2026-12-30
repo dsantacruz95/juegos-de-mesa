@@ -13,7 +13,7 @@ import type { SalaGuardada } from '../sala/transporte/tipos';
 /** Lo que tardan las otras pestañas en soltar su sala, con la cuenta aún puesta. */
 const SOLTAR_ANTES_MS = 500;
 
-async function salirDeLaCuenta(): Promise<void> {
+export async function salirDeLaCuenta(): Promise<void> {
   const canal = new BroadcastChannel(CANAL_CUENTA);
   canal.postMessage('soltar');
   canal.close();
