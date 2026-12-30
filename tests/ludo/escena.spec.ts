@@ -183,11 +183,19 @@ for (const [ritmo, final] of [
     test.setTimeout(180_000);
     await alRitmo(page, ritmo);
     await contarContextos(page);
+    // Pantalla chica: sin tarjeta gráfica, como en GitHub, cada cuadro de verdad cuesta mucho más.
+    await page.setViewportSize({ width: 640, height: 360 });
     // Con fichas por elegir saltan sin parar: hay cuadros seguidos que medir.
     await page.goto('tests/ludo/escena.html');
     if (final === '3d') {
       await expect(page.locator('[data-escena="3d"]')).toBeVisible({ timeout: 40_000 });
-      await expect.poll(async () => (await medidas(page)).calidad, { timeout: 60_000 }).toBe('baja');
+      // Si nadie toca nada, a los 12 s deja de dibujar; un equipo muy lento no llega antes a los cuadros que se miden.
+      let x = 0;
+      const calidad = async () => {
+        await page.mouse.move(10 + (x++ % 2), 10);
+        return (await medidas(page)).calidad;
+      };
+      await expect.poll(calidad, { timeout: 90_000 }).toBe('baja');
     } else {
       // Se llegó a montar en 3D y después se soltó: antes de cargar también se ve en 2D.
       await expect.poll(() => page.evaluate(() => (window as Ventana).contextos.length), { timeout: 40_000 }).toBeGreaterThan(0);
