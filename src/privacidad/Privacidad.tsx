@@ -11,7 +11,7 @@ export function Privacidad() {
         <Logo forma="compacto" />
       </a>
       <h1>Privacidad, sin vueltas</h1>
-      <p className={estilos.entrada}>Hoy no hay publicidad ni métricas, y no vendemos nada de nadie.</p>
+      <p className={estilos.entrada}>Contamos partidas y visitas, no personas. No hay publicidad y no vendemos nada de nadie.</p>
 
       <section>
         <h2>Si entras con Google</h2>
@@ -43,14 +43,43 @@ export function Privacidad() {
           </li>
           <li>
             <strong>Un registro técnico:</strong> el identificador de tu cuenta con la hora y el código de cada sala que
-            creaste y de la última a la que entraste, para frenar abusos. No se borra solo.
+            creaste y de la última a la que entraste, y el número de la última partida que se contó mientras dirigías una
+            sala, para frenar abusos. No se borra solo.
           </li>
         </ul>
         <p>
           En la lista de salas, el menú de tu cuenta tiene <strong>Borrar mi cuenta</strong>: se va tu cuenta del juego y la
-          sala que tuvieras guardada. Quedan el registro técnico y, si jugaste en una sala ajena que nadie cerró, tu apodo y
+          sala que tuvieras guardada. Quedan el registro técnico, las partidas contadas y, si jugaste en una sala ajena que nadie cerró, tu apodo y
           tu foto en la copia de esa sala.
         </p>
+      </section>
+
+      <section>
+        <h2>Qué contamos</h2>
+        <p>Para saber qué juegos gustan y si las salas aguantan. Solo lo ve quien lleva la página.</p>
+        <ul>
+          <li>
+            <strong>Las salas abiertas:</strong> su código, qué juego es, cuántos hay, si están jugando y el número de su
+            partida. Se borra al cerrar la sala. Si se cortó sin cerrarse, deja de verse a los 5 minutos y se borra después,
+            cuando se revisa el conteo.
+          </li>
+          <li>
+            <strong>Cada partida en sala:</strong> qué juego fue, cuándo empezó, cuándo terminó, cuántos jugaron y algunas
+            opciones, como jugar en parejas. No lleva nombres, apodos, el código de la sala ni nada de lo que se escribe. Se
+            guarda sin fecha de borrado.
+          </li>
+          <li>
+            <strong>Lo que sí une una cuenta con una partida:</strong> el registro técnico de arriba guarda el número de la
+            última partida contada a quien dirigía la sala. Solo la última: la siguiente ocupa su lugar, y las anteriores
+            quedan sin ninguna cuenta.
+          </li>
+          <li>
+            <strong>Las visitas:</strong> las mide Cloudflare, la empresa que aloja la página: qué página se abre, desde qué
+            sitio se llega, el país, el tipo de equipo y navegador, y cuánto tarda en cargar. No usa cookies ni guarda nada
+            en tu navegador, y no recibe el código de tu sala. Se pueden consultar los últimos seis meses.
+          </li>
+        </ul>
+        <p>Los juegos de un solo celular no cuentan partidas.</p>
       </section>
 
       <section>

@@ -21,6 +21,7 @@ export default defineConfig({
         ludo: resolve(import.meta.dirname, 'ludo/index.html'),
         trivia: resolve(import.meta.dirname, 'trivia/index.html'),
         privacidad: resolve(import.meta.dirname, 'privacidad/index.html'),
+        panel: resolve(import.meta.dirname, 'panel/index.html'),
       },
     },
   },

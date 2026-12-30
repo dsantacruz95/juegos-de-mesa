@@ -56,6 +56,16 @@ No usa salas ni Firebase ni pide cuenta. Las palabras están en `src/juegos/impo
 
 Las preguntas están en `src/juegos/trivia/preguntas/`, un archivo por materia; `tests/trivia-banco.test.ts` revisa cantidad, repetidas, opciones y largos. Solo las carga el navegador de quien dirige la sala, y la respuesta correcta sale de ahí recién con el resultado. Quien dirige podría verlas con las herramientas de desarrollador, y el banco es público en este repositorio.
 
+## Panel de métricas
+
+`/panel/` muestra cuánto se juega: salas y personas en este momento, partidas por día, horas pico, duración y opciones preferidas. Solo lo abre la cuenta anotada en la base, no sale en buscadores y ninguna página lleva a él.
+
+- **Qué se cuenta:** lo escribe la página de quien dirige la sala (`src/metricas/`), solo números. Si la base no lo admite o no hay conexión, la partida sigue igual y se deja de contar. Cada cuenta puede contar una partida cada 20 s: si empiezas otra antes, esa no se cuenta. El Impostor y los modos de un solo celular no usan salas y no se cuentan.
+- **«Se terminan»:** partidas que llegaron a su final. Las que se cortaron porque se fue la gente cuentan como partidas, no como terminadas.
+- **Quién entra:** en la consola de Firebase, `duenos/<identificador de la cuenta>` con valor `true` (booleano). La página muestra el identificador a quien entra y no está anotado. Nadie puede leer ni escribir `duenos` desde la web.
+- **Un juego nuevo** se cuenta solo; toma nombre y color de `src/catalogo.ts`. Para contar sus opciones, agrégalas en `OPCIONES` (`src/metricas/contar.ts`) y en `GUSTOS` (`src/panel/calculo.ts`).
+- **Visitas:** Cloudflare Web Analytics, sin cookies. Se activa en **Workers & Pages** → `juegosdeviti` → **Metrics** → **Enable**, y empieza con la siguiente publicación.
+
 ## Requisitos
 
 - Node 22.12 o superior.
@@ -94,6 +104,7 @@ $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$($HOME -replace '\\','/')/.
 | `npm run test:bingo` | BINGO en Chrome: la escena 3D, las pantallas y salas completas, con emuladores |
 | `npm run test:trivia-pantallas` · `test:trivia-escena` | Trivia en Chrome, sin emuladores: las pantallas y la ruleta 3D |
 | `npm run test:trivia-salas` | Trivia en salas completas, con emuladores |
+| `npm run test:panel` | El panel de métricas en Chrome, y que lo jugado en una sala se cuente, con emuladores |
 | `npm run build` | Sitio final en `dist/` |
 
 Ninguna prueba toca el proyecto real.

@@ -446,6 +446,11 @@ export class AnfitrionDeSala<T extends TiposDeJuego> {
     };
   }
 
+  /** Cuántos sostienen la sala, con este: los sentados y quienes miran. */
+  navegadores(): number {
+    return 1 + [...this.conexiones].filter(admitida).length;
+  }
+
   /** La hora con la que se comparan los límites del estado. Con el juego detenido, se queda quieta. */
   tiempoAnfitrion(): number {
     return this.detenido() ? this.quietoEn : this.ahora();

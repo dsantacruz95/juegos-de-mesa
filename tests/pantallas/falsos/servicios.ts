@@ -35,6 +35,8 @@ export const directorio = {
   publicar: () => ({ actualizar() {}, retirar() {}, abandonar() {}, alCambiar: (f: (si: boolean) => void) => f(true) }),
 };
 
+export const metricas = { enVivo: () => nunca, retirar: () => nunca, fichaDe: () => nunca, abrir: () => nunca, cerrar: () => nunca };
+
 const clientes: { salir(): void; alVolver(): void }[] = [];
 async function sentar(codigo: string, i: number, clave?: string) {
   const apodo = GENTE[i]!;

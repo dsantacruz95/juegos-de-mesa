@@ -33,6 +33,7 @@
     "test:trivia-pantallas": "playwright test -c tests/trivia/banco.config.ts",
     "test:trivia-escena": "playwright test -c tests/trivia/escena.config.ts",
     "test:trivia-salas": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/trivia/salas.config.ts\"",
+    "test:panel": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test -c tests/panel/playwright.config.ts\"",
     "test:navegador": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-zas --only auth,database \"playwright test\""
   },
   "dependencies": {
