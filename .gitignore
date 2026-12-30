@@ -4,6 +4,7 @@ AGENTS.md
 docs/
 node_modules/
 dist/
+mudanza/
 
 # Registros de los emuladores de Firebase
 *-debug.log

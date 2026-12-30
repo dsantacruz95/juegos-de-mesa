@@ -97,10 +97,12 @@ El flujo `.github/workflows/deploy.yml` (**Publicar**, en la pestaña Actions) p
 
 | Subes a | Se publica en |
 |---|---|
-| `main` | https://juegosdeviti.pages.dev (Cloudflare) y https://dsantacruz95.github.io/juegos-de-mesa/ (GitHub Pages) |
+| `main` | https://juegosdeviti.pages.dev (Cloudflare) |
 | `feature/…` | solo https://prueba.juegosdeviti.pages.dev |
 
-Sin los dos secretos de Cloudflare, esa parte se salta con un aviso y lo demás sigue igual.
+La dirección vieja, https://dsantacruz95.github.io/juegos-de-mesa/ (GitHub Pages), solo lleva a la nueva y conserva el código de la sala: lo arma `mudanza.mjs` y se publica después de Cloudflare.
+
+Sin los dos secretos de Cloudflare no se publica nada, y la corrida deja un aviso.
 
 ### 1. Cloudflare (una vez)
 
@@ -133,8 +135,8 @@ La primera vez, no pases nada a `main` hasta ver la prueba publicada y confirmar
 
 Después de publicar `main`, abre la portada, `/zas/`, `/bichos/`, `/impostor/` y un enlace de sala, y juega una partida de cada juego (los de sala, desde dos equipos).
 
-- Rápido, solo Cloudflare: **Workers & Pages** → `juegosdeviti` → **Deployments** → en la versión anterior de producción, menú **⋯ → Rollback to this deployment**.
-- Definitivo, los dos sitios: revierte el commit y vuelve a subir.
+- Rápido: **Workers & Pages** → `juegosdeviti` → **Deployments** → en la versión anterior de producción, menú **⋯ → Rollback to this deployment**.
+- Definitivo: revierte el commit y vuelve a subir.
 - Freno de emergencia: publicar reglas con todo denegado.
 
 ### Dominio propio (cuando lo compres)

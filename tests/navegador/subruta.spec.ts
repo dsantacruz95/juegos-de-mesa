@@ -34,12 +34,12 @@ test.beforeAll(() => {
 test.afterAll(() => servidores.forEach((s) => void s.close()));
 
 /** Como GitHub o Cloudflare Pages: solo archivos, y `index.html` en las carpetas. Devuelve la dirección base. */
-async function servir(prefijo: string): Promise<string> {
+async function servir(prefijo: string, sitio = carpeta): Promise<string> {
   const servidor = createServer((peticion, respuesta) => {
     const ruta = new URL(peticion.url!, 'http://local').pathname;
     try {
       if (!ruta.startsWith(prefijo)) throw new Error('fuera de la subruta');
-      let archivo = join(carpeta, ruta.slice(prefijo.length));
+      let archivo = join(sitio, ruta.slice(prefijo.length));
       if (statSync(archivo).isDirectory()) archivo = join(archivo, 'index.html');
       respuesta.writeHead(200, { ...(prefijo === '/' && CABECERAS), 'content-type': TIPOS[extname(archivo)] ?? 'application/octet-stream' });
       respuesta.end(readFileSync(archivo));
@@ -90,3 +90,25 @@ for (const { donde, prefijo } of PUBLICACIONES) {
     expect(fallidas).toEqual([]);
   });
 }
+
+test('la dirección vieja lleva a la nueva y conserva el juego y la sala', async ({ page, browser }) => {
+  const nueva = 'https://juegosdeviti.pages.dev/';
+  const vieja = mkdtempSync(join(tmpdir(), 'zas-mudanza-'));
+  execSync(`node mudanza.mjs "${carpeta}" "${vieja}" ${nueva}`, { stdio: 'pipe' });
+  const base = await servir('/juegos-de-mesa/', vieja);
+  await page.route(`${nueva}**`, (ruta) => ruta.fulfill({ contentType: 'text/html', body: 'la nueva' }));
+
+  const juegos = readdirSync(carpeta, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== 'assets');
+  expect(juegos.length).toBeGreaterThanOrEqual(7);
+  for (const ruta of ['', '#salas', ...juegos.map((d) => `${d.name}/#sala=ABCDEF`), 'bichos/?a=1#sala=ABCDEF&retomar']) {
+    await page.goto(base + ruta);
+    await page.waitForURL(nueva + ruta);
+  }
+
+  // Sin scripts no se puede leer el código, pero se llega al juego.
+  const sinScripts = await browser.newPage({ javaScriptEnabled: false });
+  await sinScripts.route(`${nueva}**`, (ruta) => ruta.fulfill({ contentType: 'text/html', body: 'la nueva' }));
+  await sinScripts.goto(`${base}bichos/`);
+  await sinScripts.waitForURL(`${nueva}bichos/`);
+  await sinScripts.close();
+});

@@ -23,12 +23,19 @@ describe('publicación', () => {
   });
 
   it('publica después de las pruebas y el build, y sin reconstruir', () => {
+    expect(job('cloudflare')).toContain('needs: [pruebas, build]\n');
+    // La dirección vieja lleva a la nueva: solo si la nueva se publicó.
+    expect(job('deploy')).toContain('needs: [pruebas, build, cloudflare]\n');
     for (const nombre of ['deploy', 'cloudflare']) {
-      expect(job(nombre)).toContain('needs: [pruebas, build]\n');
       expect(job(nombre)).not.toMatch(/always\(\)|!cancelled\(\)|npm run|npm ci/);
     }
     expect(flujo.match(/npm run build/g)).toHaveLength(1);
     expect(flujo).not.toContain('continue-on-error');
+  });
+
+  it('GitHub Pages solo recibe las páginas que llevan a la dirección nueva', () => {
+    expect(job('build')).toContain('node mudanza.mjs dist mudanza "$SITIO"\n');
+    expect(job('build')).toMatch(/upload-pages-artifact@v\d+\n +with: \{ path: mudanza \}/);
   });
 
   it('la matriz corre las 18 suites, y todas existen', () => {

@@ -1,5 +1,5 @@
 # Publica solo si pasan tipos, pruebas y build, y siempre lo mismo que se construyó.
-# `main` → GitHub Pages y Cloudflare Pages (producción). `feature/**` → solo https://prueba.juegosdeviti.pages.dev
+# `main` → Cloudflare Pages (producción), y GitHub Pages solo lleva ahí. `feature/**` → https://prueba.juegosdeviti.pages.dev
 # Las reglas de Firebase se publican a mano, antes que el sitio (ver README).
 name: Publicar
 on:
@@ -33,6 +33,9 @@ jobs:
     timeout-minutes: 10
     outputs:
       cloudflare: ${{ steps.cloudflare.outputs.hay }}
+    env:
+      # Dirección absoluta del sitio, con / final: la canónica, la tarjeta para compartir y adonde lleva la dirección vieja.
+      SITIO: ${{ vars.SITIO || 'https://juegosdeviti.pages.dev/' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,19 +48,18 @@ jobs:
         run: |
           echo "hay=$HAY" >> "$GITHUB_OUTPUT"
           if [ "$HAY" != 'true' ]; then
-            echo "::warning title=Cloudflare sin configurar::Faltan los secretos CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID. No se publica en Cloudflare (ver README, «Publicarlo»)."
+            echo "::warning title=Cloudflare sin configurar::Faltan los secretos CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID. No se publica nada (ver README, «Publicarlo»)."
           fi
       - run: npm run build
-        env:
-          # Dirección absoluta del sitio, con / final: la canónica y la tarjeta para compartir.
-          SITIO: ${{ vars.SITIO || (steps.cloudflare.outputs.hay == 'true' && 'https://juegosdeviti.pages.dev/') || 'https://dsantacruz95.github.io/juegos-de-mesa/' }}
+      - run: node mudanza.mjs dist mudanza "$SITIO"
       - uses: actions/upload-artifact@v7
         with: { name: sitio, path: dist, if-no-files-found: error }
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
-        with: { path: dist }
+        with: { path: mudanza }
   deploy:
-    needs: [pruebas, build]
+    # Después de Cloudflare: no lleva a nadie a un sitio que no se pudo publicar.
+    needs: [pruebas, build, cloudflare]
     # Un lanzamiento manual desde otra rama prueba y construye, pero no publica.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
