@@ -1,4 +1,4 @@
-# Juegos de mesa
+# Los Juegos de Viti
 
 Juegos para jugar en grupo, juntos o a distancia, sin instalación. Para las salas se entra con Google; jugar en un solo celular no pide cuenta.
 
@@ -80,7 +80,7 @@ $env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=$($HOME -replace '\\','/')/.
 | `npm run test:firebase` | Reglas de seguridad y adaptadores, con emuladores |
 | `npm run test:mesa` | Modo mesa en Chrome, sin emuladores |
 | `npm run test:impostor` | El Impostor en Chrome, sin emuladores |
-| `npm run test:navegador` | Partidas de ¡Zas! en Chrome, accesibilidad y publicación bajo una subruta |
+| `npm run test:navegador` | Partidas de ¡Zas! en Chrome, accesibilidad y publicación en la raíz y bajo una subruta |
 | `npm run test:bichos` | BICHOS en Chrome: la pantalla de partida y salas completas, con emuladores |
 | `npm run test:bingo` | BINGO en Chrome: la escena 3D, las pantallas y salas completas, con emuladores |
 | `npm run build` | Sitio final en `dist/` |
@@ -93,18 +93,62 @@ Lo que ninguna prueba cubre y conviene mirar a mano: leer el QR con la cámara, 
 
 ## Publicarlo
 
-1. **Firebase** (una vez), en https://console.firebase.google.com, plan Spark:
-   - crear el proyecto, sin Analytics;
-   - en Authentication, habilitar **Google** como método de acceso y agregar el dominio del sitio a los dominios autorizados;
-   - en Google Cloud → Credenciales, agregar ese dominio a los orígenes autorizados del cliente web y copiar su ID en `src/sala/firebase/configuracion.ts`;
-   - crear la Realtime Database en `us-central1`, en modo bloqueado;
-   - registrar una app web y copiar su configuración en `src/sala/firebase/configuracion.ts`. Esa configuración es pública; **nunca** subas una clave de cuenta de servicio.
-2. **Reglas:** pegar el contenido de `database.rules.json` en Realtime Database → Reglas y publicar. Hazlo **antes** que el sitio, y otra vez cada vez que cambie el archivo. Con las cuentas cambiaron: se pegan cuando el pipeline termine, porque el sitio anterior, sin cuentas, deja de funcionar con ellas. Uno o dos días después se deshabilita el acceso anónimo.
-3. **GitHub:** repositorio público, y en Settings → Pages elegir como origen **GitHub Actions**.
-4. Subir a `main`. El flujo `.github/workflows/deploy.yml` publica solo si todas las pruebas y el build pasan.
-5. Comprobar en la dirección publicada la portada, `/zas/`, `/bichos/`, `/impostor/` y un enlace de sala, y jugar una partida de cada juego (los de sala, desde dos equipos).
+El flujo `.github/workflows/deploy.yml` (**Publicar**, en la pestaña Actions) publica solo si todas las pruebas y el build pasan:
 
-Para volver atrás, revierte el commit y vuelve a subir. Freno de emergencia: publicar reglas con todo denegado.
+| Subes a | Se publica en |
+|---|---|
+| `main` | https://juegosdeviti.pages.dev (Cloudflare) y https://dsantacruz95.github.io/juegos-de-mesa/ (GitHub Pages) |
+| `feature/…` | solo https://prueba.juegosdeviti.pages.dev |
+
+Sin los dos secretos de Cloudflare, esa parte se salta con un aviso y lo demás sigue igual.
+
+### 1. Cloudflare (una vez)
+
+1. Crea la cuenta en https://dash.cloudflare.com (plan Free).
+2. Token: **Manage account → Settings → Access management → Account API tokens → Create Token → Custom token → Get started**. En **Permissions** elige solo **Account · Cloudflare Pages · Edit** y crea el token. Se muestra una sola vez. Si lo creas desde **My Profile → API Tokens**, en **Account Resources** incluye solo tu cuenta.
+3. ID de cuenta: **Workers & Pages → Account Details → Account ID**.
+4. En GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**, dos veces: `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. No los pegues en archivos ni en chats.
+5. **Actions → Publicar → Run workflow**, elige la rama. El proyecto `juegosdeviti` se crea solo.
+6. La dirección final sale en el resumen de la corrida. Si el nombre estaba tomado, Cloudflare asigna otra: úsala en los pasos siguientes y guárdala (con `/` final) en **Settings → Secrets and variables → Actions → Variables** como `SITIO`.
+
+### 2. Entrada con Google (una vez)
+
+Sin esto el sitio se ve, pero nadie puede entrar a las salas.
+
+1. https://console.cloud.google.com, en el proyecto de Firebase: **Google Auth Platform → Clientes** → el cliente web → **Orígenes autorizados de JavaScript**. Agrega, sin `/` final:
+   - `https://juegosdeviti.pages.dev`
+   - `https://prueba.juegosdeviti.pages.dev`
+2. https://console.firebase.google.com: **Authentication → Configuración → Dominios autorizados**. Agrega `juegosdeviti.pages.dev` y `prueba.juegosdeviti.pages.dev`.
+3. Si la clave de API web tiene restricción por sitios web (Google Cloud → **Credenciales**), agrega ahí las dos direcciones.
+
+Google puede tardar unos minutos (a veces horas) en aplicar el cambio.
+
+### Probar en el celular
+
+Sube tu rama `feature/…`, espera el visto verde en **Actions** y abre https://prueba.juegosdeviti.pages.dev. Es una sola dirección para todas las ramas: queda la última que terminó. No sale en buscadores, pero es pública y usa la base real: las salas de prueba se ven en el lobby.
+
+La primera vez, no pases nada a `main` hasta ver la prueba publicada y confirmar la dirección que asignó Cloudflare: los enlaces para compartir ya apuntan a ella.
+
+### Comprobar y volver atrás
+
+Después de publicar `main`, abre la portada, `/zas/`, `/bichos/`, `/impostor/` y un enlace de sala, y juega una partida de cada juego (los de sala, desde dos equipos).
+
+- Rápido, solo Cloudflare: **Workers & Pages** → `juegosdeviti` → **Deployments** → en la versión anterior de producción, menú **⋯ → Rollback to this deployment**.
+- Definitivo, los dos sitios: revierte el commit y vuelve a subir.
+- Freno de emergencia: publicar reglas con todo denegado.
+
+### Dominio propio (cuando lo compres)
+
+1. Cómpralo en la misma cuenta, en la página **Register domains** (Cloudflare Registrar).
+2. **Workers & Pages** → `juegosdeviti` → **Custom domains → Set up a custom domain**, escribe el dominio y confirma. Cloudflare crea el registro DNS y el certificado.
+3. Agrega `https://<dominio>` a los orígenes de Google y `<dominio>` a los dominios autorizados de Firebase.
+4. Cambia la variable `SITIO` a `https://<dominio>/` y lanza **Publicar** en `main`.
+
+### Firebase y GitHub Pages (una vez)
+
+- Firebase, plan Spark y sin Analytics: en Authentication habilita **Google**; crea la Realtime Database en `us-central1`, en modo bloqueado; registra una app web y copia su configuración y el ID del cliente web en `src/sala/firebase/configuracion.ts`. Esa configuración es pública; **nunca** subas una clave de cuenta de servicio.
+- **Reglas:** pega `database.rules.json` en Realtime Database → Reglas y publica. Hazlo **antes** de publicar el sitio, y cada vez que cambie el archivo.
+- GitHub: repositorio público y, en **Settings → Pages**, origen **GitHub Actions**.
 
 ## Costo y límites
 

@@ -1,11 +1,15 @@
-# Publica en GitHub Pages desde `main`, solo si pasan tipos, pruebas y build.
+# Publica solo si pasan tipos, pruebas y build, y siempre lo mismo que se construyó.
+# `main` → GitHub Pages y Cloudflare Pages (producción). `feature/**` → solo https://prueba.juegosdeviti.pages.dev
 # Las reglas de Firebase se publican a mano, antes que el sitio (ver README).
 name: Publicar
 on:
-  push: { branches: [main] }
+  push: { branches: [main, 'feature/**'] }
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: pages, cancel-in-progress: false }
+# Una fila por rama: en las de prueba la subida nueva corta la anterior; en `main` nada se corta.
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/feature/') }}
 jobs:
   pruebas:
     runs-on: ubuntu-latest
@@ -27,13 +31,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      cloudflare: ${{ steps.cloudflare.outputs.hay }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # Un `if` de job no puede leer secretos: aquí solo se anota si están los dos.
+      - id: cloudflare
+        env:
+          HAY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          echo "hay=$HAY" >> "$GITHUB_OUTPUT"
+          if [ "$HAY" != 'true' ]; then
+            echo "::warning title=Cloudflare sin configurar::Faltan los secretos CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID. No se publica en Cloudflare (ver README, «Publicarlo»)."
+          fi
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
+        env:
+          # Dirección absoluta del sitio, con / final: la canónica y la tarjeta para compartir.
+          SITIO: ${{ vars.SITIO || (steps.cloudflare.outputs.hay == 'true' && 'https://juegosdeviti.pages.dev/') || 'https://dsantacruz95.github.io/juegos-de-mesa/' }}
+      - uses: actions/upload-artifact@v7
+        with: { name: sitio, path: dist, if-no-files-found: error }
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
         with: { path: dist }
   deploy:
     needs: [pruebas, build]
@@ -45,3 +66,61 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+  cloudflare:
+    needs: [pruebas, build]
+    if: needs.build.outputs.cloudflare == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feature/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # No baja el código ni toca el repositorio: solo sube el build ya probado.
+    permissions: {}
+    env:
+      WRANGLER: wrangler@4.177.0
+      PROYECTO: juegosdeviti
+      # La rama de Pages: `main` es producción; cualquier otra, vista previa.
+      RAMA: ${{ github.ref == 'refs/heads/main' && 'main' || 'prueba' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: sitio, path: dist }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      # Se instala antes, en un paso sin secretos.
+      - run: npx --yes "$WRANGLER" --version
+      - name: Crear el proyecto si no existe
+        id: proyecto
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # La dirección .pages.dev del proyecto, o nada si no existe.
+          dominio() {
+            lista=$(npx --yes "$WRANGLER" pages project list --json) || return 1
+            node -e 'const [texto, nombre] = process.argv.slice(1);
+              const p = JSON.parse(texto.slice(texto.search(/^\[/m))).find((x) => x["Project Name"] === nombre);
+              if (p) console.log(p["Project Domains"].split(", ").find((d) => d.endsWith(".pages.dev")));' "$lista" "$PROYECTO"
+          }
+          actual=$(dominio)
+          if [ -z "$actual" ]; then
+            npx --yes "$WRANGLER" pages project create "$PROYECTO" --production-branch=main || echo 'No se pudo crear; se comprueba si ya existe.'
+            actual=$(dominio)
+          fi
+          if [ -z "$actual" ]; then
+            echo "::error::No existe el proyecto $PROYECTO en Pages y no se pudo crear."
+            exit 1
+          fi
+          echo "dominio=$actual" >> "$GITHUB_OUTPUT"
+      - name: Subir
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "$WRANGLER" pages deploy dist --project-name="$PROYECTO" --branch="$RAMA" --commit-hash="$GITHUB_SHA"
+      - name: Anotar la dirección
+        env:
+          DOMINIO: ${{ steps.proyecto.outputs.dominio }}
+          SITIO: ${{ vars.SITIO }}
+        run: |
+          if [ "$RAMA" = 'main' ]; then url="https://$DOMINIO/"; else url="https://$RAMA.$DOMINIO/"; fi
+          echo "### Publicado en Cloudflare: $url" >> "$GITHUB_STEP_SUMMARY"
+          # Si el nombre estaba tomado, Cloudflare asigna otra dirección y hay que decírsela al build.
+          if [ "$DOMINIO" != 'juegosdeviti.pages.dev' ] && [ -z "$SITIO" ]; then
+            echo "::warning title=Otra dirección::Cloudflare asignó $DOMINIO. Crea la variable SITIO con https://$DOMINIO/ y vuelve a publicar."
+          fi

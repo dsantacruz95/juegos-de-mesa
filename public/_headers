@@ -1,0 +1,14 @@
+# Cabeceras de Cloudflare Pages (GitHub Pages ignora este archivo).
+# El HTML queda como lo manda Pages: se revalida en cada visita.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  # Solo se cierra lo que la web no usa: pantalla encendida, compartir y copiar siguen libres.
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  # La entrada con Google abre una ventana aparte que debe poder responder.
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+# Nombres con hash: nunca cambian de contenido.
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
