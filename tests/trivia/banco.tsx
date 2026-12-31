@@ -125,8 +125,13 @@ const api = {
   detener: () => void (detenido = performance.now()),
   /** Acaba la fase como si se hubiera pasado el tiempo. */
   async vencer() {
-    cambiar((e) => void (e.partida!.hasta = ahora() - GRACIA_MS));
+    const { fase, ronda } = partida();
+    // Si la página estuvo trabada, la sala corre el plazo: se descuenta antes, para que no lo haga al vencer.
     dentro().revisarReloj();
+    if (partida().fase === fase && partida().ronda === ronda) {
+      cambiar((e) => void (e.partida!.hasta = ahora() - GRACIA_MS));
+      dentro().revisarReloj();
+    }
     await quieto();
   },
   /** Empieza el giro hacia esa casilla. */
