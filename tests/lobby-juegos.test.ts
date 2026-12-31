@@ -111,8 +111,8 @@ describe('catálogo y orden', () => {
 
   // Un juego a medias lleva `listo: false` en el catálogo y no sale aquí.
   it('los juegos publicados', () => {
-    expect(PUBLICADOS.map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo', 'ocholocos', 'ludo', 'impostor']);
-    expect([publicado('bingo'), publicado('ocholocos'), publicado('ludo')]).toEqual([true, true, true]);
+    expect(PUBLICADOS.map((j) => j.id)).toEqual(['zas', 'bichos', 'bingo', 'ocholocos', 'ludo', 'trivia', 'impostor']);
+    expect([publicado('bingo'), publicado('ocholocos'), publicado('ludo'), publicado('trivia')]).toEqual([true, true, true, true]);
   });
 
   it('el enlace de sala lleva a la carpeta del juego, que no siempre es su id', () => {

@@ -8,7 +8,7 @@ Juegos para jugar en grupo, juntos o a distancia, sin instalación. Para las sal
 - **Ocho locos** (de 2 a 8): descarta por color o número, suelta los 8 y grita «¡Última!» antes de que te pillen. También en parejas.
 - **Ludo** (de 2 a 4): saca tus fichas, come las ajenas y llega primero a la meta. En salas o en un solo celular al centro.
 - **El Impostor** (de 3 a 20): un solo celular que pasa de mano en mano. Todos ven la misma palabra, menos uno.
-- **Trivia** (de 2 a 20): gira la ruleta, respondan todos a la vez y junta a los 7 personajes. Individual o por equipos. Su página funciona, pero todavía no sale en la portada: falta pasar `listo` a `true` en `src/catalogo.ts`.
+- **Trivia** (de 2 a 20): gira la ruleta, respondan todos a la vez y junta a los 7 personajes. Individual o por equipos.
 
 Es un sitio estático (Vite, React, TypeScript y Three.js). Las salas y el lobby usan Firebase Realtime Database con cuenta de Google (solo nombre y foto, sin correo). El navegador de quien crea la sala lleva las reglas del juego, así que es para grupos de confianza.
 

@@ -113,7 +113,6 @@ export const CATALOGO: readonly (Juego | JuegoConSala)[] = [
     jugadores: `2 a ${CUPO_TRIVIA} jugadores`,
     cupo: CUPO_TRIVIA,
     familia: 5,
-    listo: false,
     // Aro; luego la interrogación.
     emblema:
       'M32 3a29 29 0 1 1 0 58 29 29 0 0 1 0-58zM32 10a22 22 0 1 0 0 44 22 22 0 0 0 0-44z' +

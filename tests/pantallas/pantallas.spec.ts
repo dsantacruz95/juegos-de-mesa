@@ -142,8 +142,8 @@ for (const [width, height] of [
     await expect(page.getByRole('heading', { level: 1, name: 'Los Juegos de Viti' })).toBeVisible();
     expect(await revisar(page)).toEqual([]);
     const juegos = page.getByRole('link', { name: /^Jugar a / });
-    await expect(juegos).toHaveCount(6);
-    // En el celular y en la compu de siempre se ven los seis sin bajar.
+    await expect(juegos).toHaveCount(7);
+    // En el celular y en la compu de siempre se ven los siete sin bajar.
     if (width !== 390 && width !== 1366) return;
     for (const juego of await juegos.all()) await expect(juego).toBeInViewport({ ratio: 0.99 });
     // Con letra más ancha basta con que asomen bien.

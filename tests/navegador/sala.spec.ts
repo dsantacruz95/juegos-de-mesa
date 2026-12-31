@@ -1,9 +1,9 @@
 import { boton, crearSala, enSala, entrarPorEnlace, expect, test, irAlLobby } from './apoyo';
 
-test('la portada muestra los seis juegos y el enlace de ¡Zas! lleva al juego', async ({ persona }) => {
+test('la portada muestra los siete juegos y el enlace de ¡Zas! lleva al juego', async ({ persona }) => {
   const p = await persona();
   await p.goto('');
-  await expect(p.getByRole('listitem')).toHaveCount(6);
+  await expect(p.getByRole('listitem')).toHaveCount(7);
   await p.getByRole('link', { name: 'Jugar a ¡Zas!' }).click();
   await boton(p, /Cada quien en su pantalla/).click();
   await expect(p.getByRole('heading', { level: 1, name: '¡Zas!' })).toBeVisible();

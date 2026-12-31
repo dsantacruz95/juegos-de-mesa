@@ -149,16 +149,22 @@
   font-size: 1.6rem;
 }
 
+/* La última fila queda al centro, sean los juegos que sean. */
 .catalogo {
+  --fila: 4;
+  --hueco: 20px;
   list-style: none;
   margin: 20px 0 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--hueco);
 }
 
 .catalogo li {
+  flex: 0 0 calc((100% - (var(--fila) - 1) * var(--hueco)) / var(--fila) - 0.1px);
+  min-width: 0;
   container-type: inline-size;
   transform: rotate(-0.7deg);
 }
@@ -170,9 +176,9 @@
 .juego {
   position: relative;
   display: grid;
-  grid-template-columns: 136px minmax(0, 1fr);
+  grid-template-columns: 110px minmax(0, 1fr);
   height: 100%;
-  min-height: 174px;
+  min-height: 170px;
   border: 4px solid var(--tono);
   border-radius: 16px;
   background: #16042b;
@@ -208,11 +214,11 @@
 
 .quien {
   position: absolute;
-  left: 4px;
+  left: 2px;
   top: 50%;
-  width: 118px;
-  height: 118px;
-  margin-top: -59px;
+  width: 98px;
+  height: 98px;
+  margin-top: -49px;
   transform-origin: 50% 100%;
   animation: bailar 2.4s ease-in-out infinite;
 }
@@ -265,7 +271,7 @@
 .texto h2 {
   margin: 0;
   max-width: 100%;
-  font-size: min(2.05rem, 9cqw);
+  font-size: min(2.05rem, 8.8cqw);
   font-weight: 900;
   font-style: italic;
   line-height: 1.05;
@@ -304,7 +310,7 @@
   font-size: 0.86rem;
 }
 
-/* Tableta: los reventones más chicos y, parada, de dos en dos. */
+/* Tableta: los reventones más chicos y, parada, de tres en tres. */
 @media (max-width: 1199px) {
   .estallido {
     width: 124px;
@@ -331,48 +337,43 @@
     right: max(0px, calc(50% - 370px));
   }
 
-  .juego {
-    grid-template-columns: 112px minmax(0, 1fr);
-    min-height: 156px;
-  }
-
-  .quien {
-    left: 2px;
-    width: 98px;
-    height: 98px;
-    margin-top: -49px;
-  }
-
-  .texto h2 {
-    font-size: min(2.05rem, 10cqw);
-  }
-}
-
-@media (min-width: 720px) and (max-width: 999px) {
   .catalogo {
-    max-width: 52rem;
-    margin-inline: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --hueco: 16px;
   }
 
   .juego {
-    grid-template-columns: 136px minmax(0, 1fr);
-    min-height: 172px;
+    grid-template-columns: 84px minmax(0, 1fr);
+    min-height: 150px;
   }
 
   .quien {
-    left: 4px;
-    width: 118px;
-    height: 118px;
-    margin-top: -59px;
+    left: 0;
+    width: 78px;
+    height: 78px;
+    margin-top: -39px;
   }
 
-  .texto h2 {
-    font-size: min(2.05rem, 9cqw);
+  .texto {
+    padding: 8px 6px 8px 5px;
+  }
+
+  .dice {
+    font-size: 0.9rem;
+  }
+
+  .jugadores {
+    padding: 2px 8px 3px;
+    font-size: 0.78rem;
   }
 }
 
-/* Celular: dos columnas, el personaje arriba, para que los seis entren de una. */
+@media (max-width: 999px) {
+  .catalogo {
+    --fila: 3;
+  }
+}
+
+/* Celular: dos columnas, el personaje arriba y sin lemas, para que los siete entren de una. */
 @media (max-width: 719px) {
   .portada {
     --centro: 112px;
@@ -403,10 +404,10 @@
   }
 
   .catalogo {
+    --fila: 2;
+    --hueco: 10px;
     max-width: 30rem;
     margin: 12px auto 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 11px;
   }
 
   .juego {
@@ -420,7 +421,7 @@
   }
 
   .foto {
-    height: clamp(72px, 9.6vh, 104px);
+    height: clamp(62px, 9.4vh, 104px);
   }
 
   .foto::before {
@@ -451,21 +452,7 @@
     white-space: nowrap;
   }
 
-  .dice {
-    font-size: 0.8rem;
-    line-height: 1.18;
-  }
-
-  .jugadores {
-    margin-top: auto;
-    padding: 2px 8px 3px;
-    font-size: 0.76rem;
-    line-height: 1.25;
-  }
-}
-
-/* En un celular bajo los lemas no dejan ver los seis. */
-@media (max-width: 719px) and (max-height: 759px) {
+  /* Se sigue leyendo en voz alta. */
   .dice {
     position: absolute;
     width: 1px;
@@ -473,6 +460,13 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  .jugadores {
+    margin-top: auto;
+    padding: 2px 8px 3px;
+    font-size: 0.76rem;
+    line-height: 1.25;
   }
 }
 
